@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — WeatherLog</title>
+  <meta name="application-name" content="WeatherLog" />
+  <link rel="canonical" href="https://rodrcode.com/weatherlog/privacy.html" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <nav>
+    <a href="index.html">Home</a> ·
+    <a href="privacy.html" aria-current="page">Privacy Policy</a> ·
+    <a href="terms.html">Terms of Service</a> ·
+    <a href="support.html">Support</a>
+  </nav>
+
+  <h1>Privacy Policy for WeatherLog</h1>
+  <p class="meta">WeatherLog · Effective and last updated: 2026-11-02</p>
+
+  <p>
+    This policy describes how <strong>WeatherLog</strong> (“WeatherLog”), published by RodRCode LLC,
+    accesses, uses, stores, and shares information, including information received from Google APIs.
+    WeatherLog is a personal, single-user backup job, not a mobile app or website. It has no other users,
+    and the only person who signs in with Google is its owner.
+  </p>
+
+  <h2>Summary</h2>
+  <ul>
+    <li>WeatherLog stores only public weather readings. It collects no personal data.</li>
+    <li>It uses one Google scope, <code>drive.file</code>, so it can reach only the files it creates in the owner’s Google Drive.</li>
+    <li>No analytics, no cookies, no ads, and no selling or sharing of data.</li>
+  </ul>
+
+  <h2>Google user data WeatherLog accesses</h2>
+  <p>
+    WeatherLog uses the <strong>Google Drive API (v3)</strong> with exactly one OAuth scope:
+  </p>
+  <ul>
+    <li><code>https://www.googleapis.com/auth/drive.file</code> — see, create, and update only the specific Google Drive files and folders that WeatherLog itself creates.</li>
+  </ul>
+  <p>
+    WeatherLog does not request any other scope. It cannot see or change any other files in Google Drive,
+    and it does not access Gmail, Calendar, Contacts, or Google profile or email information.
+    It reads no Google user data beyond the files it created.
+  </p>
+
+  <h2>How Google user data is used</h2>
+  <p>
+    WeatherLog uses this access only to create a private folder in the owner’s Google Drive and to upload
+    and update its weather log files there as a backup. It does not use Google user data for any other purpose,
+    including advertising or training AI or machine-learning models.
+  </p>
+
+  <h2>What data WeatherLog stores</h2>
+  <p>
+    WeatherLog stores only public weather readings for Oak Hill Splash Park, published by the City of Carrollton
+    through its public Perry Weather widget: temperature, feels-like temperature, wet-bulb globe temperature (WBGT),
+    humidity, dew point, wind, rain totals, lightning delay status, air quality (AQI), and forecast snapshots.
+    Each reading is saved with the time it was fetched and a label for which of the owner’s machines fetched it.
+  </p>
+  <p>WeatherLog does not collect personal data or data about any Google user, and it does not use analytics, cookies, or ads.</p>
+
+  <h2>How data is stored and protected</h2>
+  <ul>
+    <li>Weather readings are kept as CSV and JSON Lines files on the owner’s own computers.</li>
+    <li>About once an hour, those files are copied over encrypted HTTPS to a private folder in the owner’s own Google Drive. The folder is not shared.</li>
+    <li>The Google sign-in token is stored only in the backup tool’s configuration on the owner’s machine and is never shared.</li>
+    <li>Readings are kept until the owner deletes them; there is no automatic expiry. The sign-in token is kept until the owner revokes it.</li>
+  </ul>
+
+  <h2>How data is shared</h2>
+  <p>
+    WeatherLog does not sell, rent, share, or transfer any data, including Google user data, to anyone.
+    The data stays in the owner’s own Google Drive and on the owner’s own computers.
+  </p>
+
+  <h2>Google API Services User Data Policy (Limited Use)</h2>
+  <p>
+    WeatherLog’s use and transfer to any other app of information received from Google APIs
+    will adhere to the
+    <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>,
+    including the Limited Use requirements.
+  </p>
+
+  <h2>Revoking access and deleting data</h2>
+  <ul>
+    <li><strong>Revoke Google access:</strong> go to <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>, select <strong>WeatherLog</strong>, and remove its access. WeatherLog then can no longer reach Google Drive.</li>
+    <li><strong>Delete the Drive copy:</strong> delete WeatherLog’s folder in Google Drive. WeatherLog never deletes or changes any other Drive files.</li>
+    <li><strong>Delete local copies:</strong> stop the scheduled job and delete the local weather log files on the owner’s computers.</li>
+  </ul>
+
+  <h2>Children</h2>
+  <p>WeatherLog is a personal tool and is not directed at children.</p>
+
+  <h2>Changes</h2>
+  <p>
+    This policy will be updated if WeatherLog’s data practices change, and the date at the top will change.
+    WeatherLog will not use Google user data in a new way without updating this policy first.
+  </p>
+
+  <h2>Contact</h2>
+  <p>Questions about privacy: <a href="mailto:rodrcode@gmail.com?subject=WeatherLog%20Privacy">rodrcode@gmail.com</a></p>
+
+  <footer>
+    <p><a href="index.html">Home</a> · <a href="terms.html">Terms of Service</a> · <a href="support.html">Support</a></p>
+    <p>&copy; 2026 RodRCode LLC</p>
+  </footer>
+</body>
+</html>
