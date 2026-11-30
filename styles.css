@@ -260,3 +260,13 @@ main {
 @media (min-width: 560px) {
   .app-icon { width: 3.75rem; height: 3.75rem; border-radius: 0.95rem; }
 }
+
+
+/* Moved from inline style attributes so CSP can omit 'unsafe-hashes'. Visuals unchanged. */
+.card-grid.tight-top { margin-top: 0.5rem; }
+.page-note {
+  margin-top: 1.75rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.contact-block .label-spaced { margin-top: 0.85rem; }
