@@ -7,7 +7,7 @@ Public company hub for **RodRCode LLC**.
 | Path | Purpose |
 |------|---------|
 | `index.html` | Home — company intro, apps preview, contact |
-| `apps.html` | Apps — Connection Canvas & Pick and Peck |
+| `apps.html` | Apps — Connection Canvas, Strands Line, and Pick and Peck |
 | `styles.css` | Shared light/dark-friendly styles |
 | `assets/` | App icons (web-sized PNGs) |
 
