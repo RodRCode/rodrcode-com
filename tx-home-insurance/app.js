@@ -311,6 +311,8 @@ function syncFormFromState() {
   el("bd-req-tech").checked = Boolean(bd.requiredEndorsements.technology);
   el("bd-military").checked = Boolean(bd.includeMilitaryOnly);
   el("bd-call-only").checked = Boolean(bd.allowCallOnlyDeductibles);
+
+  syncSimpleControls();
 }
 
 function readFormIntoState() {
@@ -550,6 +552,7 @@ function renderCrossCarrier() {
   );
 
   renderCrossCarrierChart(filtered);
+  renderSimpleCompare(res.rows.filter((r) => state.compare.includeMilitaryOnly || !r.isMilitaryOnly));
 
   const visible = state.compare.showAll || q ? filtered : filtered.slice(0, 10);
   el("cc-toggle-all").textContent = state.compare.showAll
@@ -767,6 +770,7 @@ function render() {
   renderBreakdown(est);
   renderCrossCarrier();
   renderBestDeals();
+  renderSimpleNote();
 }
 
 function renderMarketTable() {
@@ -825,7 +829,323 @@ function renderSources(sources) {
   }
 }
 
+
+// ---------------------------------------------------------------------------
+// Simple / Advanced view.
+// Both views share one set of inputs and one state object. Simple mode only
+// hides controls (never removes or resets them) and mirrors the major inputs
+// into a short form, so switching views never changes any value.
+// ---------------------------------------------------------------------------
+const VIEW_STORAGE_KEY = "rodrcode_tx_ho_view_v1";
+const SIMPLE_COMPARE_INITIAL = 10;
+let currentView = "simple";
+let simpleCompareShowAll = false;
+
+function loadSavedView() {
+  try {
+    return localStorage.getItem(VIEW_STORAGE_KEY) === "advanced" ? "advanced" : "simple";
+  } catch {
+    return "simple";
+  }
+}
+
+function applyView(view, { persist = true } = {}) {
+  currentView = view === "advanced" ? "advanced" : "simple";
+  document.documentElement.setAttribute("data-view", currentView);
+  const simpleBtn = el("view-simple-btn");
+  const advBtn = el("view-advanced-btn");
+  if (simpleBtn) simpleBtn.setAttribute("aria-pressed", String(currentView === "simple"));
+  if (advBtn) advBtn.setAttribute("aria-pressed", String(currentView === "advanced"));
+  const hint = el("view-hint");
+  if (hint) {
+    hint.textContent = currentView === "simple"
+      ? "Just the basics. Switch to Advanced for every option."
+      : "Every option is shown. Switch back to Simple for the basics.";
+  }
+  if (persist) {
+    try { localStorage.setItem(VIEW_STORAGE_KEY, currentView); } catch {}
+  }
+  // Calibration panel visibility depends on the estimation mode; restore it as-is.
+  const calPanel = el("calibration-panel");
+  if (calPanel) calPanel.hidden = state.mode !== "calibrated";
+  if (plugin) renderSimpleNote();
+}
+
+function friendlyRoofAge(value) {
+  if (value === "30+") return "30+ years";
+  const n = Number(value);
+  if (n === 0) return "Less than 1 year (new roof)";
+  return `${n} year${n === 1 ? "" : "s"}`;
+}
+
+function friendlyWhDed(value, label, covA) {
+  const dollars = fmtWhole(dedToDollars(value, covA));
+  if (value.endsWith("%")) return `${value} of dwelling coverage (about ${dollars})`;
+  return `${dollars} flat`;
+}
+
+function copyOptions(fromId, toId, labeler) {
+  const from = el(fromId);
+  const to = el(toId);
+  if (!from || !to) return;
+  to.textContent = "";
+  for (const opt of Array.from(from.options)) {
+    const o = document.createElement("option");
+    o.value = opt.value;
+    o.textContent = labeler ? labeler(opt.value, opt.textContent) : opt.textContent;
+    to.appendChild(o);
+  }
+}
+
+function populateSimpleOptions() {
+  copyOptions("roof-age", "simple-roof-age", (v) => friendlyRoofAge(v));
+  refreshSimpleWhOptions();
+}
+
+function refreshSimpleWhOptions() {
+  const covA = state.input.coverageA;
+  copyOptions("wh-ded", "simple-wh-ded", (v, label) => friendlyWhDed(v, label, covA));
+}
+
+function formatMoneyInput(n) {
+  return Math.round(Number(n)).toLocaleString("en-US");
+}
+
+function parseMoneyInput(text) {
+  const n = Number(String(text).replace(/[^0-9.]/g, ""));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function syncSimpleControls() {
+  const inp = state.input;
+  const cov = el("simple-cov-a");
+  if (!cov) return;
+  if (document.activeElement !== cov) cov.value = formatMoneyInput(inp.coverageA);
+  el("simple-year-built").value = String(inp.yearBuilt);
+  el("simple-roof-age").value = String(inp.roofAge);
+  refreshSimpleWhOptions();
+  el("simple-wh-ded").value = inp.whDed;
+  el("simple-credit").value = state.compare.creditProfile === "average" ? "average" : "good";
+}
+
+// Copies a changed Simple-mode control into the matching main control so the
+// existing readFormIntoState() logic (and every other value) stays untouched.
+function applySimpleMirror(id) {
+  if (id === "simple-year-built") {
+    el("year-built").value = el("simple-year-built").value;
+  } else if (id === "simple-roof-age") {
+    el("roof-age").value = el("simple-roof-age").value;
+  } else if (id === "simple-wh-ded") {
+    el("wh-ded").value = el("simple-wh-ded").value;
+  }
+}
+
+function commitSimpleCoverage() {
+  const cov = el("simple-cov-a");
+  const parsed = parseMoneyInput(cov.value);
+  if (parsed === null) {
+    cov.value = formatMoneyInput(state.input.coverageA);
+    return;
+  }
+  const newCov = Math.max(50000, Math.min(3000000, Math.round(parsed)));
+  const prevCov = state.input.coverageA;
+  el("cov-a-num").value = String(newCov);
+  el("cov-a-range").value = String(Math.min(1500000, Math.max(150000, newCov)));
+  // Same behavior as the main Coverage A field: keep rebuild cost in step only
+  // when it was tracking the dwelling limit.
+  if (Number(el("rebuild-cost").value) === prevCov) {
+    el("rebuild-cost").value = String(newCov);
+  }
+  cov.value = formatMoneyInput(newCov);
+  readFormIntoState();
+  saveState();
+  render();
+}
+
+// Advanced-only inputs, compared with their defaults, for the Simple-mode note.
+function countCustomAdvancedChoices() {
+  const inp = state.input;
+  const d = DEFAULT_INPUT;
+  let n = 0;
+  const differs = (a, b) => String(a) !== String(b);
+  if (differs(inp.rebuildCost ?? inp.coverageA, inp.coverageA)) n++;
+  for (const key of ["otherStructuresPct", "covCPct", "lossOfUsePct", "liability", "medPay", "aopDed", "impactClass"]) {
+    if (differs(inp[key] ?? d[key], d[key])) n++;
+  }
+  for (const key of Object.keys(d.endorsements)) {
+    if (Boolean(inp.endorsements?.[key]) !== d.endorsements[key]) n++;
+  }
+  for (const key of Object.keys(d.discounts)) {
+    if (Boolean(inp.discounts?.[key]) !== d.discounts[key]) n++;
+  }
+  if (state.mode === "calibrated" && state.calibration) n++;
+  return n;
+}
+
+function renderSimpleNote() {
+  const note = el("simple-note");
+  if (!note) return;
+  const n = countCustomAdvancedChoices();
+  note.textContent = n === 0
+    ? "Using standard choices for other options. Switch to Advanced to change them."
+    : `Also using your ${n} saved ${n === 1 ? "choice" : "choices"} from Advanced. Switch to Advanced to change ${n === 1 ? "it" : "them"}.`;
+}
+
+// Sample-rate rows arrive in capitals; show them in title case for readability.
+function friendlyInsurerName(name) {
+  const raw = String(name || "");
+  if (raw !== raw.toUpperCase()) return raw;
+  const keep = new Set(["USAA", "ASI", "PURE", "P&C", "LLC", "II", "III"]);
+  const small = new Set(["of", "the", "and"]);
+  return raw
+    .toLowerCase()
+    .split(/\s+/)
+    .map((w, i) => {
+      const up = w.toUpperCase();
+      if (keep.has(up)) return up;
+      if (i > 0 && small.has(w)) return w;
+      return w.replace(/(^|[-(/])([a-z])/g, (m, p1, c) => p1 + c.toUpperCase());
+    })
+    .join(" ");
+}
+
+function pickerHasCarrier(carrierId) {
+  const sel = el("active-carrier");
+  if (!sel || !carrierId) return false;
+  return Array.from(sel.options).some((o) => o.value === carrierId);
+}
+
+function selectCarrier(carrierId) {
+  const sel = el("active-carrier");
+  if (!pickerHasCarrier(carrierId)) return;
+  sel.value = carrierId;
+  sel.dispatchEvent(new Event("change"));
+  const hero = el("kpi-main");
+  if (hero) hero.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function renderSimpleCompare(rows) {
+  const list = el("simple-compare-list");
+  if (!list) return;
+  const sorted = [...rows].sort((a, b) => a.annualEstimate - b.annualEstimate);
+  const visible = simpleCompareShowAll ? sorted : sorted.slice(0, SIMPLE_COMPARE_INITIAL);
+  list.textContent = "";
+  visible.forEach((row, idx) => {
+    const li = document.createElement("li");
+    li.className = "simple-compare-item";
+    const isSelected = row.carrierId && row.carrierId === state.activeCarrierId;
+    if (isSelected) li.classList.add("is-selected");
+
+    const rank = document.createElement("span");
+    rank.className = "simple-rank";
+    rank.textContent = String(idx + 1);
+    rank.setAttribute("aria-hidden", "true");
+
+    const info = document.createElement("div");
+    info.className = "simple-compare-info";
+    const name = document.createElement("span");
+    name.className = "simple-compare-name";
+    name.textContent = friendlyInsurerName(row.insurer);
+    const meta = document.createElement("span");
+    meta.className = "simple-compare-meta";
+    const bits = [`Rank ${idx + 1}`, `${row.confidence} confidence`];
+    if (row.eligibilityNote) bits.push(row.eligibilityNote);
+    if (isSelected) bits.push("Selected");
+    meta.textContent = bits.join(" · ");
+    info.append(name, meta);
+
+    const price = document.createElement("div");
+    price.className = "simple-compare-price";
+    const main = document.createElement("strong");
+    main.textContent = `${fmtWhole(row.annualEstimate)}/yr`;
+    const range = document.createElement("span");
+    range.className = "simple-compare-range";
+    range.textContent = row.range ? `${fmtWhole(row.range.low)}–${fmtWhole(row.range.high)}` : "";
+    price.append(main, range);
+
+    if (pickerHasCarrier(row.carrierId) && !isSelected) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "simple-compare-btn";
+      btn.setAttribute("aria-label", `Show detailed estimate for ${row.insurer}, about ${fmtWhole(row.annualEstimate)} per year`);
+      btn.append(rank, info, price);
+      btn.addEventListener("click", () => selectCarrier(row.carrierId));
+      li.appendChild(btn);
+    } else {
+      li.append(rank, info, price);
+    }
+    list.appendChild(li);
+  });
+
+  const more = el("simple-compare-more");
+  if (more) {
+    more.hidden = sorted.length <= SIMPLE_COMPARE_INITIAL;
+    more.textContent = simpleCompareShowAll ? `Show top ${SIMPLE_COMPARE_INITIAL}` : `Show all ${sorted.length} insurers`;
+    more.setAttribute("aria-expanded", String(simpleCompareShowAll));
+  }
+  const summary = el("simple-compare-summary");
+  if (summary && sorted.length) {
+    const cheapest = sorted[0];
+    summary.textContent = `${sorted.length} insurers compared, lowest first. Lowest estimate: ${cheapest.insurer}, about ${fmtWhole(cheapest.annualEstimate)}/yr.`;
+  }
+}
+
+function bindViewEvents() {
+  const simpleBtn = el("view-simple-btn");
+  const advBtn = el("view-advanced-btn");
+  if (simpleBtn) simpleBtn.addEventListener("click", () => applyView("simple"));
+  if (advBtn) advBtn.addEventListener("click", () => applyView("advanced"));
+  const openAdv = el("simple-open-advanced");
+  if (openAdv) {
+    openAdv.addEventListener("click", () => {
+      applyView("advanced");
+      if (advBtn) advBtn.focus();
+    });
+  }
+  // Arrow keys move between the two view buttons.
+  const group = document.querySelector(".view-toggle");
+  if (group) {
+    group.addEventListener("keydown", (e) => {
+      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+      e.preventDefault();
+      const next = currentView === "simple" ? "advanced" : "simple";
+      applyView(next);
+      const btn = next === "simple" ? simpleBtn : advBtn;
+      if (btn) btn.focus();
+    });
+  }
+
+  const cov = el("simple-cov-a");
+  if (cov) {
+    cov.addEventListener("change", commitSimpleCoverage);
+    cov.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        commitSimpleCoverage();
+      }
+    });
+  }
+  const credit = el("simple-credit");
+  if (credit) {
+    credit.addEventListener("change", () => {
+      state.compare.creditProfile = credit.value === "average" ? "average" : "good";
+      const cc = el("cc-credit");
+      if (cc) cc.value = state.compare.creditProfile;
+      saveState();
+      renderCrossCarrier();
+    });
+  }
+  const more = el("simple-compare-more");
+  if (more) {
+    more.addEventListener("click", () => {
+      simpleCompareShowAll = !simpleCompareShowAll;
+      renderCrossCarrier();
+    });
+  }
+}
+
 function bindEvents() {
+  bindViewEvents();
   el("cov-a-range").addEventListener("input", () => {
     const prevCov = state.input.coverageA;
     const newCov = Number(el("cov-a-range").value);
@@ -852,9 +1172,12 @@ function bindEvents() {
     "roof-age", "impact-class",
     "end-hp", "end-eq", "end-slab", "end-mold", "end-tech", "end-water",
     "disc-claims", "disc-loyalty", "disc-bank", "disc-auto", "disc-vpp", "disc-connected",
+    // Simple-mode mirrors of the same inputs (values are copied into the main controls first).
+    "simple-year-built", "simple-roof-age", "simple-wh-ded",
   ];
   for (const id of formIds) {
     el(id).addEventListener("change", () => {
+      applySimpleMirror(id);
       readFormIntoState();
       saveState();
       render();
@@ -921,6 +1244,8 @@ function bindEvents() {
   });
   el("cc-credit").addEventListener("change", () => {
     state.compare.creditProfile = el("cc-credit").value === "average" ? "average" : "good";
+    const simpleCredit = el("simple-credit");
+    if (simpleCredit) simpleCredit.value = state.compare.creditProfile;
     saveState();
     renderCrossCarrier();
   });
@@ -983,7 +1308,9 @@ function bindEvents() {
 
 async function init() {
   populateRoofAges();
+  populateSimpleOptions();
   loadSavedState();
+  applyView(loadSavedView(), { persist: false });
   syncFormFromState();
   bindEvents();
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-view="simple">
 <head>
   <meta charset="utf-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src-elem 'self'; style-src-attr 'none'; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'" />
@@ -13,6 +13,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://rodrcode.com/tx-home-insurance/" />
   <link rel="canonical" href="https://rodrcode.com/tx-home-insurance/" />
+  <script src="./view-init.js"></script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="stylesheet" href="../styles.css" />
   <link rel="stylesheet" href="./styles.css" />
@@ -59,11 +60,19 @@
         </div>
         <nav class="jump-nav" aria-label="Estimator sections">
           <a class="jump-link" href="#cross-carrier">Compare Across Insurers</a>
-          <a class="jump-link" href="#best-deal">Find the Best Deal</a>
-          <a class="jump-link" href="#market-comparison">TDI Sample Rates</a>
-          <a class="jump-link" href="#methodology">Methodology &amp; Sources</a>
+          <a class="jump-link adv-only" href="#best-deal">Find the Best Deal</a>
+          <a class="jump-link adv-only" href="#market-comparison">TDI Sample Rates</a>
+          <a class="jump-link adv-only" href="#methodology">Methodology &amp; Sources</a>
         </nav>
       </aside>
+
+      <div class="view-bar">
+        <div class="segmented view-toggle" role="group" aria-label="How much detail to show">
+          <button type="button" class="seg-btn" id="view-simple-btn" aria-pressed="true" aria-controls="simple-home-panel">Simple</button>
+          <button type="button" class="seg-btn" id="view-advanced-btn" aria-pressed="false">Advanced</button>
+        </div>
+        <p class="view-hint" id="view-hint">Just the basics. Switch to Advanced for every option.</p>
+      </div>
 
       <div class="mode-bar">
         <div class="carrier-picker">
@@ -83,14 +92,14 @@
             <option value="model-06">USAA General Indemnity</option>
           </select>
         </div>
-        <div class="segmented" role="group" aria-label="Estimation mode">
+        <div class="segmented adv-only" role="group" aria-label="Estimation mode">
           <button type="button" class="seg-btn" id="mode-range-btn" aria-pressed="true">Estimate Range</button>
           <button type="button" class="seg-btn" id="mode-cal-btn" aria-pressed="false">Calibrate from Declarations</button>
         </div>
-        <button type="button" class="btn" id="reset-btn">Reset to Generic Example</button>
+        <button type="button" class="btn adv-only" id="reset-btn">Reset to Generic Example</button>
       </div>
 
-      <section class="cal-box" id="calibration-panel" aria-labelledby="cal-heading" hidden>
+      <section class="cal-box adv-only" id="calibration-panel" aria-labelledby="cal-heading" hidden>
         <h2 id="cal-heading">Calibrate from Your Declarations Page</h2>
         <p class="hint">
           Because carrier territory factors and private credit tiers vary by address and applicant, enter your current annual premium below while the form reflects your current policy, then lock your baseline. Every slider change afterward projects your what-if savings or cost.
@@ -106,9 +115,47 @@
         <p class="cal-status" id="cal-status" aria-live="polite"></p>
       </section>
 
+      <section class="panel simple-only simple-home" id="simple-home-panel" aria-labelledby="simple-home-heading">
+        <h2 id="simple-home-heading">Your Home</h2>
+        <div class="field-grid simple-grid">
+          <div class="field">
+            <label for="simple-cov-a">Home rebuild cost</label>
+            <div class="money-input">
+              <span class="money-prefix" aria-hidden="true">$</span>
+              <input type="text" inputmode="numeric" id="simple-cov-a" value="400,000" aria-describedby="simple-cov-a-help" autocomplete="off" />
+            </div>
+            <span class="hint" id="simple-cov-a-help">Dwelling coverage: what it would cost to rebuild your home, not its market value.</span>
+          </div>
+          <div class="field">
+            <label for="simple-year-built">Year built</label>
+            <input type="number" id="simple-year-built" min="1900" max="2026" step="1" value="2010" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label for="simple-roof-age">Roof age</label>
+            <select id="simple-roof-age" aria-describedby="simple-roof-age-help"></select>
+            <span class="hint" id="simple-roof-age-help">Years since the roof was replaced. A rough guess is fine.</span>
+          </div>
+          <div class="field">
+            <label for="simple-wh-ded">Wind &amp; hail deductible</label>
+            <select id="simple-wh-ded" aria-describedby="simple-wh-ded-help"></select>
+            <span class="hint" id="simple-wh-ded-help">What you pay out of pocket for storm damage. A higher deductible usually lowers the price.</span>
+          </div>
+          <div class="field">
+            <label for="simple-credit">Credit level</label>
+            <select id="simple-credit" aria-describedby="simple-credit-help">
+              <option value="good">Good</option>
+              <option value="average">Average</option>
+            </select>
+            <span class="hint" id="simple-credit-help">Used for insurers whose comparison price depends on credit.</span>
+          </div>
+        </div>
+        <p class="simple-note" id="simple-note">Using standard choices for other options. Switch to Advanced to change them.</p>
+        <button type="button" class="btn simple-advanced-link" id="simple-open-advanced">Show all options (Advanced)</button>
+      </section>
+
       <div class="calc-layout">
         <!-- Left column: Inputs -->
-        <div class="inputs-col">
+        <div class="inputs-col adv-only">
           <section class="panel" aria-labelledby="cov-heading">
             <h2 id="cov-heading">1. Coverage Limits</h2>
             <div class="field-grid">
@@ -308,7 +355,7 @@
             <ul class="notes-list" id="res-notes"></ul>
           </section>
 
-          <section class="panel" aria-labelledby="chart-heading">
+          <section class="panel adv-only" aria-labelledby="chart-heading">
             <h2 id="chart-heading">Wind &amp; Hail Deductible Impact</h2>
             <div class="chart-wrap">
               <svg id="wh-chart" class="wh-svg" viewBox="0 0 520 236" role="img" aria-label="Estimated annual premium by wind and hail deductible"></svg>
@@ -318,7 +365,7 @@
             </p>
           </section>
 
-          <section class="panel" aria-labelledby="breakdown-heading">
+          <section class="panel adv-only" aria-labelledby="breakdown-heading">
             <h2 id="breakdown-heading">Per-Peril &amp; Line-Item Breakdown</h2>
             <div class="table-scroll">
               <table class="data-table">
@@ -338,11 +385,11 @@
       <!-- Your Coverage Across Insurers -->
       <section class="section" id="cross-carrier" aria-labelledby="cc-heading">
         <h2 id="cc-heading">Your Coverage Across Texas Insurers</h2>
-        <p class="section-lede" id="cc-lede">
+        <p class="section-lede adv-only" id="cc-lede">
           Automatically projects your current coverage and deductibles across all 29 insurers in the TDI HelpInsure dataset. Each carrier shows a neutral confidence label (<strong>High</strong>, <strong>Medium</strong>, or <strong>Low</strong>) based on whether estimates are calibrated to your declarations, modeled directly for Texas profiles, or scaled relative to a reference carrier.
         </p>
         <div class="panel">
-          <div class="market-controls">
+          <div class="market-controls adv-only">
             <input type="search" id="cc-search" placeholder="Filter carriers or forms…" aria-label="Filter cross-carrier comparison" />
             <select id="cc-credit" aria-label="Credit profile for sample-rate comparison">
               <option value="good">Credit Profile: Good (TDI sample)</option>
@@ -355,10 +402,18 @@
             <button type="button" class="btn" id="cc-toggle-all">Show All 29</button>
           </div>
 
-          <div class="chart-wrap">
+          <div class="simple-compare simple-only" id="simple-compare">
+            <p class="simple-compare-summary" id="simple-compare-summary" aria-live="polite"></p>
+            <ol class="simple-compare-list" id="simple-compare-list" aria-label="Insurers ranked from lowest to highest estimated annual price"></ol>
+            <button type="button" class="btn simple-compare-more" id="simple-compare-more" aria-expanded="false" aria-controls="simple-compare-list">Show all insurers</button>
+            <p class="chart-caption">
+              Estimates only, not quotes. Tap an insurer with a detailed estimate to see its price above.
+            </p>
+          </div>
+          <div class="chart-wrap adv-only">
             <svg id="cc-chart" class="cc-svg" viewBox="0 0 640 320" role="img" aria-label="Estimated annual premium across Texas insurers"></svg>
           </div>
-          <div class="table-scroll">
+          <div class="table-scroll adv-only">
             <table class="data-table">
               <thead>
                 <tr>
@@ -380,7 +435,7 @@
       </section>
 
       <!-- Find the Best Deal Mode -->
-      <section class="section" id="best-deal" aria-labelledby="deal-heading">
+      <section class="section adv-only" id="best-deal" aria-labelledby="deal-heading">
         <h2 id="deal-heading">Find the Best Deal</h2>
         <p class="section-lede">
           Set your minimum acceptable coverage, maximum deductibles, and must-have endorsements. The engine searches allowed limit and deductible combinations across carriers, keeps only options that meet every constraint, and ranks the cheapest with explicit trade-offs.
@@ -509,7 +564,7 @@
       </section>
 
       <!-- Market Comparison (TDI HelpInsure) -->
-      <section class="section" id="market-comparison" aria-labelledby="market-heading">
+      <section class="section adv-only" id="market-comparison" aria-labelledby="market-heading">
         <h2 id="market-heading">Texas Market Context: TDI Sample Premiums for a Standard Profile</h2>
         <p class="section-lede" id="market-disclaimer">
           TDI/OPIC HelpInsure sample annual premiums for a single standard Texas profile ($350,000 replacement cost, brick veneer house 10–34 years old, Denton County, no non-weather claims, wind included). These are sample profiles for market context—not personalized quotes and not scalable dollar-for-dollar to other homes.
@@ -546,7 +601,7 @@
       </section>
 
       <!-- Methodology & Sources -->
-      <section class="section" id="methodology" aria-labelledby="meth-heading">
+      <section class="section adv-only" id="methodology" aria-labelledby="meth-heading">
         <h2 id="meth-heading">Methodology &amp; Public Sources</h2>
         <div class="panel">
           <h3>How the Estimator Works</h3>
