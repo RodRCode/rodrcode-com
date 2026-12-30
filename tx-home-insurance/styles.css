@@ -1,0 +1,432 @@
+/* Texas Homeowners Insurance Estimator — extends ../styles.css */
+.wrap-wide {
+  width: min(68rem, 100% - 2rem);
+  margin-inline: auto;
+}
+
+.notice-banner {
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 0.9rem 1.1rem;
+  margin: 1rem 0 1.5rem;
+  font-size: 0.9rem;
+}
+.notice-banner strong {
+  color: var(--text);
+}
+.notice-banner p {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.privacy-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.65rem 0 0;
+}
+
+/* Mode tabs */
+.mode-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: 1.25rem 0 1rem;
+}
+.segmented {
+  display: inline-flex;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.2rem;
+  gap: 0.2rem;
+}
+.seg-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+.seg-btn:focus-visible,
+.btn:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding: 0.45rem 0.85rem;
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+.btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.btn-primary:hover {
+  opacity: 0.92;
+  color: #fff;
+}
+
+/* Calibration box */
+.cal-box {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.15rem;
+  margin-bottom: 1.25rem;
+  box-shadow: var(--shadow);
+}
+.cal-box[hidden] {
+  display: none;
+}
+.cal-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+  margin-top: 0.65rem;
+}
+.cal-row .field {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+.cal-status {
+  margin: 0.65rem 0 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+/* Main two-column layout */
+.calc-layout {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .calc-layout {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  }
+  .results-col {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+/* Form controls */
+.panel {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.2rem;
+  box-shadow: var(--shadow);
+  margin-bottom: 1rem;
+}
+.panel h2,
+.panel h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1.02rem;
+  letter-spacing: -0.015em;
+}
+.field-grid {
+  display: grid;
+  gap: 0.85rem;
+}
+@media (min-width: 540px) {
+  .field-grid.two-col {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.field label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.field .hint {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+.field input[type="number"],
+.field input[type="text"],
+.field select {
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.94rem;
+}
+.field input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.range-row {
+  display: grid;
+  grid-template-columns: 1fr 7.5rem;
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.check-grid {
+  display: grid;
+  gap: 0.55rem;
+}
+@media (min-width: 540px) {
+  .check-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  cursor: pointer;
+  padding: 0.35rem 0.45rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.check-item input[type="checkbox"] {
+  margin-top: 0.2rem;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+.check-item .sub {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+/* Result KPIs */
+.result-hero {
+  border-top: 3px solid var(--accent);
+}
+.kpi-label {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  font-weight: 600;
+}
+.kpi-value {
+  font-size: clamp(1.8rem, 4.5vw, 2.35rem);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  margin: 0.2rem 0;
+}
+.kpi-sub {
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin: 0.15rem 0 0;
+}
+.delta-good {
+  color: #15803d;
+  font-weight: 650;
+}
+.delta-bad {
+  color: #b91c1c;
+  font-weight: 650;
+}
+@media (prefers-color-scheme: dark) {
+  .delta-good { color: #4ade80; }
+  .delta-bad { color: #f87171; }
+}
+
+.notes-list {
+  margin: 0.75rem 0 0;
+  padding-left: 1.15rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.notes-list li {
+  margin: 0.25rem 0;
+}
+
+/* SVG chart */
+.chart-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+.wh-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.wh-bar {
+  fill: var(--border);
+}
+.wh-bar-active {
+  fill: var(--accent);
+}
+.wh-label {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.wh-val {
+  fill: var(--muted);
+  font-size: 12px;
+}
+.wh-val-active {
+  fill: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+.chart-caption {
+  margin: 0.4rem 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* Tables */
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+.data-table th,
+.data-table td {
+  text-align: left;
+  padding: 0.48rem 0.55rem;
+  border-bottom: 1px solid var(--border);
+}
+.data-table th {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.data-table td.num,
+.data-table th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.data-table tr.subtotal td {
+  font-weight: 650;
+  background: var(--bg);
+}
+.data-table tr.grand-total td {
+  font-weight: 750;
+  border-top: 2px solid var(--text);
+  border-bottom: 0;
+}
+
+/* Market toolbar */
+.market-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+  align-items: center;
+}
+.market-controls input[type="search"],
+.market-controls select {
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+}
+.market-controls input[type="search"] {
+  flex: 1 1 14rem;
+}
+
+/* Roadmap grid */
+.roadmap-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 640px) {
+  .roadmap-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.roadmap-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--bg);
+  font-size: 0.88rem;
+}
+.roadmap-item .share {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.pill.live {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
+@media (prefers-color-scheme: dark) {
+  .pill.live {
+    background: #14532d;
+    color: #86efac;
+    border-color: #166534;
+  }
+}
+
+.field-grid + .field-grid {
+  margin-top: 0.85rem;
+}
+.section-subhead {
+  margin: 1.15rem 0 0.65rem;
+  font-size: 0.94rem;
+}
