@@ -48,38 +48,14 @@ export function createModel09Plugin(data: Model09Data): CarrierPlugin {
   }
 
   function aopVec(cov: number, ded: string): Vec {
-    const parsed = parseDeductibleRatio(ded, cov);
-    const pct = parsed.ratio * 100;
-    const lookup = (key: string): Vec => {
-      const table = data.tables.aopDeductible[key];
-      if (!table) return ONE;
-      const lims = Object.keys(table).map(Number).sort((a, b) => a - b);
-      for (const l of lims) if (cov <= l) return table[String(l)];
-      return table[String(lims[lims.length - 1])];
-    };
-    const opts = Object.keys(data.tables.aopDeductible)
-      .filter((k) => k.endsWith("%"))
-      .map((k) => parseFloat(k))
-      .sort((a, b) => a - b);
-    let v: Vec;
-    if (opts.length === 0) {
-      v = ONE;
-    } else if (pct <= opts[0]) {
-      v = [...lookup(`${opts[0]}%`)];
-    } else if (pct >= opts[opts.length - 1]) {
-      v = [...lookup(`${opts[opts.length - 1]}%`)];
-    } else {
-      v = [...lookup(`${opts[0]}%`)];
-      for (let i = 0; i < opts.length - 1; i++) {
-        if (pct >= opts[i] && pct <= opts[i + 1]) {
-          const a = lookup(`${opts[i]}%`);
-          const b = lookup(`${opts[i + 1]}%`);
-          const t = (pct - opts[i]) / (opts[i + 1] - opts[i]);
-          v = a.map((x, j) => x + t * (b[j] - x));
-          break;
-        }
-      }
-    }
+    const covKeys = Object.keys(data.tables.aopDeductible).map(Number).sort((a, b) => a - b);
+    const key = covKeys.find((k) => cov <= k) ?? covKeys[covKeys.length - 1];
+    const row = data.tables.aopDeductible[String(key)];
+    const points: [number, number[]][] = Object.keys(row)
+      .map((k) => [Number(k), row[k]] as [number, number[]])
+      .sort((a, b) => a[0] - b[0]);
+    const v = [...interpolateVectorPairs(points, parseDeductibleRatio(ded, cov).dollars).value];
+    // Separate wind/hail deductible selected: wind and hurricane columns are 1.000
     v[2] = 1;
     v[4] = 1;
     return v;
