@@ -302,7 +302,8 @@ test("Best-deal mode finds savings when user relaxes deductibles and records tra
 });
 
 // --- State Farm Lloyds (HW-2143) Model Plugin Tests ---
-import { createModel02Plugin } from "../engine/index.js";
+import { createModel02Plugin,
+  createModel01Plugin } from "../engine/index.js";
 
 const sfData = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/model-02.json"), "utf8"));
 const sfPlugin = createModel02Plugin(sfData);
@@ -453,4 +454,92 @@ test("State Farm TX-PUBLIC exact Personal Liability factors and per-peril Wind/H
   const joined = wh5pct.assumedVariables.join(" | ");
   assert.ok(!/interim/i.test(joined), "Should not flag Wind/Hail as interim");
   assert.ok(!/Liability|Medical Payments/i.test(joined), "Should not flag Liability or $1k MedPay");
+});
+
+const libData = JSON.parse(
+  fs.readFileSync(path.join(__dirname, "../data/model-01.json"), "utf8")
+);
+const libPlugin = createModel01Plugin(libData);
+
+test("Liberty Mutual plugin registers, computes valid range, and sums line items to the cent", () => {
+  const registry = new CarrierRegistry();
+  registry.register(plugin);
+  registry.register(sfPlugin);
+  registry.register(libPlugin);
+  assert.equal(registry.get("model-01")?.id, "model-01");
+
+  const est = libPlugin.estimate(GENERIC_TX_HOME);
+  assert.equal(est.mode, "uncalibrated_range");
+  assert.ok(est.range && est.range.low < est.total && est.total < est.range.high);
+  assert.ok(est.total > 2500 && est.total < 9000, `Unexpected Liberty Mutual estimate: ${est.total}`);
+
+  const sumPerils = Object.values(est.perils).reduce((a, b) => a + b, 0);
+  const sumEnd = Object.values(est.endorsements).reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(sumPerils - est.sec12Total) < 0.02);
+  assert.ok(Math.abs(sumEnd - est.endorsementsTotal) < 0.02);
+  assert.ok(Math.abs(est.sec12Total + est.endorsementsTotal + est.surcharges.total - est.total) < 0.02);
+});
+
+test("Liberty Mutual property checks: higher deductibles, impact roof, newer roof, and auto bundle reduce premium", () => {
+  const base = libPlugin.estimate({ ...GENERIC_TX_HOME, whDed: "1%", impactClass: 0, roofAge: 12 });
+  const wh2 = libPlugin.estimate({ ...GENERIC_TX_HOME, whDed: "2%", impactClass: 0, roofAge: 12 });
+  const wh5 = libPlugin.estimate({ ...GENERIC_TX_HOME, whDed: "5%", impactClass: 0, roofAge: 12 });
+  assert.ok(wh2.total < base.total, "2% WH should be cheaper than 1% WH");
+  assert.ok(wh5.total < wh2.total, "5% WH should be cheaper than 2% WH");
+
+  const ir4 = libPlugin.estimate({ ...GENERIC_TX_HOME, whDed: "1%", impactClass: 4, roofAge: 12 });
+  assert.ok(ir4.total < base.total, "Class 4 impact roof should lower Hail peril");
+
+  const newRoof = libPlugin.estimate({ ...GENERIC_TX_HOME, whDed: "1%", impactClass: 0, roofAge: 2 });
+  assert.ok(newRoof.total < base.total, "Newer roof should lower premium");
+
+  const noAuto = libPlugin.estimate({
+    ...GENERIC_TX_HOME,
+    discounts: { ...GENERIC_TX_HOME.discounts, autoHomeBasic: false },
+  });
+  const withAuto = libPlugin.estimate({
+    ...GENERIC_TX_HOME,
+    discounts: { ...GENERIC_TX_HOME.discounts, autoHomeBasic: true },
+  });
+  assert.ok(withAuto.total < noAuto.total, "Auto+home bundle should lower premium");
+});
+
+test("Liberty Mutual declarations calibration reproduces entered premium within $0.05", () => {
+  const entered = 5432.10;
+  const est = libPlugin.estimate(GENERIC_TX_HOME, {
+    mode: "declarations",
+    currentAnnualPremium: entered,
+    baselineInput: GENERIC_TX_HOME,
+  });
+  assert.equal(est.mode, "calibrated_declarations");
+  assert.ok(Math.abs(est.total - entered) <= 0.05, `Expected ${entered}, got ${est.total}`);
+});
+
+test("Liberty Mutual HelpInsure $350k Denton sanity check and cross-carrier upgrade", () => {
+  const hiProfile = {
+    ...GENERIC_TX_HOME,
+    coverageA: 350000,
+    rebuildCost: 350000,
+    aopDed: "1%",
+    whDed: "1%",
+    yearBuilt: 2006,
+    roofAge: 15,
+    medPay: 1000,
+    discounts: { ...GENERIC_TX_HOME.discounts, autoHomeBasic: false },
+  };
+  const hiEst = libPlugin.estimate(hiProfile);
+  // HelpInsure 2025-06-01 LMPIC/Peerless sample: $5,761 good / $6,552 avg (+1.8% 2026 = ~$5,865 / ~$6,670)
+  assert.ok(hiEst.total >= 5300 && hiEst.total <= 6800, `Unexpected Liberty HelpInsure sanity estimate: ${hiEst.total}`);
+
+  const registry = new CarrierRegistry();
+  registry.register(plugin);
+  registry.register(sfPlugin);
+  registry.register(libPlugin);
+  const cc = estimateAcrossCarriers(GENERIC_TX_HOME, registry, sfHelpInsure, { creditProfile: "good" });
+  const lmRow = cc.rows.find((r) => r.insurer === "LIBERTY MUTUAL PERSONAL INSURANCE COMPANY");
+  const prRow = cc.rows.find((r) => r.insurer === "PEERLESS INDEMNITY INSURANCE COMPANY");
+  assert.ok(lmRow && prRow);
+  assert.equal(lmRow.sourceType, "detailed-model");
+  assert.equal(prRow.sourceType, "detailed-model");
+  assert.equal(lmRow.carrierId, "model-01");
 });
