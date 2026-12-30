@@ -30,6 +30,9 @@ import {
   createModel28Plugin,
   estimateAcrossCarriers,
   findBestDeals,
+  applyCreditMultiplier,
+  applyCreditMultiplierToCurve,
+  selectedEstimateCreditMultiplier,
 } from "./engine/index.js";
 
 const STORAGE_KEY = "rodrcode_tx_ho_estimator_v2";
@@ -850,8 +853,18 @@ function render() {
   const headingEl = el("res-heading");
   if (headingEl) headingEl.textContent = `${plugin.name} · Estimated Annual Premium`;
   const activeCal = state.mode === "calibrated" && state.calibration ? state.calibration : undefined;
-  const est = plugin.estimate(state.input, activeCal);
-  const whCurve = plugin.windHailSensitivity(state.input, activeCal);
+  const rawEst = plugin.estimate(state.input, activeCal);
+  // Approximate credit adjustment based on public sample rates for full-data
+  // carrier models; unchanged at the default credit level and when calibrated.
+  const creditMult = helpInsureDataset
+    ? selectedEstimateCreditMultiplier(plugin, rawEst, helpInsureDataset, registry.list(), state.compare.creditProfile)
+    : 1;
+  const est = applyCreditMultiplier(rawEst, creditMult);
+  const whCurve = applyCreditMultiplierToCurve(
+    plugin.windHailSensitivity(state.input, activeCal),
+    creditMult,
+    est.total
+  );
 
   // Update deductible dollar hints
   el("wh-ded-dollars").textContent = `= ${fmtWhole(dedToDollars(state.input.whDed, state.input.coverageA))}`;
@@ -1262,8 +1275,7 @@ function bindViewEvents() {
       const cc = el("cc-credit");
       if (cc) cc.value = state.compare.creditProfile;
       saveState();
-      renderCrossCarrier();
-      renderBestDeals();
+      render();
     });
   }
   const more = el("simple-compare-more");
@@ -1380,8 +1392,7 @@ function bindEvents() {
     const simpleCredit = el("simple-credit");
     if (simpleCredit) simpleCredit.value = state.compare.creditProfile;
     saveState();
-    renderCrossCarrier();
-    renderBestDeals();
+    render();
   });
   el("cc-military").addEventListener("change", () => {
     state.compare.includeMilitaryOnly = el("cc-military").checked;

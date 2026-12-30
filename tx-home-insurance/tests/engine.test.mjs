@@ -176,7 +176,10 @@ test("Cross-carrier comparison scales TDI HelpInsure relativities and badges mod
     creditProfile: "average",
   });
   const sfAvg = avgRes.rows.find((r) => r.insurer === "STATE FARM LLOYDS");
-  const expectedSfAvg = Math.round(avgRes.anchorEstimate.total * (sfPolicy.avgCreditRate / model04Policy.avgCreditRate) * 100) / 100;
+  // Sample-based rows still scale from the anchor model's own (unadjusted) estimate;
+  // the anchor row itself now carries the approximate credit adjustment.
+  const rawAnchor = plugin.estimate(GENERIC_TX_HOME).total;
+  const expectedSfAvg = Math.round(rawAnchor * (sfPolicy.avgCreditRate / model04Policy.avgCreditRate) * 100) / 100;
   assert.equal(sfAvg.annualEstimate, expectedSfAvg);
 });
 

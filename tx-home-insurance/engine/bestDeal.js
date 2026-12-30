@@ -1,5 +1,6 @@
 import { findAnchorSamplePolicy, getEligibilityInfo } from "./crossCarrier.js";
 import { roundCents } from "./tableOps.js";
+import { applyCreditMultiplier, creditMultiplierFor } from "./creditAdjust.js";
 const DEFAULT_AOP_DEDUCTIBLES = ["$1,000", "$2,000", "$5,000", "$10,000", "1%", "2%", "3%", "5%"];
 const DEFAULT_WH_DEDUCTIBLES = ["$2,000", "$5,000", "$10,000", "1%", "2%", "3%", "5%"];
 const DEFAULT_CALL_ONLY_WH = new Set(["$10,000", "1%"]);
@@ -145,7 +146,9 @@ export function findBestDeals(currentInput, constraints, registry, helpInsure, o
     }
     const anchorPlugin = (options.anchorCarrierId ? registry.get(options.anchorCarrierId) : undefined) ?? plugins[0];
     const anchorCalibration = options.calibrationByCarrier?.[anchorPlugin.id];
-    const currentEst = anchorPlugin.estimate(currentInput, anchorCalibration);
+    const rawCurrentEst = anchorPlugin.estimate(currentInput, anchorCalibration);
+    // Approximate credit adjustment for full-data models (skipped when calibrated).
+    const currentEst = applyCreditMultiplier(rawCurrentEst, creditMultiplierFor(anchorPlugin, helpInsure, plugins, creditProfile));
     const anchorSample = findAnchorSamplePolicy(helpInsure, anchorPlugin);
     const pluginByInsurer = new Map();
     for (const p of plugins) {
@@ -174,7 +177,8 @@ export function findBestDeals(currentInput, constraints, registry, helpInsure, o
                 pluginSearchCache.set(matchedPlugin.id, res);
                 totalEvaluated += res.evaluated;
             }
-            const isCalibrated = res.bestEst.mode !== "uncalibrated_range";
+            const bestEst = applyCreditMultiplier(res.bestEst, creditMultiplierFor(matchedPlugin, helpInsure, plugins, creditProfile));
+            const isCalibrated = bestEst.mode !== "uncalibrated_range";
             const isEst = Boolean(matchedPlugin.isEstimated);
             const sourceType = isEst ? "estimated-model" : "detailed-model";
             const confidence = isEst
@@ -191,12 +195,12 @@ export function findBestDeals(currentInput, constraints, registry, helpInsure, o
                 : isCalibrated
                     ? "Carrier model engine calibrated to your declarations"
                     : "Carrier model engine (uncalibrated range)";
-            const range = res.bestEst.range ?? {
-                low: roundCents(res.bestEst.total * 0.98),
-                typical: res.bestEst.total,
-                high: roundCents(res.bestEst.total * 1.02),
+            const range = bestEst.range ?? {
+                low: roundCents(bestEst.total * 0.98),
+                typical: bestEst.total,
+                high: roundCents(bestEst.total * 1.02),
             };
-            const savingsVsCurrent = roundCents(currentEst.total - res.bestEst.total);
+            const savingsVsCurrent = roundCents(currentEst.total - bestEst.total);
             const savingsPct = currentEst.total > 0 ? roundCents((savingsVsCurrent / currentEst.total) * 100) : 0;
             allOptions.push({
                 insurer: policy.insurer,
@@ -205,7 +209,7 @@ export function findBestDeals(currentInput, constraints, registry, helpInsure, o
                 sourceType,
                 confidence,
                 confidenceReason,
-                estimatedAnnual: res.bestEst.total,
+                estimatedAnnual: bestEst.total,
                 range,
                 savingsVsCurrent,
                 savingsPct,
