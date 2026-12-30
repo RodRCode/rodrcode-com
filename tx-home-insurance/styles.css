@@ -872,3 +872,266 @@ main input[type="checkbox"] {
   opacity: 0.6;
   cursor: default;
 }
+
+/* ---------------------------------------------------------------------------
+   Simple / Advanced view
+   --------------------------------------------------------------------------- */
+html:not([data-view="advanced"]) .adv-only {
+  display: none !important;
+}
+html[data-view="advanced"] .simple-only {
+  display: none !important;
+}
+
+.view-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 1.25rem 0 0.75rem;
+}
+.view-toggle .seg-btn {
+  min-height: 44px;
+  min-width: 6.5rem;
+  padding: 0.5rem 1.25rem;
+  font-size: 0.95rem;
+}
+.segmented .seg-btn,
+.btn {
+  min-height: 44px;
+}
+.view-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+/* Simple mode: results first, then the ranked comparison, then the short form */
+html:not([data-view="advanced"]) main > .wrap-wide {
+  display: flex;
+  flex-direction: column;
+}
+html:not([data-view="advanced"]) .hero { order: 0; }
+html:not([data-view="advanced"]) .notice-banner { order: 1; }
+html:not([data-view="advanced"]) .view-bar { order: 2; }
+html:not([data-view="advanced"]) .mode-bar { order: 3; }
+html:not([data-view="advanced"]) .calc-layout {
+  display: contents;
+}
+html:not([data-view="advanced"]) .results-col {
+  order: 4;
+  position: static;
+}
+html:not([data-view="advanced"]) #cross-carrier { order: 5; }
+html:not([data-view="advanced"]) .simple-home { order: 6; }
+html:not([data-view="advanced"]) .site-footer { order: 20; }
+
+/* Compact disclaimer in both views */
+.notice-banner {
+  padding: 0.6rem 0.9rem;
+  margin: 0.75rem 0 0.75rem;
+}
+.notice-banner p {
+  font-size: 0.82rem;
+}
+
+/* Simple home form */
+.simple-home {
+  margin-top: 1.25rem;
+}
+.simple-grid {
+  display: grid;
+  gap: 0.9rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 640px) {
+  .simple-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.simple-home .field label {
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.simple-home .field .hint {
+  display: block;
+  margin-top: 0.3rem;
+  line-height: 1.35;
+}
+.money-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.money-prefix {
+  position: absolute;
+  left: 0.75rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+.simple-home .money-input input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.65rem 0.5rem 1.6rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+.simple-home input[type="number"] {
+  font-size: 1rem;
+}
+.simple-note {
+  margin: 1rem 0 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.65rem;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 0.88rem;
+}
+.simple-advanced-link {
+  width: 100%;
+}
+@media (min-width: 640px) {
+  .simple-advanced-link {
+    width: auto;
+  }
+}
+
+/* Simple result: big and friendly */
+html:not([data-view="advanced"]) .result-hero {
+  text-align: center;
+  padding: 1.25rem 1rem;
+}
+html:not([data-view="advanced"]) .result-hero .kpi-value {
+  font-size: clamp(1.7rem, 7vw, 2.6rem);
+  line-height: 1.15;
+}
+html:not([data-view="advanced"]) .result-hero .notes-list {
+  text-align: left;
+}
+
+/* Simple comparison list */
+.simple-compare-summary {
+  margin: 0 0 0.6rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.simple-compare-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.simple-compare-item {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--bg);
+  overflow: hidden;
+}
+.simple-compare-item.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.simple-compare-item:not(:has(.simple-compare-btn)),
+.simple-compare-btn {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+}
+.simple-compare-item:not(:has(.simple-compare-btn)) {
+  padding: 0.6rem 0.75rem;
+  min-height: 56px;
+}
+.simple-compare-btn {
+  width: 100%;
+  min-height: 56px;
+  padding: 0.6rem 0.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.simple-compare-btn:hover {
+  background: var(--accent-soft);
+}
+.simple-compare-btn:focus-visible,
+.simple-compare-more:focus-visible,
+.simple-advanced-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.simple-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.simple-compare-item.is-selected .simple-rank {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.simple-compare-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.simple-compare-name {
+  font-weight: 650;
+  font-size: 0.92rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.simple-compare-meta {
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.3;
+}
+.simple-compare-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  white-space: nowrap;
+  font-size: 0.95rem;
+}
+.simple-compare-range {
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+.simple-compare-more {
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 420px) {
+  .view-bar {
+    justify-content: space-between;
+  }
+  .view-toggle {
+    width: 100%;
+  }
+  .view-toggle .seg-btn {
+    flex: 1 1 0;
+  }
+}
+
+/* Simple mode keeps the result card uncluttered */
+html:not([data-view="advanced"]) #res-notes {
+  display: none;
+}
+html:not([data-view="advanced"]) #cross-carrier {
+  margin-top: 1.25rem;
+}
