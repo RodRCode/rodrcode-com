@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src-elem 'self'; style-src-attr 'none'; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Texas Homeowners Insurance Estimator · RodRCode LLC</title>
+  <meta name="description" content="Client-side Texas homeowners insurance premium estimator built from public Texas rate data, plus TDI HelpInsure sample rates." />
+  <meta property="og:title" content="Texas Homeowners Insurance Estimator · RodRCode LLC" />
+  <meta property="og:description" content="Explore Texas homeowners coverage and deductible trade-offs from public rate data. Estimates only, not a quote." />
+  <meta property="og:site_name" content="RodRCode LLC" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://rodrcode.com/tx-home-insurance/" />
+  <link rel="canonical" href="https://rodrcode.com/tx-home-insurance/" />
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap-wide">
+      <a class="brand" href="../index.html">
+        <span class="mark" aria-hidden="true">R</span>
+        <span class="brand-text">
+          <span class="brand-name">RodRCode LLC</span>
+        </span>
+      </a>
+      <nav aria-label="Primary">
+        <ul class="nav">
+          <li><a href="../index.html">Home</a></li>
+          <li><a href="../apps.html">Apps</a></li>
+          <li><a href="./" aria-current="page">TX Insurance</a></li>
+          <li><a href="../index.html#contact">Contact</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap-wide">
+      <section class="hero">
+        <h1>Texas Homeowners Insurance Estimator</h1>
+        <p class="lede">
+          Model how deductibles, dwelling limits, roof impact class, and endorsements move a Texas HO-3 premium using public Texas rate data.
+        </p>
+      </section>
+
+      <aside class="notice-banner" role="note" aria-label="Important disclaimer">
+        <strong>Estimates from public rate data. Not an insurance quote, offer, or advice.</strong>
+        <p>
+          RodRCode LLC is not an insurance agent, broker, or insurance company. Confirm all rates, eligibility, and policy terms directly with your insurer.
+        </p>
+        <div class="privacy-pills">
+          <span class="pill">100% client-side</span>
+          <span class="pill">No personal info collected</span>
+          <span class="pill">Carrier model live</span>
+        </div>
+      </aside>
+
+      <div class="mode-bar">
+        <div class="segmented" role="group" aria-label="Estimation mode">
+          <button type="button" class="seg-btn" id="mode-range-btn" aria-pressed="true">Estimate Range</button>
+          <button type="button" class="seg-btn" id="mode-cal-btn" aria-pressed="false">Calibrate from Declarations</button>
+        </div>
+        <button type="button" class="btn" id="reset-btn">Reset to Generic Example</button>
+      </div>
+
+      <section class="cal-box" id="calibration-panel" aria-labelledby="cal-heading" hidden>
+        <h2 id="cal-heading">Calibrate from Your Declarations Page</h2>
+        <p class="hint">
+          Because the carrier's 3,929 territory Rating Areas and private credit tiers are not published by ZIP code, enter your current annual carrier premium below while the form reflects your current policy, then lock your baseline. Every slider change afterward projects your what-if savings or cost.
+        </p>
+        <div class="cal-row">
+          <div class="field">
+            <label for="cal-premium">Current Annual Premium ($)</label>
+            <input type="number" id="cal-premium" min="300" max="50000" step="1" placeholder="e.g. 4200" />
+          </div>
+          <button type="button" class="btn btn-primary" id="cal-lock-btn">Lock Current Policy as Baseline</button>
+          <button type="button" class="btn" id="cal-clear-btn">Clear Calibration</button>
+        </div>
+        <p class="cal-status" id="cal-status" aria-live="polite"></p>
+      </section>
+
+      <div class="calc-layout">
+        <!-- Left column: Inputs -->
+        <div class="inputs-col">
+          <section class="panel" aria-labelledby="cov-heading">
+            <h2 id="cov-heading">1. Coverage Limits</h2>
+            <div class="field-grid">
+              <div class="field">
+                <label for="cov-a-num">
+                  <span>Dwelling (Coverage A)</span>
+                  <span class="hint" id="itv-badge">ITV: 100%</span>
+                </label>
+                <div class="range-row">
+                  <input type="range" id="cov-a-range" min="150000" max="1500000" step="5000" value="400000" aria-label="Dwelling Coverage A slider" />
+                  <input type="number" id="cov-a-num" min="50000" max="3000000" step="1000" value="400000" />
+                </div>
+              </div>
+
+              <div class="field-grid two-col">
+                <div class="field">
+                  <label for="rebuild-cost">Estimated Rebuild Cost ($)</label>
+                  <input type="number" id="rebuild-cost" min="50000" max="3000000" step="1000" value="400000" />
+                </div>
+                <div class="field">
+                  <label for="cov-c-pct">Personal Property (Cov C)</label>
+                  <select id="cov-c-pct">
+                    <option value="25">25% of Dwelling</option>
+                    <option value="35">35% of Dwelling</option>
+                    <option value="50" selected>50% of Dwelling</option>
+                    <option value="75">75% of Dwelling</option>
+                    <option value="100">100% of Dwelling</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field-grid two-col">
+                <div class="field">
+                  <label for="other-structures">Other Structures (Cov B)</label>
+                  <select id="other-structures">
+                    <option value="10" selected>10% (Standard)</option>
+                    <option value="15">15%</option>
+                    <option value="20">20%</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="loss-of-use">Loss of Use (Cov D)</label>
+                  <select id="loss-of-use">
+                    <option value="20" selected>20% / Actual Loss Sustained (Standard)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field-grid two-col">
+                <div class="field">
+                  <label for="liability">Personal Liability (Cov E)</label>
+                  <select id="liability">
+                    <option value="300000" selected>$300,000</option>
+                    <option value="500000">$500,000</option>
+                    <option value="1000000">$1,000,000</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="med-pay">Medical Payments (Cov F)</label>
+                  <select id="med-pay">
+                    <option value="1000">$1,000</option>
+                    <option value="5000" selected>$5,000</option>
+                    <option value="10000">$10,000</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="ded-heading">
+            <h2 id="ded-heading">2. Deductibles</h2>
+            <div class="field-grid two-col">
+              <div class="field">
+                <label for="wh-ded">Wind &amp; Hail Deductible</label>
+                <select id="wh-ded">
+                  <option value="$2,000">$2,000 flat</option>
+                  <option value="$5,000">$5,000 flat</option>
+                  <option value="$10,000">$10,000 flat *</option>
+                  <option value="1%">1% *</option>
+                  <option value="2%" selected>2%</option>
+                  <option value="3%">3%</option>
+                  <option value="5%">5%</option>
+                </select>
+                <span class="hint" id="wh-ded-dollars"></span>
+              </div>
+
+              <div class="field">
+                <label for="aop-ded">All Other Perils (AOP)</label>
+                <select id="aop-ded">
+                  <option value="$1,000">$1,000 flat</option>
+                  <option value="$2,000">$2,000 flat</option>
+                  <option value="$5,000">$5,000 flat</option>
+                  <option value="$10,000">$10,000 flat</option>
+                  <option value="1%" selected>1%</option>
+                  <option value="1.5%">1.5% (midpoint est.)</option>
+                  <option value="2%">2%</option>
+                  <option value="3%">3%</option>
+                  <option value="5%">5%</option>
+                </select>
+                <span class="hint" id="aop-ded-dollars"></span>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="home-heading">
+            <h2 id="home-heading">3. Home &amp; Roof</h2>
+            <div class="field-grid two-col">
+              <div class="field">
+                <label for="year-built">Year Built</label>
+                <input type="number" id="year-built" min="1900" max="2026" step="1" value="2010" />
+              </div>
+              <div class="field">
+                <label for="roof-age">Roof Age (years)</label>
+                <select id="roof-age"></select>
+              </div>
+            </div>
+            <div class="field-grid">
+              <div class="field">
+                <label for="impact-class">Impact-Resistant Roof Class (Comp. Shingle)</label>
+                <select id="impact-class">
+                  <option value="0" selected>Class 0 — Standard shingle</option>
+                  <option value="1">Class 1 — UL 2218 impact resistant</option>
+                  <option value="2">Class 2 — UL 2218 impact resistant</option>
+                  <option value="3">Class 3 — UL 2218 impact resistant</option>
+                  <option value="4">Class 4 — UL 2218 highest hail credit</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="end-heading">
+            <h2 id="end-heading">4. Endorsements &amp; Listed Discounts</h2>
+            <div class="check-grid" role="group" aria-label="Endorsements">
+              <label class="check-item">
+                <input type="checkbox" id="end-hp" checked />
+                <span>Home Protector (HO-125TX)<span class="sub">Extended replacement coverage</span></span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="end-eq" />
+                <span>Earthquake (HO-370)<span class="sub">10% deductible, excluded from TX surcharges</span></span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="end-slab" />
+                <span>Slab / Foundation (HO-143TX)<span class="sub">Foundation water-leak endorsement</span></span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="end-mold" />
+                <span>Mold / Fungi (HO-144TX)<span class="sub">Optional mold remediation limit</span></span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="end-tech" />
+                <span>Technology (HO-TC)<span class="sub">Home cyber / electronics ($93 base)</span></span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="end-water" />
+                <span>Water Damage (HO-141TX)<span class="sub">Backup / water-damage endorsement</span></span>
+              </label>
+            </div>
+
+            <h3 class="section-subhead">Available Discounts</h3>
+            <div class="check-grid" role="group" aria-label="Discounts">
+              <label class="check-item">
+                <input type="checkbox" id="disc-claims" checked />
+                <span>Claims-Free (-15%)<span class="sub">0 non-weather claims</span></span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="disc-loyalty" />
+                <span>Loyalty 60+ mo (-3%)<span class="sub">5+ years with the carrier</span></span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="disc-bank" />
+                <span>Multi-Product: Bank (-2%)<span class="sub">Carrier banking product</span></span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="disc-auto" />
+                <span>Auto / Home Basic (-1%)<span class="sub">Bundled auto policy</span></span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="disc-vpp" />
+                <span>Other P&amp;C / VPP (-1%)<span class="sub">Valuable Personal Property</span></span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="disc-connected" />
+                <span>Connected Home (-10%)<span class="sub">Fire, Theft &amp; Water perils only</span></span>
+              </label>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right column: Live Results -->
+        <div class="results-col">
+          <section class="panel result-hero" aria-labelledby="res-heading" aria-live="polite">
+            <div class="kpi-label" id="res-heading">Texas Homeowners · Estimated Annual Premium</div>
+            <div class="kpi-value" id="kpi-main">—</div>
+            <p class="kpi-sub" id="kpi-sub">Loading model tables…</p>
+            <ul class="notes-list" id="res-notes"></ul>
+          </section>
+
+          <section class="panel" aria-labelledby="chart-heading">
+            <h2 id="chart-heading">Wind &amp; Hail Deductible Impact</h2>
+            <div class="chart-wrap">
+              <svg id="wh-chart" class="wh-svg" viewBox="0 0 520 236" role="img" aria-label="Estimated annual premium by wind and hail deductible"></svg>
+            </div>
+            <p class="chart-caption">
+              Ordered by dollar deductible at your Coverage A. *Options marked with an asterisk are listed in carrier rules but may require calling the selected carrier to quote.
+            </p>
+          </section>
+
+          <section class="panel" aria-labelledby="breakdown-heading">
+            <h2 id="breakdown-heading">Per-Peril &amp; Line-Item Breakdown</h2>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Component</th>
+                    <th class="num">Estimated Annual</th>
+                  </tr>
+                </thead>
+                <tbody id="breakdown-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Market Comparison (TDI HelpInsure) -->
+      <section class="section" id="market-comparison" aria-labelledby="market-heading">
+        <h2 id="market-heading">Texas Market Context: TDI Sample Premiums for a Standard Profile</h2>
+        <p class="section-lede" id="market-disclaimer">
+          TDI/OPIC HelpInsure sample annual premiums for a single standard Texas profile ($350,000 replacement cost, brick veneer house 10–34 years old, Denton County, no non-weather claims, wind included). These are sample profiles for market context—not personalized quotes and not scalable dollar-for-dollar to other homes.
+        </p>
+        <div class="panel">
+          <div class="market-controls">
+            <input type="search" id="market-search" placeholder="Filter by insurer or form…" aria-label="Filter insurers" />
+            <select id="market-sort" aria-label="Sort sample premiums">
+              <option value="goodCreditRate">Sort: Good Credit (Low to High)</option>
+              <option value="avgCreditRate">Sort: Average Credit (Low to High)</option>
+              <option value="complaintIndex">Sort: Complaint Index (Low to High)</option>
+              <option value="insurer">Sort: Insurer Name (A–Z)</option>
+            </select>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Insurer</th>
+                  <th>Form</th>
+                  <th>AM Best</th>
+                  <th class="num">Complaint Idx</th>
+                  <th class="num">Good Credit</th>
+                  <th class="num">Avg Credit</th>
+                </tr>
+              </thead>
+              <tbody id="market-body"></tbody>
+            </table>
+          </div>
+          <p class="chart-caption" id="market-source">
+            Source: <a href="https://www.helpinsure.com/residential.html" rel="noopener noreferrer">HelpInsure.com</a> (Texas Department of Insurance &amp; OPIC). Rate effective date: 2025-06-01 · Retrieved: 2026-12-29.
+          </p>
+        </div>
+      </section>
+
+      <!-- Methodology & Sources -->
+      <section class="section" id="methodology" aria-labelledby="meth-heading">
+        <h2 id="meth-heading">Methodology, Public Sources &amp; Carrier Roadmap</h2>
+        <div class="panel">
+          <h3>How the Rating Engine Works</h3>
+          <p class="hint">
+            the carrier's Texas Homeowners (HO-3RTX) rating algorithm is multiplicative by peril across 10 basic perils plus Earthquake, a flat $215 expense fee, endorsements, and Texas assessments (0.15% FAIR Plan + ~0.05% Volunteer Fire Fund on premium excluding Earthquake). Amount-of-insurance × deductible factors use linear interpolation per Rule TX-11. Because territory Rating Areas and private credit tiers cancel out in coverage ratios, calibrating to your own declarations page lets you model coverage and deductible changes accurately without sharing any personal data.
+          </p>
+
+          <h3>Data &amp; TDI References</h3>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Data ID</th>
+                  <th>Scope</th>
+                  <th>Effective Date</th>
+                </tr>
+              </thead>
+              <tbody id="sources-body"></tbody>
+            </table>
+          </div>
+          <p class="chart-caption">
+            Public lookup portals:
+            <a href="https://www.helpinsure.com/" rel="noopener noreferrer">TDI HelpInsure</a> ·
+            <a href="https://www.tdi.texas.gov/reports/pc/documents/pcalr2025.pdf" rel="noopener noreferrer">TDI 2025 Market Conditions Report (PDF)</a>.
+          </p>
+
+          <h3>Carrier Roadmap (Top Texas Homeowners Writers)</h3>
+          <p class="hint">
+            Ranked by 2025 Texas homeowners market share (TDI Market Conditions Annual Report). The engine uses a pluggable carrier interface so additional carriers can be added as their public sources are reviewed and tested.
+          </p>
+          <ul class="roadmap-list">
+            <li class="roadmap-item"><span><strong>Carrier model</strong> <span class="share">11.2% share</span></span><span class="pill live">Live</span></li>
+            <li class="roadmap-item"><span><strong>State Farm Lloyds</strong> <span class="share">19.1% share</span></span><span class="pill soon">Planned</span></li>
+            <li class="roadmap-item"><span><strong>Allstate</strong> <span class="share">16.8% share</span></span><span class="pill soon">Planned</span></li>
+            <li class="roadmap-item"><span><strong>Farmers</strong> <span class="share">8.2% share</span></span><span class="pill soon">Planned</span></li>
+            <li class="roadmap-item"><span><strong>Liberty Mutual / Safeco</strong> <span class="share">6.1% share</span></span><span class="pill soon">Planned</span></li>
+            <li class="roadmap-item"><span><strong>Travelers</strong> <span class="share">5.2% share</span></span><span class="pill soon">Planned</span></li>
+            <li class="roadmap-item"><span><strong>American Family / Homesite</strong> <span class="share">4.0% share</span></span><span class="pill soon">Planned</span></li>
+            <li class="roadmap-item"><span><strong>Texas Farm Bureau</strong> <span class="share">2.4% share</span></span><span class="pill soon">Planned</span></li>
+            <li class="roadmap-item"><span><strong>Progressive / ASI Lloyds</strong> <span class="share">2.4% share</span></span><span class="pill soon">Planned</span></li>
+            <li class="roadmap-item"><span><strong>Chubb Lloyds</strong> <span class="share">2.0% share</span></span><span class="pill soon">Planned</span></li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap-wide">
+      <p>&copy; RodRCode LLC · Texas, USA · <a href="mailto:contact@rodrcode.com">contact@rodrcode.com</a></p>
+      <p>Estimates from public rate data only. Not an insurance quote, offer, or advice.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

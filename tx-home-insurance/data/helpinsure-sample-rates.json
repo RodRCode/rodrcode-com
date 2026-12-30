@@ -1,0 +1,308 @@
+{
+  "source": "Texas Department of Insurance (TDI) & Office of Public Insurance Counsel (OPIC) via HelpInsure.com",
+  "sourceUrl": "https://www.helpinsure.com/residential.html",
+  "retrievedDate": "2026-12-29",
+  "rateEffectiveDate": "2025-06-01",
+  "profile": {
+    "county": "Denton County, TX",
+    "occupancy": "Owner-occupied house",
+    "construction": "Brick veneer",
+    "houseAge": "10 to 34 years",
+    "replacementCost": 350000,
+    "claimsHistory": "No non-weather claims in past 5 years",
+    "windIncluded": true
+  },
+  "disclaimer": "TDI sample annual premiums for a standard $350,000 profile — not personalized quotes and not scalable dollar-for-dollar to other homes or coverage levels.",
+  "policies": [
+    {
+      "insurer": "ASI LLOYDS",
+      "mga": null,
+      "policyForm": "HO-3 HO 3 - Special Form",
+      "amBest": "A+",
+      "complaintIndex": 0.74,
+      "goodCreditRate": 2385,
+      "avgCreditRate": 2573,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "ECONOMY PREFERRED INSURANCE COMPANY",
+      "mga": null,
+      "policyForm": "HO-3 HO 3 - Special Form",
+      "amBest": "A",
+      "complaintIndex": 0.46,
+      "goodCreditRate": 2760,
+      "avgCreditRate": 2777,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "HARTFORD INSURANCE COMPANY OF THE SOUTHEAST",
+      "mga": null,
+      "policyForm": "HO 00 03 ISO HO 3 - Special Form",
+      "amBest": "A+",
+      "complaintIndex": 1.26,
+      "goodCreditRate": 2770,
+      "avgCreditRate": 3417,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "PRIVILEGE UNDERWRITERS RECIPROCAL EXCHANGE",
+      "mga": null,
+      "policyForm": "HV-3 High Value HO Policy",
+      "amBest": "A",
+      "complaintIndex": 1.97,
+      "goodCreditRate": 3361,
+      "avgCreditRate": 4532,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "AUTO CLUB INDEMNITY COMPANY",
+      "mga": null,
+      "policyForm": "HO-3 HO 3 - Special Form",
+      "amBest": "A+",
+      "complaintIndex": 1.04,
+      "goodCreditRate": 3659,
+      "avgCreditRate": 3780,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "INTEGON NATIONAL INSURANCE COMPANY",
+      "mga": null,
+      "policyForm": "HO 00 03 ISO HO 3 - Special Form",
+      "amBest": "A+",
+      "complaintIndex": 8.17,
+      "goodCreditRate": 3781,
+      "avgCreditRate": 3899,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "FOREMOST LLOYDS OF TEXAS",
+      "mga": null,
+      "policyForm": "HO-A",
+      "amBest": "A",
+      "complaintIndex": 0.39,
+      "goodCreditRate": 3968,
+      "avgCreditRate": 5396,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "AMICA MUTUAL INSURANCE COMPANY",
+      "mga": null,
+      "policyForm": "HO-3 HO 3 - Special Form",
+      "amBest": "A+",
+      "complaintIndex": 0.51,
+      "goodCreditRate": 4150,
+      "avgCreditRate": 4933,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "USAA CASUALTY INSURANCE COMPANY",
+      "mga": null,
+      "policyForm": "HO-3RTX Special Form",
+      "amBest": "A++",
+      "complaintIndex": 0.87,
+      "goodCreditRate": 4177,
+      "avgCreditRate": 4841,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "UNITED SERVICES AUTOMOBILE ASSOCIATION",
+      "mga": null,
+      "policyForm": "HO-3RTX Special Form",
+      "amBest": "A++",
+      "complaintIndex": 0.69,
+      "goodCreditRate": 4196,
+      "avgCreditRate": 4881,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "USAA GENERAL INDEMNITY COMPANY",
+      "mga": null,
+      "policyForm": "HO-3RTX Special Form",
+      "amBest": "A++",
+      "complaintIndex": 1.13,
+      "goodCreditRate": 4232,
+      "avgCreditRate": 4886,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "GARRISON PROPERTY AND CASUALTY INSURANCE COMPANY",
+      "mga": null,
+      "policyForm": "HO-3RTX Special Form",
+      "amBest": null,
+      "complaintIndex": 1.28,
+      "goodCreditRate": 4337,
+      "avgCreditRate": 5017,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "ENCOMPASS INDEPENDENT INSURANCE COMPANY",
+      "mga": null,
+      "policyForm": "HO-3 HO 3 - Special Form",
+      "amBest": "A+",
+      "complaintIndex": 4.99,
+      "goodCreditRate": 4472,
+      "avgCreditRate": 5056,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "HARTFORD ACCIDENT AND INDEMNITY COMPANY",
+      "mga": null,
+      "policyForm": "HO-3 HO 3 - Special Form",
+      "amBest": "A+",
+      "complaintIndex": 1.89,
+      "goodCreditRate": 4568,
+      "avgCreditRate": 5767,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "TWIN CITY FIRE INSURANCE COMPANY",
+      "mga": null,
+      "policyForm": "HO-3 HO 3 - Special Form",
+      "amBest": "A+",
+      "complaintIndex": 0,
+      "goodCreditRate": 4712,
+      "avgCreditRate": 5670,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "STATE FARM LLOYDS",
+      "mga": null,
+      "policyForm": "HW-2143",
+      "amBest": "A",
+      "complaintIndex": 1.34,
+      "goodCreditRate": 5163,
+      "avgCreditRate": 5851,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "PEERLESS INDEMNITY INSURANCE COMPANY",
+      "mga": null,
+      "policyForm": "HO 00 03 ISO HO 3 - Special Form",
+      "amBest": "A",
+      "complaintIndex": null,
+      "goodCreditRate": 5761,
+      "avgCreditRate": 6552,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "LIBERTY MUTUAL PERSONAL INSURANCE COMPANY",
+      "mga": null,
+      "policyForm": "HO-A Amended (Liberty)",
+      "amBest": "A",
+      "complaintIndex": 3.3,
+      "goodCreditRate": 5761,
+      "avgCreditRate": 6552,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "MERCURY INSURANCE COMPANY OF TEXAS",
+      "mga": null,
+      "policyForm": "HO-3 HO 3 - Special Form",
+      "amBest": "A",
+      "complaintIndex": 1.14,
+      "goodCreditRate": 5807,
+      "avgCreditRate": 7094,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "HOMESITE INSURANCE COMPANY",
+      "mga": null,
+      "policyForm": "HO-3 HO 3 - Special Form",
+      "amBest": "A",
+      "complaintIndex": 1.74,
+      "goodCreditRate": 5810,
+      "avgCreditRate": 6496,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "AMERICAN FAMILY CONNECT PROPERTY AND CASUALTY INSURANCE COMPANY",
+      "mga": null,
+      "policyForm": "HO-B",
+      "amBest": "A",
+      "complaintIndex": null,
+      "goodCreditRate": 5810,
+      "avgCreditRate": 6496,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "MID-CENTURY INSURANCE COMPANY OF TEXAS",
+      "mga": null,
+      "policyForm": "56-8041 Farmers Flex Personal Home Polic",
+      "amBest": "A",
+      "complaintIndex": 0.57,
+      "goodCreditRate": 5988,
+      "avgCreditRate": 6943,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "NATIONWIDE MUTUAL INSURANCE COMPANY",
+      "mga": null,
+      "policyForm": "HO-3 HO 3 - Special Form",
+      "amBest": "A",
+      "complaintIndex": 1.53,
+      "goodCreditRate": 6191,
+      "avgCreditRate": 6907,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "AMERICAN MODERN PROPERTY AND CASUALTY INSURANCE COMPANY",
+      "mga": null,
+      "policyForm": "HO-A+",
+      "amBest": "A+",
+      "complaintIndex": 0.41,
+      "goodCreditRate": 6230,
+      "avgCreditRate": 7713,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "CHUBB LLOYDS INSURANCE COMPANY OF TEXAS",
+      "mga": null,
+      "policyForm": "HO-C",
+      "amBest": "A++",
+      "complaintIndex": 0.75,
+      "goodCreditRate": 7155,
+      "avgCreditRate": 7740,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "AMERICAN ECONOMY INSURANCE COMPANY",
+      "mga": null,
+      "policyForm": "HOM-7020 EP Homeowners Broad Form",
+      "amBest": "A",
+      "complaintIndex": 2.36,
+      "goodCreditRate": 7778,
+      "avgCreditRate": 9761,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "TRAVELERS PERSONAL INSURANCE COMPANY",
+      "mga": null,
+      "policyForm": "HO-3 HO 3 - Special Form",
+      "amBest": "A++",
+      "complaintIndex": 1.06,
+      "goodCreditRate": 7890,
+      "avgCreditRate": 8513,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "CINCINNATI CASUALTY COMPANY, THE",
+      "mga": null,
+      "policyForm": "HO 00 05 ISO HO 5 - Comprehensive Form",
+      "amBest": "A+",
+      "complaintIndex": 0,
+      "goodCreditRate": 8114,
+      "avgCreditRate": 8747,
+      "effectiveDate": "2025-06-01"
+    },
+    {
+      "insurer": "FARMERS LLOYDS INSURANCE COMPANY OF TEXAS",
+      "mga": null,
+      "policyForm": "HO-3 HO 3 - Special Form",
+      "amBest": "A",
+      "complaintIndex": 4.01,
+      "goodCreditRate": 10529,
+      "avgCreditRate": 10529,
+      "effectiveDate": "2025-06-01"
+    }
+  ]
+}
