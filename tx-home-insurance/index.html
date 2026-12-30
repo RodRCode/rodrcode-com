@@ -54,7 +54,14 @@
           <span class="pill">100% client-side</span>
           <span class="pill">No personal info collected</span>
           <span class="pill">Carrier model live</span>
+          <span class="pill">29 TX insurers compared</span>
         </div>
+        <nav class="jump-nav" aria-label="Estimator sections">
+          <a class="jump-link" href="#cross-carrier">Compare Across Insurers</a>
+          <a class="jump-link" href="#best-deal">Find the Best Deal</a>
+          <a class="jump-link" href="#market-comparison">TDI Sample Rates</a>
+          <a class="jump-link" href="#methodology">Sources &amp; Roadmap</a>
+        </nav>
       </aside>
 
       <div class="mode-bar">
@@ -309,6 +316,186 @@
         </div>
       </div>
 
+      <!-- Your Coverage Across Insurers -->
+      <section class="section" id="cross-carrier" aria-labelledby="cc-heading">
+        <h2 id="cc-heading">Your Coverage Across Texas Insurers</h2>
+        <p class="section-lede" id="cc-lede">
+          Automatically projects your current coverage and deductibles across all 29 insurers in the TDI HelpInsure dataset. Carriers with a full carrier model plugin are badged <strong>Detailed model</strong>; all others scale your selected carrier estimate using TDI HelpInsure sample-rate relativities (<strong>sample-based</strong>, lower confidence).
+        </p>
+        <div class="panel">
+          <div class="market-controls">
+            <input type="search" id="cc-search" placeholder="Filter carriers or forms…" aria-label="Filter cross-carrier comparison" />
+            <select id="cc-credit" aria-label="Credit profile for sample-rate comparison">
+              <option value="good">Credit Profile: Good (TDI sample)</option>
+              <option value="average">Credit Profile: Average (TDI sample)</option>
+            </select>
+            <label class="inline-check">
+              <input type="checkbox" id="cc-military" checked />
+              <span>Include eligibility-restricted carriers</span>
+            </label>
+            <button type="button" class="btn" id="cc-toggle-all">Show All 29</button>
+          </div>
+
+          <div class="chart-wrap">
+            <svg id="cc-chart" class="cc-svg" viewBox="0 0 640 320" role="img" aria-label="Estimated annual premium across Texas insurers"></svg>
+          </div>
+          <div class="cc-legend">
+            <span><span class="legend-dot detail"></span>Detailed model engine (public data tables)</span>
+            <span><span class="legend-dot rel"></span>sample-based estimate (HelpInsure sample ratio)</span>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Insurer &amp; Form</th>
+                  <th>Source</th>
+                  <th>Confidence</th>
+                  <th class="num">Est. Annual</th>
+                  <th class="num">vs. selected carrier</th>
+                  <th class="num">AM Best / CI</th>
+                </tr>
+              </thead>
+              <tbody id="cc-body"></tbody>
+            </table>
+          </div>
+          <p class="chart-caption" id="cc-footnote">
+            Estimates from public rate data and TDI HelpInsure sample profiles (effective 2025-06-01). Not quotes; carrier underwriting, territory boundaries, and credit-tier curves vary. No referrals or lead forms.
+          </p>
+        </div>
+      </section>
+
+      <!-- Find the Best Deal Mode -->
+      <section class="section" id="best-deal" aria-labelledby="deal-heading">
+        <h2 id="deal-heading">Find the Best Deal</h2>
+        <p class="section-lede">
+          Set your minimum acceptable coverage, maximum deductibles, and must-have endorsements. The engine searches allowed limit and deductible combinations across carriers, keeps only options that meet every constraint, and ranks the cheapest with explicit trade-offs.
+        </p>
+
+        <div class="deal-layout">
+          <section class="panel" aria-labelledby="deal-constraints-heading">
+            <h3 id="deal-constraints-heading">Your Minimum Acceptable Coverage</h3>
+            <div class="field-grid two-col">
+              <div class="field">
+                <label for="bd-cov-a">Min Coverage A (Dwelling $)</label>
+                <input type="number" id="bd-cov-a" min="50000" max="3000000" step="10000" value="400000" />
+              </div>
+              <div class="field">
+                <label for="bd-cov-c">Min Personal Property (Cov C)</label>
+                <select id="bd-cov-c">
+                  <option value="25">25% of Cov A</option>
+                  <option value="35">35% of Cov A</option>
+                  <option value="50" selected>50% of Cov A</option>
+                  <option value="75">75% of Cov A</option>
+                  <option value="100">100% of Cov A</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-grid two-col">
+              <div class="field">
+                <label for="bd-liability">Min Personal Liability</label>
+                <select id="bd-liability">
+                  <option value="300000" selected>$300,000</option>
+                  <option value="500000">$500,000</option>
+                  <option value="1000000">$1,000,000</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="bd-credit">Credit Profile (Sample-Rate Comparison)</label>
+                <select id="bd-credit">
+                  <option value="good" selected>Good Credit</option>
+                  <option value="average">Average Credit</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-grid two-col">
+              <div class="field">
+                <label for="bd-max-wh">Max Wind &amp; Hail Deductible</label>
+                <select id="bd-max-wh">
+                  <option value="$2,000">$2,000 flat</option>
+                  <option value="$5,000">$5,000 flat</option>
+                  <option value="1%">1% of Cov A</option>
+                  <option value="$10,000">$10,000 flat</option>
+                  <option value="2%">2% of Cov A</option>
+                  <option value="3%" selected>3% of Cov A</option>
+                  <option value="5%">5% of Cov A</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="bd-max-aop">Max All Other Perils (AOP) Ded.</label>
+                <select id="bd-max-aop">
+                  <option value="$1,000">$1,000 flat</option>
+                  <option value="$2,000">$2,000 flat</option>
+                  <option value="$5,000">$5,000 flat</option>
+                  <option value="1%">1% of Cov A</option>
+                  <option value="$10,000">$10,000 flat</option>
+                  <option value="2%" selected>2% of Cov A</option>
+                  <option value="3%">3% of Cov A</option>
+                  <option value="5%">5% of Cov A</option>
+                </select>
+              </div>
+            </div>
+
+            <h3 class="section-subhead">Must-Have Endorsements</h3>
+            <div class="check-grid">
+              <label class="check-item">
+                <input type="checkbox" id="bd-req-hp" checked />
+                <span>Home Protector<span class="sub">Extended replacement</span></span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="bd-req-slab" />
+                <span>Foundation / Slab<span class="sub">Plumbing leak under slab</span></span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="bd-req-water" />
+                <span>Water Damage<span class="sub">Sudden discharge / backup</span></span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="bd-req-eq" />
+                <span>Earthquake<span class="sub">10% deductible</span></span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="bd-req-mold" />
+                <span>Mold<span class="sub">Fungi / rot remediation</span></span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="bd-req-tech" />
+                <span>Technology<span class="sub">Devices &amp; electronics</span></span>
+              </label>
+            </div>
+
+            <div class="deal-actions-row">
+              <label class="inline-check">
+                <input type="checkbox" id="bd-military" checked />
+                <span>Include eligibility-restricted carriers</span>
+              </label>
+              <label class="inline-check">
+                <input type="checkbox" id="bd-call-only" checked />
+                <span>Allow call-only deductibles (1% &amp; $10k W&amp;H)</span>
+              </label>
+            </div>
+
+            <div class="deal-actions-row">
+              <button type="button" class="btn" id="bd-sync-btn">Sync Minimums from My Coverage Above</button>
+            </div>
+          </section>
+
+          <div class="deal-results-col">
+            <div class="deal-summary-bar" id="bd-summary" aria-live="polite">
+              Calculating best options…
+            </div>
+            <div id="bd-detail-wrap"></div>
+            <div class="deal-cards" id="bd-cards"></div>
+            <p class="chart-caption">
+              Estimates from public rate data and TDI HelpInsure sample data—not insurance quotes, offers, or referrals. Confirm exact deductible availability, endorsement terms, and eligibility directly with each insurer.
+            </p>
+          </div>
+        </div>
+      </section>
+
       <!-- Market Comparison (TDI HelpInsure) -->
       <section class="section" id="market-comparison" aria-labelledby="market-heading">
         <h2 id="market-heading">Texas Market Context: TDI Sample Premiums for a Standard Profile</h2>
@@ -380,11 +567,11 @@
           </p>
           <ul class="roadmap-list">
             <li class="roadmap-item"><span><strong>Carrier model</strong> <span class="share">11.2% share</span></span><span class="pill live">Live</span></li>
-            <li class="roadmap-item"><span><strong>State Farm Lloyds</strong> <span class="share">19.1% share</span></span><span class="pill soon">Planned</span></li>
-            <li class="roadmap-item"><span><strong>Allstate</strong> <span class="share">16.8% share</span></span><span class="pill soon">Planned</span></li>
-            <li class="roadmap-item"><span><strong>Farmers</strong> <span class="share">8.2% share</span></span><span class="pill soon">Planned</span></li>
-            <li class="roadmap-item"><span><strong>Liberty Mutual / Safeco</strong> <span class="share">6.1% share</span></span><span class="pill soon">Planned</span></li>
-            <li class="roadmap-item"><span><strong>Travelers</strong> <span class="share">5.2% share</span></span><span class="pill soon">Planned</span></li>
+            <li class="roadmap-item"><span><strong>State Farm Lloyds</strong> <span class="share">19.1% share</span></span><span class="pill soon">sample-based · model queued</span></li>
+            <li class="roadmap-item"><span><strong>Allstate</strong> <span class="share">16.8% share</span></span><span class="pill soon">sample-based · model queued</span></li>
+            <li class="roadmap-item"><span><strong>Farmers</strong> <span class="share">8.2% share</span></span><span class="pill soon">sample-based · model queued</span></li>
+            <li class="roadmap-item"><span><strong>Liberty Mutual / Safeco</strong> <span class="share">6.1% share</span></span><span class="pill soon">sample-based · model queued</span></li>
+            <li class="roadmap-item"><span><strong>Travelers</strong> <span class="share">5.2% share</span></span><span class="pill soon">sample-based · model queued</span></li>
             <li class="roadmap-item"><span><strong>American Family / Homesite</strong> <span class="share">4.0% share</span></span><span class="pill soon">Planned</span></li>
             <li class="roadmap-item"><span><strong>Texas Farm Bureau</strong> <span class="share">2.4% share</span></span><span class="pill soon">Planned</span></li>
             <li class="roadmap-item"><span><strong>Progressive / ASI Lloyds</strong> <span class="share">2.4% share</span></span><span class="pill soon">Planned</span></li>

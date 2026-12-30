@@ -98,6 +98,44 @@ export interface CarrierPlugin {
     readonly name: string;
     readonly state: string;
     readonly form: string;
+    /** Exact HelpInsure insurer names this model plugin replaces in cross-carrier views. */
+    readonly helpInsureNames?: readonly string[];
+    /** Optional eligibility note (e.g., military/veteran families only). */
+    readonly eligibilityNote?: string;
+    /** Supported deductible labels for constraint search. */
+    readonly allowedAopDeductibles?: readonly string[];
+    readonly allowedWhDeductibles?: readonly string[];
+    readonly availableNotAlwaysOnlineWh?: readonly string[];
     estimate(input: CanonicalHomeInput, calibration?: CalibrationInput): CarrierEstimate;
     windHailSensitivity(input: CanonicalHomeInput, calibration?: CalibrationInput): WindHailPoint[];
+}
+export type EstimateSourceType = "detailed-model" | "sample-based";
+export type ConfidenceLevel = "High" | "Medium" | "Low";
+export type CreditProfile = "good" | "average";
+export interface HelpInsurePolicy {
+    insurer: string;
+    mga: string | null;
+    policyForm: string;
+    amBest: string | null;
+    complaintIndex: number | null;
+    goodCreditRate: number;
+    avgCreditRate: number;
+    effectiveDate: string;
+}
+export interface HelpInsureDataset {
+    source: string;
+    sourceUrl: string;
+    retrievedDate: string;
+    rateEffectiveDate: string;
+    profile: {
+        county: string;
+        occupancy: string;
+        construction: string;
+        houseAge: string;
+        replacementCost: number;
+        claimsHistory: string;
+        windIncluded: boolean;
+    };
+    disclaimer: string;
+    policies: HelpInsurePolicy[];
 }

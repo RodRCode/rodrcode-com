@@ -1,0 +1,265 @@
+import { findAnchorSamplePolicy, getEligibilityInfo } from "./crossCarrier.js";
+import { roundCents } from "./tableOps.js";
+const DEFAULT_AOP_DEDUCTIBLES = ["$1,000", "$2,000", "$5,000", "$10,000", "1%", "2%", "3%", "5%"];
+const DEFAULT_WH_DEDUCTIBLES = ["$2,000", "$5,000", "$10,000", "1%", "2%", "3%", "5%"];
+const DEFAULT_CALL_ONLY_WH = new Set(["$10,000", "1%"]);
+const ENDORSEMENT_LABELS = {
+    homeProtector: "Home Protector",
+    earthquake: "Earthquake",
+    slab: "Foundation / Slab",
+    mold: "Mold",
+    technology: "Technology",
+    waterDamage: "Water Damage",
+};
+export function deductibleToDollars(ded, coverageA) {
+    const trimmed = ded.trim();
+    if (trimmed.endsWith("%")) {
+        const pct = parseFloat(trimmed.slice(0, -1));
+        return Math.round((pct / 100) * coverageA);
+    }
+    const num = Number(trimmed.replace(/[^0-9.]/g, ""));
+    return Number.isFinite(num) ? Math.round(num) : 0;
+}
+function fmtDollars(n) {
+    return "$" + Math.round(n).toLocaleString("en-US");
+}
+function describeDed(ded, covA) {
+    return ded.endsWith("%") ? `${ded} (${fmtDollars(deductibleToDollars(ded, covA))})` : ded;
+}
+function buildTradeoffs(current, candidate, callOnlyWh, eligibilityNote, sourceType) {
+    const notes = [];
+    if (candidate.coverageA !== current.coverageA) {
+        const verb = candidate.coverageA < current.coverageA ? "Lowers" : "Raises";
+        notes.push(`${verb} Coverage A from ${fmtDollars(current.coverageA)} to ${fmtDollars(candidate.coverageA)}`);
+    }
+    const curWh = deductibleToDollars(current.whDed, current.coverageA);
+    const newWh = deductibleToDollars(candidate.whDed, candidate.coverageA);
+    if (candidate.whDed !== current.whDed) {
+        const verb = newWh > curWh ? "Raises" : "Lowers";
+        notes.push(`${verb} Wind & Hail deductible from ${describeDed(current.whDed, current.coverageA)} to ${describeDed(candidate.whDed, candidate.coverageA)}`);
+    }
+    const curAop = deductibleToDollars(current.aopDed, current.coverageA);
+    const newAop = deductibleToDollars(candidate.aopDed, candidate.coverageA);
+    if (candidate.aopDed !== current.aopDed) {
+        const verb = newAop > curAop ? "Raises" : "Lowers";
+        notes.push(`${verb} AOP deductible from ${describeDed(current.aopDed, current.coverageA)} to ${describeDed(candidate.aopDed, candidate.coverageA)}`);
+    }
+    if (candidate.covCPct !== current.covCPct) {
+        const verb = candidate.covCPct < current.covCPct ? "Lowers" : "Raises";
+        notes.push(`${verb} Personal Property (Cov C) from ${current.covCPct}% to ${candidate.covCPct}%`);
+    }
+    if (candidate.liability !== current.liability) {
+        const verb = candidate.liability < current.liability ? "Lowers" : "Raises";
+        notes.push(`${verb} Liability from ${fmtDollars(current.liability)} to ${fmtDollars(candidate.liability)}`);
+    }
+    const keys = Object.keys(ENDORSEMENT_LABELS);
+    for (const k of keys) {
+        if (current.endorsements[k] && !candidate.endorsements[k]) {
+            notes.push(`Drops ${ENDORSEMENT_LABELS[k]}`);
+        }
+        else if (!current.endorsements[k] && candidate.endorsements[k]) {
+            notes.push(`Adds ${ENDORSEMENT_LABELS[k]} (required)`);
+        }
+    }
+    if (callOnlyWh) {
+        notes.push(`${candidate.whDed} W&H is listed but may require calling the insurer`);
+    }
+    if (eligibilityNote) {
+        notes.push(eligibilityNote);
+    }
+    if (sourceType === "sample-based") {
+        notes.push("Estimated via TDI HelpInsure sample relativity + listed deductible curves");
+    }
+    if (notes.length === 0) {
+        notes.push("Matches your current coverage & deductibles");
+    }
+    return notes;
+}
+function searchPluginBest(plugin, currentInput, constraints, calibration) {
+    const covA = Math.max(50000, Math.round(constraints.minCoverageA));
+    const maxAopDollars = deductibleToDollars(constraints.maxAopDed, covA);
+    const maxWhDollars = deductibleToDollars(constraints.maxWhDed, covA);
+    const allowCallOnly = constraints.allowCallOnlyDeductibles ?? true;
+    const callOnlySet = new Set(plugin.availableNotAlwaysOnlineWh ?? Array.from(DEFAULT_CALL_ONLY_WH));
+    const aopPool = (plugin.allowedAopDeductibles ?? DEFAULT_AOP_DEDUCTIBLES).filter((d) => deductibleToDollars(d, covA) <= maxAopDollars);
+    const whPool = (plugin.allowedWhDeductibles ?? DEFAULT_WH_DEDUCTIBLES).filter((d) => {
+        if (!allowCallOnly && callOnlySet.has(d))
+            return false;
+        return deductibleToDollars(d, covA) <= maxWhDollars;
+    });
+    // Fallback to exact constraint deductible if pool is empty (e.g., unusual custom combo)
+    const validAops = aopPool.length > 0 ? aopPool : [constraints.maxAopDed];
+    const validWhs = whPool.length > 0 ? whPool : [constraints.maxWhDed];
+    const req = constraints.requiredEndorsements;
+    const endorsements = {
+        homeProtector: Boolean(req.homeProtector),
+        earthquake: Boolean(req.earthquake),
+        slab: Boolean(req.slab),
+        mold: Boolean(req.mold),
+        technology: Boolean(req.technology),
+        waterDamage: Boolean(req.waterDamage),
+    };
+    let bestInput = null;
+    let bestEst = null;
+    let evaluated = 0;
+    for (const aopDed of validAops) {
+        for (const whDed of validWhs) {
+            const candidate = {
+                ...currentInput,
+                coverageA: covA,
+                rebuildCost: currentInput.rebuildCost === currentInput.coverageA
+                    ? covA
+                    : (currentInput.rebuildCost ?? covA),
+                covCPct: constraints.minCovCPct,
+                liability: constraints.minLiability,
+                aopDed,
+                whDed,
+                endorsements,
+                discounts: { ...currentInput.discounts },
+            };
+            const est = plugin.estimate(candidate, calibration);
+            evaluated++;
+            if (!bestEst || est.total < bestEst.total) {
+                bestEst = est;
+                bestInput = candidate;
+            }
+        }
+    }
+    if (!bestInput || !bestEst) {
+        throw new Error(`No valid deductible combination found for ${plugin.id}`);
+    }
+    return {
+        bestInput,
+        bestEst,
+        evaluated,
+        callOnlyWh: callOnlySet.has(bestInput.whDed),
+    };
+}
+export function findBestDeals(currentInput, constraints, registry, helpInsure, options = {}) {
+    const creditProfile = constraints.creditProfile ?? "good";
+    const includeMilitaryOnly = constraints.includeMilitaryOnly ?? true;
+    const topN = constraints.topN ?? 8;
+    const plugins = registry.list();
+    if (plugins.length === 0) {
+        throw new Error("CarrierRegistry must contain at least one CarrierPlugin");
+    }
+    const anchorPlugin = (options.anchorCarrierId ? registry.get(options.anchorCarrierId) : undefined) ?? plugins[0];
+    const anchorCalibration = options.calibrationByCarrier?.[anchorPlugin.id];
+    const currentEst = anchorPlugin.estimate(currentInput, anchorCalibration);
+    const anchorSample = findAnchorSamplePolicy(helpInsure, anchorPlugin);
+    const pluginByInsurer = new Map();
+    for (const p of plugins) {
+        for (const hiName of p.helpInsureNames ?? []) {
+            pluginByInsurer.set(hiName.toUpperCase(), p);
+        }
+    }
+    // Search anchor plugin once (also powers sample-based scaling)
+    const anchorSearch = searchPluginBest(anchorPlugin, currentInput, constraints, anchorCalibration);
+    let totalEvaluated = anchorSearch.evaluated;
+    const pluginSearchCache = new Map();
+    pluginSearchCache.set(anchorPlugin.id, anchorSearch);
+    const allOptions = [];
+    for (const policy of helpInsure.policies) {
+        const matchedPlugin = pluginByInsurer.get(policy.insurer.toUpperCase());
+        const elig = getEligibilityInfo(policy.insurer, matchedPlugin);
+        if (!includeMilitaryOnly && elig.isMilitaryOnly)
+            continue;
+        if (matchedPlugin) {
+            let res = pluginSearchCache.get(matchedPlugin.id);
+            if (!res) {
+                res = searchPluginBest(matchedPlugin, currentInput, constraints, options.calibrationByCarrier?.[matchedPlugin.id]);
+                pluginSearchCache.set(matchedPlugin.id, res);
+                totalEvaluated += res.evaluated;
+            }
+            const isCalibrated = res.bestEst.mode !== "uncalibrated_range";
+            const confidence = isCalibrated ? "High" : "Medium";
+            const confidenceReason = isCalibrated
+                ? "Carrier model engine calibrated to your declarations"
+                : "Carrier model engine (uncalibrated range)";
+            const range = res.bestEst.range ?? {
+                low: roundCents(res.bestEst.total * 0.98),
+                typical: res.bestEst.total,
+                high: roundCents(res.bestEst.total * 1.02),
+            };
+            const savingsVsCurrent = roundCents(currentEst.total - res.bestEst.total);
+            const savingsPct = currentEst.total > 0 ? roundCents((savingsVsCurrent / currentEst.total) * 100) : 0;
+            allOptions.push({
+                insurer: policy.insurer,
+                policyForm: matchedPlugin.form,
+                carrierId: matchedPlugin.id,
+                sourceType: "detailed-model",
+                confidence,
+                confidenceReason,
+                estimatedAnnual: res.bestEst.total,
+                range,
+                savingsVsCurrent,
+                savingsPct,
+                recommendedInput: res.bestInput,
+                tradeoffs: buildTradeoffs(currentInput, res.bestInput, res.callOnlyWh, elig.note, "detailed-model"),
+                eligibilityNote: elig.note,
+                isMilitaryOnly: elig.isMilitaryOnly,
+                callOnlyDeductible: res.callOnlyWh,
+                amBest: policy.amBest,
+                complaintIndex: policy.complaintIndex,
+            });
+        }
+        else {
+            const relGood = policy.goodCreditRate / anchorSample.goodCreditRate;
+            const relAvg = policy.avgCreditRate / anchorSample.avgCreditRate;
+            const rel = creditProfile === "average" ? relAvg : relGood;
+            const relMin = Math.min(relGood, relAvg);
+            const relMax = Math.max(relGood, relAvg);
+            const estTotal = roundCents(anchorSearch.bestEst.total * rel);
+            const isCalibrated = anchorSearch.bestEst.mode !== "uncalibrated_range";
+            const range = isCalibrated
+                ? {
+                    low: roundCents(anchorSearch.bestEst.total * Math.min(relMin, rel * 0.88)),
+                    typical: estTotal,
+                    high: roundCents(anchorSearch.bestEst.total * Math.max(relMax, rel * 1.12)),
+                }
+                : {
+                    low: roundCents((anchorSearch.bestEst.range?.low ?? anchorSearch.bestEst.total * 0.72) *
+                        Math.min(relMin, rel * 0.9)),
+                    typical: estTotal,
+                    high: roundCents((anchorSearch.bestEst.range?.high ?? anchorSearch.bestEst.total * 1.38) *
+                        Math.max(relMax, rel * 1.1)),
+                };
+            const savingsVsCurrent = roundCents(currentEst.total - estTotal);
+            const savingsPct = currentEst.total > 0 ? roundCents((savingsVsCurrent / currentEst.total) * 100) : 0;
+            allOptions.push({
+                insurer: policy.insurer,
+                policyForm: policy.policyForm,
+                carrierId: null,
+                sourceType: "sample-based",
+                confidence: "Low",
+                confidenceReason: isCalibrated
+                    ? "TDI HelpInsure sample relativity + listed deductible curve (calibrated anchor)"
+                    : "TDI HelpInsure sample relativity + listed deductible curve (uncalibrated)",
+                estimatedAnnual: estTotal,
+                range,
+                savingsVsCurrent,
+                savingsPct,
+                recommendedInput: anchorSearch.bestInput,
+                tradeoffs: buildTradeoffs(currentInput, anchorSearch.bestInput, anchorSearch.callOnlyWh, elig.note, "sample-based"),
+                eligibilityNote: elig.note,
+                isMilitaryOnly: elig.isMilitaryOnly,
+                callOnlyDeductible: anchorSearch.callOnlyWh,
+                amBest: policy.amBest,
+                complaintIndex: policy.complaintIndex,
+            });
+        }
+    }
+    allOptions.sort((a, b) => a.estimatedAnnual - b.estimatedAnnual || a.insurer.localeCompare(b.insurer));
+    const ranked = allOptions.map((opt, idx) => ({
+        rank: idx + 1,
+        ...opt,
+    }));
+    const bestDetailedModel = ranked.find((o) => o.sourceType === "detailed-model") ?? null;
+    return {
+        currentEstimate: currentEst.total,
+        anchorCarrierName: anchorPlugin.name,
+        candidatesEvaluated: totalEvaluated,
+        options: ranked.slice(0, topN),
+        bestDetailedModel,
+    };
+}
