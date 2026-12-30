@@ -1019,3 +1019,10 @@ button.wh-cell:focus-visible {
   white-space: normal;
   max-width: 100%;
 }
+
+.label-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
