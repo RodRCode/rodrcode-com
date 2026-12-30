@@ -48,9 +48,171 @@ function $(id) {
   return document.getElementById(id);
 }
 
+const NUM_FMT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+
 function fmtMoney(n) {
   if (!Number.isFinite(n)) return "—";
-  return "$" + Math.round(n).toLocaleString("en-US");
+  return "$" + NUM_FMT.format(Math.round(n));
+}
+
+/* Money inputs are text fields so they can show thousands separators while typing. */
+function parseMoney(el) {
+  const raw = String(el?.value ?? "").replace(/[^0-9.]/g, "");
+  return raw === "" ? NaN : Number(raw);
+}
+
+function formatMoneyField(el) {
+  if (!el) return;
+  const digits = String(el.value ?? "").replace(/[^0-9]/g, "");
+  if (digits === "") {
+    if (el.value !== "") el.value = "";
+    return;
+  }
+  const formatted = NUM_FMT.format(Number(digits));
+  if (formatted === el.value) return;
+  const caret = el.selectionStart ?? el.value.length;
+  const digitsBefore = el.value.slice(0, caret).replace(/[^0-9]/g, "").length;
+  el.value = formatted;
+  let pos = 0, seen = 0;
+  while (pos < formatted.length && seen < digitsBefore) {
+    if (/[0-9]/.test(formatted[pos])) seen++;
+    pos++;
+  }
+  try { el.setSelectionRange(pos, pos); } catch {}
+}
+
+function setMoneyValue(el, n) {
+  if (!el) return;
+  el.value = Number.isFinite(Number(n)) && String(n) !== "" ? NUM_FMT.format(Math.round(Number(n))) : "";
+}
+
+const INFO_TEXT = {
+  dwelling: "Dwelling coverage pays to repair or rebuild the house itself. Enter what it would cost to rebuild, not the sale price. Insurance paperwork often calls this Coverage A.",
+  roof: "An impact-resistant roof is built to stand up to hail. Insurers often give a discount for one. Pick the level that matches your roof, or leave it as standard if you're not sure.",
+  deductible: "A deductible is what you pay yourself on a claim before insurance pays the rest. This one applies to most claims, such as fire, theft, or water damage. A higher deductible usually lowers your price.",
+  deductible2: "The most you are willing to pay yourself on a claim for fire, theft, water, and similar damage. Options with a higher deductible are left out.",
+  windhail: "The amount you pay yourself when wind or hail damages your home. In Texas it is often a percentage of your dwelling coverage: 1% of $350,000 is $3,500.",
+  windhail2: "The amount you pay yourself when wind or hail damages your home. In Texas it is often a percentage of your dwelling coverage: 1% of $350,000 is $3,500.",
+  credit: "Many Texas insurers use credit-based insurance scores when setting prices. Choose Average if your credit is fair or you're not sure.",
+  belongings: "Pays for furniture, clothes, electronics, and other belongings, usually as a percentage of your dwelling coverage.",
+  liability: "Helps pay if you are responsible for someone getting hurt or for damage to their property, including legal costs.",
+  medpay: "Pays small medical bills if a guest is hurt at your home, no matter who is at fault.",
+  addons: "Optional extra coverage, such as water backup or foundation coverage. Adding coverage usually raises the price.",
+  current: "Enter what you pay per year now. We adjust that insurer's estimate to match your real price, then show how changes would move it.",
+  policytype: "The kind of homeowners policy. Standard covers most risks. Broader covers more. Broad and Basic cover fewer, listed risks. High-value home policies are for expensive homes. See the glossary at the bottom.",
+  policytype2: "The kind of homeowners policy. Standard covers most risks. Broader covers more. Broad and Basic cover fewer, listed risks. High-value home policies are for expensive homes. See the glossary at the bottom.",
+  reliability: "High means a detailed estimate matched to the premium you entered. Medium means a detailed estimate. Low means a rough estimate, shown as a range.",
+};
+
+function plainFormLabel(group) {
+  switch (group) {
+    case "HO-5": return "Broader (covers more risks)";
+    case "HO-B": return "Broad (covers listed risks)";
+    case "HO-A": return "Basic (named risks only)";
+    case "HO-C":
+    case "HV-3": return "High-value home policy";
+    default: return "Standard (covers most risks)";
+  }
+}
+
+function plainReliability(level) {
+  if (level === "High") return "High";
+  if (level === "Low") return "Low (rough)";
+  return "Medium";
+}
+
+const PERIL_LABELS = {
+  windHail: "Wind & hail",
+  fireLightning: "Fire & lightning",
+  waterWeather: "Water damage from weather",
+  theftOther: "Theft & other damage",
+  liability: "Liability",
+  "Other Perils": "Other damage",
+  Fire: "Fire",
+  "Other Wind and Hail": "Wind & hail",
+  Theft: "Theft",
+  Water: "Water damage",
+  Liability: "Liability",
+  Hurricane: "Hurricane",
+  "Severe Thunderstorm": "Severe thunderstorm",
+  "Winter Storm": "Winter storm",
+  Wildfire: "Wildfire",
+  Wind: "Wind",
+  Other: "Other damage",
+  "Weather Secondary": "Other weather damage",
+  "All Other Property": "Other property damage",
+  "Hurricane / Named Storm": "Hurricane & named storms",
+  Hail: "Hail",
+  "Personal Liability": "Liability",
+  "Water Secondary": "Other water damage",
+  "Loss of Use / Other A": "Extra living costs & other",
+  "Loss of Use / Other B": "Extra living costs & other",
+  "Fixed Expense": "Policy fees",
+  FireExclWildfire: "Fire (not wildfire)",
+  WaterNonWeather: "Water damage (not weather)",
+  Crime: "Theft & vandalism",
+  OtherNonWeather: "Other damage (not weather)",
+  OtherWeather: "Other weather damage",
+  SectionII: "Liability & guest medical",
+  Tornado: "Tornado",
+  "Weather Water": "Water damage from weather",
+  "Non-Weather Water": "Water damage (not weather)",
+  "Water Backup": "Water backup",
+};
+
+function plainPerilLabel(key) {
+  if (PERIL_LABELS[key]) return PERIL_LABELS[key];
+  const comp = key.match(/^Component (\d+)$/);
+  if (comp) return "Price part " + comp[1];
+  return key.replace(/\s*\((?:HO|est\.)[^)]*\)/g, "").replace(/\s*\(est\.\)/g, "");
+}
+
+function plainEndorsementLabel(key) {
+  let k = key.replace(/\s*\((?:HO-[^)]*|est\.)\)/g, "").trim();
+  const map = {
+    "Earthquake": "Earthquake",
+    "Slab/Foundation": "Foundation / slab",
+    "Foundation / Slab": "Foundation / slab",
+    "Mold": "Mold / fungi",
+    "Technology": "Equipment / tech",
+    "Water Damage": "Water backup / seepage",
+    "Extended Replacement Cost": "Extended replacement cost",
+    "Personal Liability Upgrade": "Higher liability coverage",
+    "Medical Payments": "Guest medical bills",
+    "Water Backup": "Water backup",
+    "Fungus / Mold": "Mold / fungi",
+  };
+  k = k.replace(/\s*\(\$[\d,]+\)/, "");
+  return map[k] || k;
+}
+
+function plainAssumption(text, county) {
+  const t = String(text);
+  if (/^County median relativity/.test(t)) return "Location: based on typical prices in " + county + " County.";
+  if (/^County sample relativity/.test(t)) return "Location: based on typical prices in " + county + " County.";
+  if (/^ZIP-level territory table/.test(t)) return "Location: based on this insurer's own price area for your ZIP code.";
+  if (/^Default North Texas baseline/.test(t)) return "Location: based on typical North Texas prices.";
+  if (/territory calibrated|county sample relativities/i.test(t)) return "Prices are adjusted for your county.";
+  if (/protection class|PPC/i.test(t)) return "Assumes typical brick or masonry construction and average fire protection.";
+  if (/rating curves fill factors/i.test(t)) return "Uses typical Texas pricing patterns where exact details aren't public.";
+  if (/HO-3 benchmarks|market curves/i.test(t)) return "Some adjustments are estimated from typical Texas pricing.";
+  if (/underwriting tier|underwriting group/i.test(t)) return "Assumes a typical customer profile unless you enter your current premium.";
+  if (/Home Age rather than/.test(t)) return "For standard roofs, this insurer bases the price on the age of the home rather than the age of the roof. Impact-resistant roof discounts depend on roof age.";
+  if (/Credit tier and underwriting tier/.test(t)) return "Credit and customer profile are estimated unless you enter your current premium.";
+  return t;
+}
+
+function plainNote(text) {
+  const t = String(text);
+  if (/Rough market estimate calibrated/.test(t)) return "Rough estimate based on public Texas sample prices. Treat it as a range, not a quote.";
+  if (/estimated approximation/.test(t)) return "This insurer's price is a rough estimate based on public Texas sample prices.";
+  if (/street-level territory/.test(t)) return "Actual quotes vary by neighborhood, credit, and whether the insurer will cover your home.";
+  if (/exceeds published table breakpoints/.test(t)) return "This coverage amount is higher than this insurer's usual price tables, so the estimate is extended from them and less reliable.";
+  if (/ZIP-to-territory|ZIP-level territory/.test(t)) return "Uses this insurer's own price areas for Texas ZIP codes.";
+  if (/rating structure|rating model|perils/i.test(t)) return "Uses this insurer's detailed Texas pricing.";
+  if (/may require calling/.test(t)) return t.replace("Wind/Hail", "Wind & hail").replace("the carrier", "the insurer");
+  if (/HW-2143/.test(t)) return "Standard-type policy. Discounts for newer homes are unusually large (50% or more for homes under 10 years old), which matches public Texas sample prices.";
+  return t;
 }
 
 function fmtRange(r) {
@@ -129,7 +291,7 @@ async function loadRemainingPluginsInBackground() {
   const missing = models.filter((m) => !state.plugins.has(m.id));
   if (missing.length === 0) {
     state.allLoaded = true;
-    if (pill) pill.textContent = models.length + " models ready";
+    if (pill) pill.textContent = models.length + " insurers ready";
     renderComparisonAndLowest();
     return;
   }
@@ -150,7 +312,7 @@ async function loadRemainingPluginsInBackground() {
   if (state.helpInsure) {
     setCreditRatiosFromSample(state.helpInsure, Array.from(state.plugins.values()));
   }
-  if (pill) pill.textContent = state.plugins.size + " models ready";
+  if (pill) pill.textContent = state.plugins.size + " insurers ready";
   renderAll();
 }
 
@@ -175,7 +337,7 @@ function readAndValidateInputs() {
     } else {
       const matchedCounty = resolveCountyFromZip(zipRaw, state.counties);
       if (!matchedCounty) {
-        setFieldError(zipEl, "err-zip", "ZIP " + zipRaw + " is not in the Texas county table; using selected county.");
+        setFieldError(zipEl, "err-zip", "We couldn't find ZIP " + zipRaw + " in Texas, so we're using the county you picked.");
       } else {
         setFieldError(zipEl, "err-zip", "");
         zip = zipRaw;
@@ -186,7 +348,7 @@ function readAndValidateInputs() {
   }
 
   // Dwelling Coverage A ($50,000 - $5,000,000)
-  const covNum = Number(covEl?.value);
+  const covNum = parseMoney(covEl);
   let coverageA = 350000;
   if (!Number.isFinite(covNum) || covNum < 50000 || covNum > 5000000) {
     setFieldError(covEl, "err-cov-a", "Enter a dwelling amount between $50,000 and $5,000,000.");
@@ -201,7 +363,7 @@ function readAndValidateInputs() {
   const isAdvanced = document.documentElement.getAttribute("data-view") === "advanced";
   let rebuildCost = coverageA;
   if (isAdvanced && rebuildEl) {
-    const rbNum = Number(rebuildEl.value);
+    const rbNum = parseMoney(rebuildEl);
     if (!Number.isFinite(rbNum) || rbNum < 50000 || rbNum > 5000000) {
       setFieldError(rebuildEl, "err-rebuild", "Enter rebuild cost between $50,000 and $5,000,000.");
       rebuildCost = coverageA;
@@ -211,7 +373,7 @@ function readAndValidateInputs() {
       rebuildCost = Math.round(rbNum);
     }
   } else if (rebuildEl) {
-    rebuildEl.value = String(coverageA);
+    setMoneyValue(rebuildEl, coverageA);
     setFieldError(rebuildEl, "err-rebuild", "");
   }
 
@@ -286,12 +448,19 @@ function syncLowestInputsFromMain(input, force = false) {
   const floorPill = $("lowest-floor-pill");
   const statusEl = $("low-sync-status");
 
-  if (minCovEl) minCovEl.value = String(input.coverageA);
-  if (maxAopEl) maxAopEl.value = String(parseDeductibleRatio(input.aopDed, input.coverageA).dollars);
-  if (maxWhEl) maxWhEl.value = String(parseDeductibleRatio(input.whDed, input.coverageA).dollars);
+  if (minCovEl) setMoneyValue(minCovEl, input.coverageA);
+  if (maxAopEl) setMoneyValue(maxAopEl, parseDeductibleRatio(input.aopDed, input.coverageA).dollars);
+  if (maxWhEl) setMoneyValue(maxWhEl, parseDeductibleRatio(input.whDed, input.coverageA).dollars);
   if (minLiabEl) minLiabEl.value = String(input.liability);
-  if (floorPill) floorPill.textContent = "Floor: " + fmtMoney(floor);
+  if (floorPill) floorPill.textContent = "Lowest dwelling coverage shown: " + fmtMoney(floor);
   if (statusEl) statusEl.textContent = "Synced automatically with your home inputs above.";
+}
+
+function plainDeductible(ded) {
+  const s = String(ded ?? "").trim();
+  if (s.endsWith("%")) return s + " of dwelling coverage";
+  const n = Number(s.replace(/[^0-9.]/g, ""));
+  return Number.isFinite(n) && n > 0 ? fmtMoney(n) : s;
 }
 
 /* ---------- Render Selected Estimate ---------- */
@@ -307,7 +476,7 @@ function renderSelectedEstimate(input) {
   const locPill = $("location-basis-pill");
   if (locPill && est.location) {
     locPill.textContent =
-      est.location.county + " County · " + (est.location.basis === "zip-table" ? "ZIP table" : "County relativity");
+      est.location.county + " County · " + (est.location.basis === "zip-table" ? "ZIP code pricing" : "County average pricing");
   }
 
   const subEl = $("result-subtitle");
@@ -318,22 +487,22 @@ function renderSelectedEstimate(input) {
       (est.location ? est.location.county + " County (ZIP " + est.location.zip + ")" : "Texas") +
       " · " +
       fmtMoney(input.coverageA) +
-      " dwelling";
+      " dwelling coverage";
   }
 
   const badgesEl = $("result-badges");
   if (badgesEl) {
     const confClass =
       est.confidence === "High" ? "pill-high" : est.confidence === "Medium" ? "pill-medium" : "pill-low";
-    const modelTypeLabel = plugin.isEstimated ? "Rough Market Estimate" : "Detailed Rate Model";
+    const modelTypeLabel = plugin.isEstimated ? "Rough estimate" : "Detailed estimate";
     badgesEl.innerHTML =
       '<span class="pill pill-form">' +
-      escapeHtml(formatFormGroupLabel(est.formGroup || "HO-3")) +
+      escapeHtml(plainFormLabel(est.formGroup || "HO-3")) +
       "</span>" +
       '<span class="pill ' +
       confClass +
-      '">Confidence: ' +
-      escapeHtml(est.confidence || "Medium") +
+      '">How reliable: ' +
+      escapeHtml(plainReliability(est.confidence || "Medium")) +
       "</span>" +
       '<span class="pill pill-neutral">' +
       escapeHtml(modelTypeLabel) +
@@ -345,7 +514,7 @@ function renderSelectedEstimate(input) {
     if (est.extrapolated) {
       extrapEl.classList.remove("hidden");
       extrapEl.textContent =
-        "Coverage exceeds this model's highest published table breakpoint — upper values are linearly extrapolated (lower confidence).";
+        "This coverage amount is higher than this insurer's usual price tables, so the estimate is extended from them and less reliable.";
     } else {
       extrapEl.classList.add("hidden");
       extrapEl.textContent = "";
@@ -358,19 +527,19 @@ function renderSelectedEstimate(input) {
   const rangeLineEl = $("summary-range-line");
 
   if (plugin.isEstimated && !activeCal) {
-    if (headlineLabel) headlineLabel.textContent = "Estimated Annual Range (Rough Market Estimate)";
+    if (headlineLabel) headlineLabel.textContent = "Estimated Yearly Price Range (Rough Estimate)";
     if (headlineVal) headlineVal.textContent = est.range ? fmtMoney(est.range.low) + " – " + fmtMoney(est.range.high) : fmtMoney(est.total);
     if (monthlyEl) monthlyEl.textContent = "Midpoint ~" + fmtMoney(est.total / 12) + "/mo (" + fmtMoney(est.total) + "/yr)";
     if (rangeLineEl) rangeLineEl.textContent = "Shown as a range because this insurer uses public sample rates rather than full rate tables.";
   } else {
-    if (headlineLabel) headlineLabel.textContent = activeCal ? "Calibrated Annual Estimate" : "Estimated Annual Premium";
+    if (headlineLabel) headlineLabel.textContent = activeCal ? "Estimated Yearly Price (Based on Your Current Premium)" : "Estimated Yearly Price";
     if (headlineVal) headlineVal.textContent = fmtMoney(est.total) + "/yr";
     if (monthlyEl) monthlyEl.textContent = "~" + fmtMoney(est.total / 12) + " / month";
     if (rangeLineEl) {
       if (activeCal && est.deltaVsBaseline !== undefined) {
         const sign = est.deltaVsBaseline >= 0 ? "+" : "";
         rangeLineEl.textContent =
-          "Change vs. your calibrated baseline (" +
+          "Change vs. your current premium (" +
           fmtMoney(activeCal.currentAnnualPremium) +
           "): " +
           sign +
@@ -387,15 +556,15 @@ function renderSelectedEstimate(input) {
 
   if ($("stat-location")) {
     $("stat-location").textContent = est.location
-      ? est.location.county + " (" + (est.location.basis === "zip-table" ? "ZIP table" : "County sample") + ")"
+      ? est.location.county + " County (" + (est.location.basis === "zip-table" ? "ZIP code pricing" : "county average") + ")"
       : "Denton";
   }
-  if ($("stat-form")) $("stat-form").textContent = est.form;
-  if ($("stat-confidence")) $("stat-confidence").textContent = est.confidence || "Medium";
+  if ($("stat-form")) $("stat-form").textContent = plainFormLabel(est.formGroup || "HO-3");
+  if ($("stat-confidence")) $("stat-confidence").textContent = plainReliability(est.confidence || "Medium");
   if ($("stat-calibration")) {
     $("stat-calibration").textContent = activeCal
-      ? "Anchored to " + fmtMoney(activeCal.currentAnnualPremium) + " (" + (est.calibrationFactor ?? 1).toFixed(2) + "x)"
-      : "Uncalibrated";
+      ? "Based on your " + fmtMoney(activeCal.currentAnnualPremium) + " premium"
+      : "Not entered";
   }
 
   // Wind/Hail sensitivity grid
@@ -405,13 +574,24 @@ function renderSelectedEstimate(input) {
       .map((pt) => {
         const isActive = pt.deductible === input.whDed;
         const sign = pt.deltaVsCurrent > 0 ? "+" : "";
-        const deltaTxt = isActive ? "Selected" : sign + fmtMoney(pt.deltaVsCurrent) + "/yr";
+        const deltaTxt = isActive ? "Your choice" : sign + fmtMoney(pt.deltaVsCurrent) + "/yr";
+        const dedLabel = plainDeductible(pt.deductible);
         return (
-          '<div class="wh-cell' +
+          '<button type="button" class="wh-cell' +
           (isActive ? " is-active" : "") +
+          '" data-wh-choice="' +
+          escapeHtml(pt.deductible) +
+          '" aria-pressed="' +
+          (isActive ? "true" : "false") +
+          '" aria-label="Wind and hail deductible ' +
+          escapeHtml(dedLabel) +
+          ", estimated " +
+          escapeHtml(fmtMoney(pt.total)) +
+          ' per year' +
+          (isActive ? ", currently selected" : "") +
           '">' +
           '<span class="wh-ded">' +
-          escapeHtml(pt.deductible) +
+          escapeHtml(dedLabel) +
           "</span>" +
           '<span class="wh-price">' +
           fmtMoney(pt.total) +
@@ -419,7 +599,7 @@ function renderSelectedEstimate(input) {
           '<span class="wh-delta">' +
           escapeHtml(deltaTxt) +
           "</span>" +
-          "</div>"
+          "</button>"
         );
       })
       .join("");
@@ -431,23 +611,23 @@ function renderSelectedEstimate(input) {
     const entries = Object.entries(est.perils)
       .filter(([, v]) => Math.abs(v) >= 0.5)
       .sort((a, b) => b[1] - a[1]);
-    if (est.expenseFee > 0) entries.push(["Policy / Expense Fee", est.expenseFee]);
+    if (est.expenseFee > 0) entries.push(["Policy fees", est.expenseFee]);
     for (const [k, v] of Object.entries(est.endorsements)) {
-      if (Math.abs(v) >= 0.5) entries.push([k, v]);
+      if (Math.abs(v) >= 0.5) entries.push([plainEndorsementLabel(k), v]);
     }
-    if (est.surcharges.total > 0) entries.push(["State Surcharges", est.surcharges.total]);
+    if (est.surcharges.total > 0) entries.push(["State fees", est.surcharges.total]);
     perilEl.innerHTML = entries
-      .map(([k, v]) => '<div class="peril-row"><span>' + escapeHtml(k) + "</span><strong>" + fmtMoney(v) + "</strong></div>")
+      .map(([k, v]) => '<div class="peril-row"><span>' + escapeHtml(plainPerilLabel(k)) + "</span><strong>" + fmtMoney(v) + "</strong></div>")
       .join("");
   }
 
   const assumedEl = $("assumptions-list");
   if (assumedEl) {
-    assumedEl.innerHTML = est.assumedVariables.map((a) => "<li>" + escapeHtml(a) + "</li>").join("");
+    assumedEl.innerHTML = est.assumedVariables.map((a) => "<li>" + escapeHtml(plainAssumption(a, est.location?.county || input.county || "Denton")) + "</li>").join("");
   }
   const notesEl = $("notes-list");
   if (notesEl) {
-    notesEl.innerHTML = est.notes.map((n) => "<li>" + escapeHtml(n) + "</li>").join("");
+    notesEl.innerHTML = est.notes.map((n) => "<li>" + escapeHtml(plainNote(n)) + "</li>").join("");
   }
 }
 
@@ -468,7 +648,7 @@ function renderGroupRows(containerEl, rows, isEstimatedGroup) {
         const priceSub = isEstimatedGroup
           ? "Midpoint ~" + fmtMoney(r.estimatedAnnual) + "/yr"
           : "Range " + fmtRange(r.range);
-        const locLbl = r.locationBasis === "zip-table" ? "ZIP table" : "County sample";
+        const locLbl = r.locationBasis === "zip-table" ? "ZIP code pricing" : "County average";
         return (
           '<article class="carrier-card' +
           (r.isSelected ? " is-selected" : "") +
@@ -486,17 +666,17 @@ function renderGroupRows(containerEl, rows, isEstimatedGroup) {
           "</div>" +
           '<div class="cc-meta">' +
           '<span class="pill pill-form">' +
-          escapeHtml(formatFormGroupLabel(r.formGroup)) +
+          escapeHtml(plainFormLabel(r.formGroup)) +
           "</span>" +
           '<span class="pill ' +
           confClass +
           '">' +
-          escapeHtml(r.confidence) +
+          escapeHtml(plainReliability(r.confidence)) +
           "</span>" +
           '<span class="pill pill-neutral">' +
           escapeHtml(locLbl) +
           "</span>" +
-          (r.amBest ? '<span class="pill pill-neutral">A.M. Best ' + escapeHtml(r.amBest) + "</span>" : "") +
+          (r.amBest ? '<span class="pill pill-neutral">Financial strength ' + escapeHtml(r.amBest) + "</span>" : "") +
           "</div>" +
           (r.eligibilityNote ? '<p class="cc-note">' + escapeHtml(r.eligibilityNote) + "</p>" : "") +
           "</article>"
@@ -508,16 +688,16 @@ function renderGroupRows(containerEl, rows, isEstimatedGroup) {
   const tableHtml =
     '<div class="desktop-table-wrap"><table class="est-table"><thead><tr>' +
     "<th>Insurer</th>" +
-    "<th>Policy Form</th>" +
-    "<th>Location</th>" +
-    "<th>Confidence</th>" +
-    (isEstimatedGroup ? '<th class="num">Estimated Annual Range</th>' : '<th class="num">Est. Annual</th><th class="num">Range</th>') +
-    "<th>A.M. Best</th>" +
+    "<th>Policy type</th>" +
+    "<th>Location pricing</th>" +
+    "<th>How reliable</th>" +
+    (isEstimatedGroup ? '<th class="num">Estimated yearly range</th>' : '<th class="num">Estimated yearly price</th><th class="num">Range</th>') +
+    "<th>Financial strength</th>" +
     "</tr></thead><tbody>" +
     rows
       .map((r) => {
         const confClass = r.confidence === "High" ? "pill-high" : r.confidence === "Medium" ? "pill-medium" : "pill-low";
-        const locLbl = r.locationBasis === "zip-table" ? "ZIP table" : "County sample";
+        const locLbl = r.locationBasis === "zip-table" ? "ZIP code pricing" : "County average";
         return (
           '<tr class="' +
           (r.isSelected ? "is-selected" : "") +
@@ -529,7 +709,7 @@ function renderGroupRows(containerEl, rows, isEstimatedGroup) {
           (r.eligibilityNote ? '<div class="field-help">' + escapeHtml(r.eligibilityNote) + "</div>" : "") +
           "</td>" +
           '<td><span class="pill pill-form">' +
-          escapeHtml(formatFormGroupLabel(r.formGroup)) +
+          escapeHtml(plainFormLabel(r.formGroup)) +
           "</span></td>" +
           "<td>" +
           escapeHtml(locLbl) +
@@ -537,7 +717,7 @@ function renderGroupRows(containerEl, rows, isEstimatedGroup) {
           '<td><span class="pill ' +
           confClass +
           '">' +
-          escapeHtml(r.confidence) +
+          escapeHtml(plainReliability(r.confidence)) +
           "</span></td>" +
           (isEstimatedGroup
             ? '<td class="num"><strong>' + escapeHtml(fmtRange(r.range)) + "</strong></td>"
@@ -593,7 +773,7 @@ function renderComparisonAndLowest() {
       " insurers for " +
       comp.county +
       " County (" +
-      (comp.excludedByFormCount > 0 ? comp.excludedByFormCount + " excluded by policy form filter" : "all forms included") +
+      (comp.excludedByFormCount > 0 ? NUM_FMT.format(comp.excludedByFormCount) + " hidden because their policy type is different" : "all policy types included") +
       ").";
   }
 
@@ -618,9 +798,9 @@ function renderComparisonAndLowest() {
   renderGroupRows($("estimated-results"), estimated, true);
 
   // Section 4: Lowest Estimated Prices for Coverage Like Yours
-  const minCovVal = Number($("low-min-cov")?.value) || input.coverageA;
-  const maxAopVal = Number($("low-max-aop")?.value) || parseDeductibleRatio(input.aopDed, input.coverageA).dollars;
-  const maxWhVal = Number($("low-max-wh")?.value) || parseDeductibleRatio(input.whDed, input.coverageA).dollars;
+  const minCovVal = parseMoney($("low-min-cov")) || input.coverageA;
+  const maxAopVal = parseMoney($("low-max-aop")) || parseDeductibleRatio(input.aopDed, input.coverageA).dollars;
+  const maxWhVal = parseMoney($("low-max-wh")) || parseDeductibleRatio(input.whDed, input.coverageA).dollars;
   const minLiabVal = Number($("low-min-liab")?.value) || input.liability;
 
   const best = findBestDeals({
@@ -642,7 +822,7 @@ function renderComparisonAndLowest() {
   });
 
   if ($("lowest-floor-pill")) {
-    $("lowest-floor-pill").textContent = "Floor: " + fmtMoney(best.coverageFloorApplied);
+    $("lowest-floor-pill").textContent = "Lowest dwelling coverage shown: " + fmtMoney(best.coverageFloorApplied);
   }
 
   const lowEl = $("lowest-results");
@@ -673,20 +853,20 @@ function renderComparisonAndLowest() {
               "</div>" +
               '<div class="cc-meta">' +
               '<span class="pill pill-form">' +
-              escapeHtml(formatFormGroupLabel(o.formGroup)) +
+              escapeHtml(plainFormLabel(o.formGroup)) +
               "</span>" +
               '<span class="pill ' +
               (isEst ? "pill-low" : "pill-medium") +
               '">' +
-              escapeHtml(o.confidence) +
+              escapeHtml(plainReliability(o.confidence)) +
               "</span>" +
-              '<span class="pill pill-neutral">Cov A ' +
+              '<span class="pill pill-neutral">Dwelling coverage ' +
               fmtMoney(o.recommendedInput.coverageA) +
               "</span>" +
-              '<span class="pill pill-neutral">AOP ' +
-              escapeHtml(o.recommendedInput.aopDed) +
-              " / WH " +
-              escapeHtml(o.recommendedInput.whDed) +
+              '<span class="pill pill-neutral">Deductible for most claims ' +
+              escapeHtml(plainDeductible(o.recommendedInput.aopDed)) +
+              " · Wind & hail " +
+              escapeHtml(plainDeductible(o.recommendedInput.whDed)) +
               "</span>" +
               "</div>" +
               '<p class="cc-note">' +
@@ -701,12 +881,12 @@ function renderComparisonAndLowest() {
     };
 
     const html =
-      renderCards(best.detailedOptions, "Lowest Detailed Rate Models", false) +
-      renderCards(best.estimatedOptions, "Lowest Rough Market Ranges (Low Confidence)", true);
+      renderCards(best.detailedOptions, "Lowest detailed estimates", false) +
+      renderCards(best.estimatedOptions, "Lowest rough estimates (less reliable)", true);
 
     lowEl.innerHTML =
       html ||
-      '<div class="empty-state"><p>No insurers matched these coverage constraints. Try adjusting deductibles or policy form filters.</p></div>';
+      '<div class="empty-state"><p>No insurers matched these choices. Try changing the deductibles or which policy types to compare.</p></div>';
   }
 }
 
@@ -742,7 +922,7 @@ function populateCarriers() {
         ">" +
         escapeHtml(m.name) +
         " (" +
-        escapeHtml(formatFormGroupLabel(m.formGroup)) +
+        escapeHtml(plainFormLabel(m.formGroup)) +
         (m.isEstimated ? ", rough estimate" : "") +
         ")</option>"
     )
@@ -757,8 +937,8 @@ function wireEvents() {
     btn.addEventListener("click", () => {
       const val = btn.getAttribute("data-cov-preset");
       if ($("input-cov-a") && val) {
-        $("input-cov-a").value = val;
-        if ($("input-rebuild")) $("input-rebuild").value = val;
+        setMoneyValue($("input-cov-a"), val);
+        if ($("input-rebuild")) setMoneyValue($("input-rebuild"), val);
         renderAll();
       }
     });
@@ -807,9 +987,9 @@ function wireEvents() {
   // Calibration (works for ANY selected carrier, with strict $300 - $100,000 validation)
   $("btn-apply-cal")?.addEventListener("click", () => {
     const el = $("input-cal-premium");
-    const num = Number(el?.value);
+    const num = parseMoney(el);
     if (!Number.isFinite(num) || num < 300 || num > 100000) {
-      setFieldError(el, "err-cal", "Enter a current annual premium between $300 and $100,000.");
+      setFieldError(el, "err-cal", "Enter your current yearly premium, between $300 and $100,000.");
       return;
     }
     setFieldError(el, "err-cal", "");
@@ -825,7 +1005,7 @@ function wireEvents() {
     const plugin = state.plugins.get(state.selectedCarrierId);
     if ($("cal-status")) {
       $("cal-status").textContent =
-        "Calibrated " + (plugin?.name || "selected insurer") + " to " + fmtMoney(num) + "/yr at your current inputs.";
+        "Now using your " + fmtMoney(num) + " yearly premium for " + (plugin?.name || "the selected insurer") + ".";
     }
     renderAll();
   });
@@ -853,7 +1033,7 @@ function wireEvents() {
   for (const id of ["low-min-cov", "low-max-aop", "low-max-wh", "low-min-liab"]) {
     const handleCustom = () => {
       state.lowestManualOverride = true;
-      if ($("low-sync-status")) $("low-sync-status").textContent = "Using custom filter values (click Sync with Above to re-link).";
+      if ($("low-sync-status")) $("low-sync-status").textContent = "Using your own choices here (click Sync with Above to follow your home details again).";
       renderComparisonAndLowest();
     };
     $(id)?.addEventListener("input", handleCustom);
@@ -869,11 +1049,11 @@ function wireEvents() {
 
   $("btn-low-typical")?.addEventListener("click", () => {
     state.lowestManualOverride = true;
-    if ($("low-min-cov")) $("low-min-cov").value = "350000";
-    if ($("low-max-aop")) $("low-max-aop").value = "3500";
-    if ($("low-max-wh")) $("low-max-wh").value = "7000";
+    setMoneyValue($("low-min-cov"), 350000);
+    setMoneyValue($("low-max-aop"), 3500);
+    setMoneyValue($("low-max-wh"), 7000);
     if ($("low-min-liab")) $("low-min-liab").value = "300000";
-    if ($("low-sync-status")) $("low-sync-status").textContent = "Set to typical Texas home ($350k dwelling, 1% AOP, 2% Wind/Hail).";
+    if ($("low-sync-status")) $("low-sync-status").textContent = "Set to a typical Texas home: $350,000 dwelling coverage, 1% deductible for most claims, 2% wind & hail deductible.";
     renderComparisonAndLowest();
   });
 
@@ -881,21 +1061,104 @@ function wireEvents() {
     state.lowestManualOverride = true;
     const { input } = readAndValidateInputs();
     const floor = Math.max(100000, Math.round((input.coverageA * 0.5) / 10000) * 10000);
-    if ($("low-min-cov")) $("low-min-cov").value = String(floor);
-    if ($("low-max-aop")) $("low-max-aop").value = String(Math.max(5000, parseDeductibleRatio("2%", input.coverageA).dollars));
-    if ($("low-max-wh")) $("low-max-wh").value = String(Math.max(10000, parseDeductibleRatio("5%", input.coverageA).dollars));
+    setMoneyValue($("low-min-cov"), floor);
+    setMoneyValue($("low-max-aop"), Math.max(5000, parseDeductibleRatio("2%", input.coverageA).dollars));
+    setMoneyValue($("low-max-wh"), Math.max(10000, parseDeductibleRatio("5%", input.coverageA).dollars));
     if ($("low-min-liab")) $("low-min-liab").value = "300000";
     if ($("low-sync-status")) {
       $("low-sync-status").textContent =
-        "Reset to widest allowed range while keeping the safety floor (" + fmtMoney(floor) + " min dwelling).";
+        "Showing the widest choices, but never less than " + fmtMoney(floor) + " of dwelling coverage.";
     }
     renderComparisonAndLowest();
+  });
+}
+
+/* ---------- Money input formatting ---------- */
+function wireMoneyInputs() {
+  for (const el of document.querySelectorAll("input[data-money]")) {
+    el.addEventListener("input", () => formatMoneyField(el));
+    el.addEventListener("blur", () => formatMoneyField(el));
+    formatMoneyField(el);
+  }
+}
+
+/* ---------- Wind & hail deductible choices ---------- */
+function chooseWindHailDeductible(ded) {
+  const sel = $("input-wh-ded");
+  if (!sel) return;
+  if (![...sel.options].some((o) => o.value === ded)) {
+    const opt = document.createElement("option");
+    opt.value = ded;
+    opt.textContent = plainDeductible(ded);
+    sel.appendChild(opt);
+  }
+  sel.value = ded;
+  renderAll();
+  const again = document.querySelector('#wh-sensitivity-grid [data-wh-choice="' + CSS.escape(ded) + '"]');
+  if (again) again.focus();
+  const live = $("wh-live");
+  if (live) live.textContent = "Wind & hail deductible set to " + plainDeductible(ded) + ".";
+}
+
+function wireWindHailChoices() {
+  const grid = $("wh-sensitivity-grid");
+  if (!grid) return;
+  grid.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-wh-choice]");
+    if (btn) chooseWindHailDeductible(btn.getAttribute("data-wh-choice"));
+  });
+}
+
+/* ---------- Explainers (? buttons) ---------- */
+function closeAllInfo(except) {
+  for (const btn of document.querySelectorAll(".info-btn")) {
+    if (btn === except) continue;
+    btn.setAttribute("aria-expanded", "false");
+    const pop = $(btn.getAttribute("aria-controls"));
+    if (pop) pop.hidden = true;
+    btn.closest(".info-wrap")?.classList.remove("is-open");
+  }
+}
+
+function setInfoOpen(btn, open) {
+  const pop = $(btn.getAttribute("aria-controls"));
+  if (!pop) return;
+  if (open) closeAllInfo(btn);
+  pop.hidden = !open;
+  btn.setAttribute("aria-expanded", String(open));
+  btn.closest(".info-wrap")?.classList.toggle("is-open", open);
+}
+
+function wireInfoButtons() {
+  for (const btn of document.querySelectorAll(".info-btn")) {
+    const pop = $(btn.getAttribute("aria-controls"));
+    const key = btn.getAttribute("data-info");
+    if (pop && INFO_TEXT[key]) pop.textContent = INFO_TEXT[key];
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setInfoOpen(btn, btn.getAttribute("aria-expanded") !== "true");
+    });
+    const wrap = btn.closest(".info-wrap");
+    wrap?.addEventListener("mouseenter", () => setInfoOpen(btn, true));
+    wrap?.addEventListener("mouseleave", () => {
+      if (document.activeElement !== btn) setInfoOpen(btn, false);
+    });
+    btn.addEventListener("blur", () => setInfoOpen(btn, false));
+  }
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".info-wrap")) closeAllInfo(null);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeAllInfo(null);
   });
 }
 
 /* ---------- Boot ---------- */
 async function boot() {
   initViewToggle();
+  wireMoneyInputs();
+  wireWindHailChoices();
+  wireInfoButtons();
   const [manifest, counties, helpInsure] = await Promise.all([
     fetchJson("./data/manifest.json"),
     fetchJson("./data/tx-counties.json"),

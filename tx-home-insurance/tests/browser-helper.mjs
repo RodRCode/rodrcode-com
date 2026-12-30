@@ -94,7 +94,7 @@ export async function openBrowser({ width = 1280, height = 900 } = {}) {
     const ready = async () => {
       for (let i = 0; i < 150; i++) {
         try {
-          if (await ev("!window.__oldPage && !!document.getElementById('compare-loading-pill') && document.getElementById('compare-loading-pill').textContent.includes('28 models ready')")) return;
+          if (await ev("!window.__oldPage && !!document.getElementById('compare-loading-pill') && document.getElementById('compare-loading-pill').textContent.includes('28 insurers ready')")) return;
         } catch {}
         await sleep(100);
       }
@@ -118,7 +118,7 @@ export async function openBrowser({ width = 1280, height = 900 } = {}) {
       value: (id) => ev("document.getElementById(" + JSON.stringify(id) + ").value"),
       visible: (id) => ev("(() => { const e=document.getElementById(" + JSON.stringify(id) + "); return !!e && e.getClientRects().length>0 && getComputedStyle(e).visibility!=='hidden'; })()"),
       snapshot: (mainOnly = true) => ev(
-        "(() => { const out={}; for(const e of document.querySelectorAll(" + JSON.stringify(mainOnly ? "#estimator-form input, #estimator-form select" : "#estimator-form input, #estimator-form select, .lowest-controls input, .lowest-controls select") + ")) out[e.id]=e.type==='checkbox'?e.checked:e.value; return out; })()"
+        "(() => { const out={}; for(const e of document.querySelectorAll(" + JSON.stringify(mainOnly ? "#estimator-form input, #estimator-form select" : "#estimator-form input, #estimator-form select, .lowest-controls input, .lowest-controls select") + ")) out[e.id]=e.type==='checkbox'?e.checked:(e.hasAttribute('data-money')?e.value.replace(/,/g,''):e.value); return out; })()"
       ),
       reset: async () => {
         await ev("localStorage.clear()");

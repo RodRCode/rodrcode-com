@@ -6,9 +6,9 @@ const controls = ["low-min-cov", "low-max-aop", "low-max-wh", "low-min-liab"];
 
 test("Lowest-price search synchronization and preset buttons", { skip: skipBrowser }, async (t) => {
   const b = await openBrowser({ width: 1280 });
-  const snap = () => b.ev("Object.fromEntries(" + JSON.stringify(controls) + ".map(id=>[id,document.getElementById(id).value]))");
+  const snap = () => b.ev("Object.fromEntries(" + JSON.stringify(controls) + ".map(id=>{const e=document.getElementById(id);return [id,e.hasAttribute('data-money')?e.value.replace(/,/g,''):e.value]}))");
   const cards = () => b.text("lowest-results");
-  const coverages = () => b.ev("[...document.querySelectorAll('#lowest-results .carrier-card .pill')].map(e=>e.textContent).filter(t=>t.startsWith('Cov A ')).map(t=>Number(t.replace(/[^0-9.]/g,'')))");
+  const coverages = () => b.ev("[...document.querySelectorAll('#lowest-results .carrier-card .pill')].map(e=>e.textContent).filter(t=>t.startsWith('Dwelling coverage ')).map(t=>Number(t.replace(/[^0-9.]/g,'')))");
   const synced = async () => assert.match(await b.text("low-sync-status"), /Synced automatically with your home inputs above/);
   const detached = async () => assert.doesNotMatch(await b.text("low-sync-status"), /Synced automatically/);
   const main = async () => ({ inputs: await b.snapshot(), price: await b.text("summary-headline-value") });
@@ -73,7 +73,7 @@ test("Lowest-price search synchronization and preset buttons", { skip: skipBrows
       const before = await cards();
       await b.set("low-min-cov", 900000);
       await detached();
-      assert.match(await b.text("low-sync-status"), /custom/i);
+      assert.match(await b.text("low-sync-status"), /your own choices/i);
       // Main dwelling is 750000; raising the minimum still requests at least 900000.
       const custom = await snap();
       for (const [id, value] of [["input-liability", 500000], ["input-year-built", 1980], ["end-mold", true], ["input-credit", "average"], ["input-carrier", "model-02"]]) {
@@ -148,8 +148,8 @@ test("Lowest-price search synchronization and preset buttons", { skip: skipBrows
       assert.deepEqual(await snap(), { "low-min-cov": "300000", "low-max-aop": "12000", "low-max-wh": "30000", "low-min-liab": "300000" });
       assert.deepEqual(await main(), beforeMain);
       await detached();
-      assert.match(await b.text("low-sync-status"), /safety floor/);
-      assert.equal(await b.text("lowest-floor-pill"), "Floor: $300,000");
+      assert.match(await b.text("low-sync-status"), /never less than/);
+      assert.equal(await b.text("lowest-floor-pill"), "Lowest dwelling coverage shown: $300,000");
       assert.ok((await coverages()).length > 0);
       assert.ok((await coverages()).every((c) => c === 300000));
       assert.doesNotMatch(await cards(), /saves?\s+\d|savings|save \d+%/i);

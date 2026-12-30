@@ -66,7 +66,7 @@ test("ZIP entry selects its county and changes prices, including between ZIP cod
     assert.equal(await b.value("input-county"), "Denton");
     const second = await b.text("summary-headline-value");
     assert.notEqual(first, second, id);
-    assert.match(await b.text("location-basis-pill"), /ZIP table/);
+    assert.match(await b.text("location-basis-pill"), /ZIP code pricing/);
   }
 });
 
@@ -87,7 +87,9 @@ for (const field of bounds) {
         assert.match(await b.text(field.err), field.message, field.id + "=" + value);
         assert.equal(await b.visible(field.err), true);
         assert.equal(await b.ev("document.getElementById('" + field.id + "').getAttribute('aria-invalid')"), "true");
-        assert.equal(await b.value(field.id), String(value), "Invalid entry remains visible for correction");
+        const shownValue = await b.value(field.id);
+        const expectedShown = !["input-cov-a", "input-rebuild"].includes(field.id) || shownValue === "" ? String(value) : new Intl.NumberFormat("en-US").format(Number(value));
+        assert.equal(shownValue, expectedShown, "Invalid entry remains visible for correction");
       }
       for (const value of field.valid) {
         await b.set(field.id, value, "input");
@@ -106,7 +108,7 @@ test("Calibration input rejects out-of-range premiums with an inline message", o
     assert.match(await b.text("err-cal"), /between \$300 and \$100,000/);
     assert.equal(await b.visible("err-cal"), true);
     assert.equal(await b.ev("document.getElementById('input-cal-premium').getAttribute('aria-invalid')"), "true");
-    assert.equal(await b.text("stat-calibration"), "Uncalibrated");
+    assert.equal(await b.text("stat-calibration"), "Not entered");
     assert.equal(await b.text("summary-headline-value"), initial);
   }
   for (const id of ["model-08", "model-10"]) {
@@ -122,7 +124,7 @@ test("Calibration input rejects out-of-range premiums with an inline message", o
     assert.equal(await b.text("summary-headline-value"), calibrated, id + " calibrated price ignores credit");
     await b.set("input-credit", "good");
     await b.click("btn-clear-cal");
-    assert.equal(await b.text("stat-calibration"), "Uncalibrated");
+    assert.equal(await b.text("stat-calibration"), "Not entered");
   }
 });
 
