@@ -228,7 +228,7 @@ function readAndValidateInputs() {
   }
 
   // Roof Age (0 - 50)
-  const rfNum = Number(roofEl?.value);
+  const rfNum = (roofEl?.value ?? "").trim() === "" ? NaN : Number(roofEl?.value);
   let roofAge = 10;
   if (!Number.isFinite(rfNum) || rfNum < 0 || rfNum > 50) {
     setFieldError(roofEl, "err-roof-age", "Enter a roof age between 0 and 50 years.");
@@ -730,31 +730,24 @@ function populateCounties() {
 function populateCarriers() {
   const sel = $("input-carrier");
   if (!sel || !state.manifest) return;
-  const detailed = state.manifest.models.filter((m) => !m.isEstimated);
-  const estimated = state.manifest.models.filter((m) => m.isEstimated);
+  const models = [...state.manifest.models].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
 
-  const optHtml = (m) =>
-    '<option value="' +
-    escapeHtml(m.id) +
-    '"' +
-    (m.id === state.selectedCarrierId ? " selected" : "") +
-    ">" +
-    escapeHtml(m.name) +
-    " (" +
-    escapeHtml(formatFormGroupLabel(m.formGroup)) +
-    ")</option>";
-
-  sel.innerHTML =
-    '<optgroup label="Detailed Rate Models (' +
-    detailed.length +
-    ' models)">' +
-    detailed.map(optHtml).join("") +
-    "</optgroup>" +
-    '<optgroup label="Rough Market Estimates (' +
-    estimated.length +
-    ' insurers)">' +
-    estimated.map(optHtml).join("") +
-    "</optgroup>";
+  sel.innerHTML = models
+    .map(
+      (m) =>
+        '<option value="' +
+        escapeHtml(m.id) +
+        '"' +
+        (m.id === state.selectedCarrierId ? " selected" : "") +
+        ">" +
+        escapeHtml(m.name) +
+        " (" +
+        escapeHtml(formatFormGroupLabel(m.formGroup)) +
+        (m.isEstimated ? ", rough estimate" : "") +
+        ")</option>"
+    )
+    .join("");
+  sel.value = state.selectedCarrierId;
 }
 
 /* ---------- Event Listeners ---------- */
@@ -858,11 +851,13 @@ function wireEvents() {
 
   // Lowest-price controls
   for (const id of ["low-min-cov", "low-max-aop", "low-max-wh", "low-min-liab"]) {
-    $(id)?.addEventListener("input", () => {
+    const handleCustom = () => {
       state.lowestManualOverride = true;
       if ($("low-sync-status")) $("low-sync-status").textContent = "Using custom filter values (click Sync with Above to re-link).";
       renderComparisonAndLowest();
-    });
+    };
+    $(id)?.addEventListener("input", handleCustom);
+    if (id === "low-min-liab") $(id)?.addEventListener("change", handleCustom);
   }
 
   $("btn-low-sync")?.addEventListener("click", () => {

@@ -181,11 +181,14 @@ export function createSharedCarrierPlugin(cfg: SharedCarrierConfig): CarrierPlug
       const baseTotals = assembleTotals(baseRaw, baseUncalFactor);
       const targetPrem = roundCents(calibration.currentAnnualPremium);
 
-      const curUncalFactor = evalUncalibratedFactor(input, loc);
+      // The entered premium already reflects the customer's credit, so changing credit must not alter a calibrated estimate.
+      const calibratedInput: CanonicalHomeInput = { ...input, creditProfile: calibration.baselineInput.creditProfile };
+      const calibratedRaw = cfg.computeRaw(calibratedInput, { location: loc });
+      const curUncalFactor = evalUncalibratedFactor(calibratedInput, loc);
       const calScale = baseTotals.total > 0 ? targetPrem / baseTotals.total : 1.0;
       const effectiveFactor = curUncalFactor * calScale;
-      const isAtBaseline = sameInputShape(input, calibration.baselineInput);
-      const totals = assembleTotals(raw, effectiveFactor, isAtBaseline ? targetPrem : undefined);
+      const isAtBaseline = sameInputShape(calibratedInput, calibration.baselineInput);
+      const totals = assembleTotals(calibratedRaw, effectiveFactor, isAtBaseline ? targetPrem : undefined);
 
       const deltaVsBaseline = roundCents(totals.total - targetPrem);
       const pctVsBaseline = targetPrem > 0 ? roundCents((deltaVsBaseline / targetPrem) * 100) : 0;

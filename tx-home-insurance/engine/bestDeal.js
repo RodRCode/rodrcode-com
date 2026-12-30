@@ -58,7 +58,7 @@ export function findBestDeals(params) {
     const safeFloor = Math.max(100000, Math.round((currentInput.coverageA * 0.5) / 10000) * 10000);
     const minCovA = Math.max(safeFloor, constraints.minCoverageA ?? currentInput.coverageA);
     const targetCovA = Math.min(currentInput.coverageA, Math.max(minCovA, safeFloor));
-    const candidateCovA = constraints.minCoverageA ? Math.max(safeFloor, constraints.minCoverageA) : currentInput.coverageA;
+    const candidateCovA = constraints.minCoverageA ? Math.max(safeFloor, constraints.minCoverageA) : Math.max(safeFloor, currentInput.coverageA);
     const maxAopDollars = constraints.maxAopDedDollars ?? deductibleDollars(currentInput.aopDed, candidateCovA);
     const maxWhDollars = constraints.maxWhDedDollars ?? deductibleDollars(currentInput.whDed, candidateCovA);
     const minLiability = constraints.minLiability ?? currentInput.liability;
