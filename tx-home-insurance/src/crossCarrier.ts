@@ -12,6 +12,10 @@ import type {
 } from "./types.js";
 import type { CarrierRegistry } from "./registry.js";
 import { roundCents } from "./tableOps.js";
+import {
+  applyCreditMultiplier,
+  creditMultiplierFor,
+} from "./creditAdjust.js";
 
 const DEFAULT_ANCHOR_INSURER = "LIBERTY MUTUAL PERSONAL INSURANCE COMPANY";
 
@@ -116,7 +120,10 @@ export function estimateAcrossCarriers(
   const anchorPlugin =
     (options.anchorCarrierId ? registry.get(options.anchorCarrierId) : undefined) ?? plugins[0];
   const anchorCalibration = options.calibrationByCarrier?.[anchorPlugin.id];
-  const anchorEstimate = anchorPlugin.estimate(input, anchorCalibration);
+  const rawAnchorEstimate = anchorPlugin.estimate(input, anchorCalibration);
+  // Approximate credit adjustment for full-data models (skipped when calibrated).
+  const anchorCreditMult = creditMultiplierFor(anchorPlugin, helpInsure, plugins, creditProfile);
+  const anchorEstimate = applyCreditMultiplier(rawAnchorEstimate, anchorCreditMult);
   const anchorSample = findAnchorSamplePolicy(helpInsure, anchorPlugin);
 
   // Map HelpInsure insurer names (uppercase) -> registered CarrierPlugin
@@ -139,10 +146,14 @@ export function estimateAcrossCarriers(
 
     if (matchedPlugin) {
       const pluginInput = matchedPlugin.isEstimated ? { ...input, creditProfile } : input;
-      const est =
+      const rawEst =
         matchedPlugin.id === anchorPlugin.id && !matchedPlugin.isEstimated
-          ? anchorEstimate
+          ? rawAnchorEstimate
           : matchedPlugin.estimate(pluginInput, options.calibrationByCarrier?.[matchedPlugin.id]);
+      const est = applyCreditMultiplier(
+        rawEst,
+        creditMultiplierFor(matchedPlugin, helpInsure, plugins, creditProfile)
+      );
 
       const isCalibrated = est.mode !== "uncalibrated_range";
       const isEst = Boolean(matchedPlugin.isEstimated);
@@ -200,23 +211,25 @@ export function estimateAcrossCarriers(
       const relMin = Math.min(relGood, relAvg);
       const relMax = Math.max(relGood, relAvg);
 
-      const annualEstimate = roundCents(anchorEstimate.total * rel);
-      const isCalibrated = anchorEstimate.mode !== "uncalibrated_range";
+      // Sample-based rows scale from the unadjusted anchor, as before, so their
+      // existing credit handling is unchanged.
+      const annualEstimate = roundCents(rawAnchorEstimate.total * rel);
+      const isCalibrated = rawAnchorEstimate.mode !== "uncalibrated_range";
 
       const range = isCalibrated
         ? {
-            low: roundCents(anchorEstimate.total * Math.min(relMin, rel * 0.88)),
+            low: roundCents(rawAnchorEstimate.total * Math.min(relMin, rel * 0.88)),
             typical: annualEstimate,
-            high: roundCents(anchorEstimate.total * Math.max(relMax, rel * 1.12)),
+            high: roundCents(rawAnchorEstimate.total * Math.max(relMax, rel * 1.12)),
           }
         : {
             low: roundCents(
-              (anchorEstimate.range?.low ?? anchorEstimate.total * 0.72) *
+              (rawAnchorEstimate.range?.low ?? rawAnchorEstimate.total * 0.72) *
                 Math.min(relMin, rel * 0.9)
             ),
             typical: annualEstimate,
             high: roundCents(
-              (anchorEstimate.range?.high ?? anchorEstimate.total * 1.38) *
+              (rawAnchorEstimate.range?.high ?? rawAnchorEstimate.total * 1.38) *
                 Math.max(relMax, rel * 1.1)
             ),
           };
