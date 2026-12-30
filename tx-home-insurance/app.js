@@ -166,7 +166,22 @@ function populateRoofAges() {
   sel.appendChild(opt30);
 }
 
+function syncCarrierPicker() {
+  const select = el("active-carrier");
+  if (!select) return;
+  select.value = state.activeCarrierId || (plugin ? plugin.id : "model-01");
+  const badge = el("carrier-confidence");
+  if (badge && plugin && helpInsureDataset) {
+    const calibrated = state.mode === "calibrated" && state.calibration;
+    const confidence = calibrated ? "High" : "Medium";
+    badge.className = "badge conf-" + confidence.toLowerCase();
+    badge.textContent = "Confidence: " + confidence;
+    badge.hidden = false;
+  }
+}
+
 function syncFormFromState() {
+  syncCarrierPicker();
   const inp = state.input;
   el("cov-a-range").value = String(Math.min(1500000, Math.max(150000, inp.coverageA)));
   el("cov-a-num").value = String(inp.coverageA);
@@ -629,6 +644,7 @@ function renderBestDeals() {
 
 function render() {
   if (!plugin) return;
+  syncCarrierPicker();
   const headingEl = el("res-heading");
   if (headingEl) headingEl.textContent = `${plugin.name} · Estimated Annual Premium`;
   const activeCal = state.mode === "calibrated" && state.calibration ? state.calibration : undefined;
@@ -814,6 +830,7 @@ function bindEvents() {
 
   el("reset-btn").addEventListener("click", () => {
     state = {
+      activeCarrierId: state.activeCarrierId || (plugin ? plugin.id : "model-01"),
       mode: "range",
       input: structuredClone(DEFAULT_INPUT),
       calibration: null,
@@ -874,6 +891,9 @@ function bindEvents() {
 
   const carrierSel = el("active-carrier");
   if (carrierSel) {
+    const options = Array.from(carrierSel.options);
+    options.sort((a, b) => a.text.localeCompare(b.text, "en", { sensitivity: "base" }));
+    carrierSel.append(...options);
     carrierSel.value = state.activeCarrierId;
     carrierSel.addEventListener("change", () => {
       state.activeCarrierId = carrierSel.value;

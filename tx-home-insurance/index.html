@@ -66,8 +66,11 @@
 
       <div class="mode-bar">
         <div class="carrier-picker">
-          <label for="active-carrier">Carrier:</label>
-          <select id="active-carrier" aria-label="Select carrier for detailed estimate">
+          <div class="carrier-meta">
+            <label for="active-carrier">Carrier</label>
+            <span class="badge" id="carrier-confidence" hidden></span>
+          </div>
+          <select id="active-carrier" aria-label="Select carrier for detailed estimate" aria-describedby="carrier-confidence">
             <option value="model-01" selected>Liberty Mutual (LMPIC / Peerless)</option>
             <option value="model-02">State Farm Lloyds</option>
             <option value="model-03">Travelers (Quantum Home 2.0)</option>

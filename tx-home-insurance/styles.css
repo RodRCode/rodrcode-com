@@ -190,7 +190,7 @@ select:focus-visible {
   padding: 0.5rem 0.65rem;
   border-radius: 0.55rem;
   border: 1px solid var(--border);
-  background: var(--bg);
+  background-color: var(--bg);
   color: var(--text);
   font: inherit;
   font-size: 0.94rem;
@@ -373,7 +373,7 @@ table.data-table {
   padding: 0.45rem 0.65rem;
   border-radius: 0.55rem;
   border: 1px solid var(--border);
-  background: var(--bg);
+  background-color: var(--bg);
   color: var(--text);
   font: inherit;
   font-size: 0.88rem;
@@ -703,9 +703,167 @@ table.data-table {
 .carrier-picker {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.75rem;
+  flex: 1 1 27rem;
+  min-width: 0;
+  max-width: 38rem;
+  padding: 0.4rem;
+  padding-left: 0.9rem;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.carrier-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.2rem;
+  flex-shrink: 0;
 }
 .carrier-picker label {
   font-size: 0.85rem;
+  font-weight: 650;
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* Consistent dropdowns; all remain native selects */
+main select,
+main .field select,
+main .market-controls select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0.55rem 2.6rem 0.55rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background-color: var(--bg);
+  background-image: url("./chevron.svg");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 16px 16px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.94rem;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+main .carrier-picker select {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 48px;
+  background-color: var(--accent-soft);
+  border-color: transparent;
+  color: var(--text);
   font-weight: 600;
+}
+main select::-ms-expand,
+main .field select::-ms-expand,
+main .market-controls select::-ms-expand {
+  display: none;
+}
+main select:hover:not(:disabled),
+main .field select:hover:not(:disabled),
+main .market-controls select:hover:not(:disabled),
+main .carrier-picker select:hover:not(:disabled) {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+}
+main select:focus-visible,
+main .field select:focus-visible,
+main .market-controls select:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+main select:disabled,
+main .field select:disabled,
+main .market-controls select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+main select option,
+main .field select option,
+main .market-controls select option {
+  background-color: var(--bg-elev);
+  color: var(--text);
+  font-weight: 400;
+}
+@media (max-width: 639px) {
+  .carrier-picker {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: none;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding: 0.6rem;
+  }
+  .carrier-meta {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 0.2rem;
+  }
+  .carrier-picker select {
+    flex: 1 1 100%;
+    font-size: 1rem;
+  }
+  main select,
+  main .field select,
+  main .market-controls select {
+    font-size: 1rem;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  main select,
+  main .field select,
+  main .market-controls select {
+    background-image: url("./chevron-dark.svg");
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  main select,
+  main .field select,
+  main .market-controls select {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  main select,
+  main .field select,
+  main .market-controls select {
+    -webkit-appearance: auto;
+    appearance: auto;
+    background-image: none;
+  }
+}
+
+main input[type="number"],
+main input[type="text"],
+main input[type="search"] {
+  min-height: 44px;
+  max-width: 100%;
+  border-radius: 0.65rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+main input[type="number"]:hover:not(:disabled),
+main input[type="text"]:hover:not(:disabled),
+main input[type="search"]:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+main input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }
