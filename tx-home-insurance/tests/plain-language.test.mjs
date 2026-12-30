@@ -16,8 +16,8 @@ test("Plain-language pass: commas, no jargon, explainers, wind & hail choices", 
       for (const id of ["input-cov-a", "input-rebuild", "low-min-cov", "low-max-aop", "low-max-wh"]) {
         assert.match(await b.value(id), /^\d{1,3}(,\d{3})+$/, id);
       }
-      await b.set("input-cov-a", "900000");
-      assert.equal(await b.value("input-cov-a"), "900,000");
+      await b.set("input-cov-a", "475000");
+      assert.equal(await b.value("input-cov-a"), "475,000");
       await b.set("input-cov-a", "350000");
       const price = await b.text("summary-headline-value");
       assert.match(price, /\$\d{1,3},\d{3}/, price);

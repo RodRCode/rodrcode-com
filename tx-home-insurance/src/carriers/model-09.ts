@@ -37,11 +37,11 @@ const ONE = [1, 1, 1, 1, 1];
 
 export function createModel09Plugin(data: Model09Data): CarrierPlugin {
   function resolveZipVec(zip: string, county: string): Vec {
-    if (data.tables.zip[zip]) return data.tables.zip[zip];
+    if (Object.hasOwn(data.tables.zip, zip)) return data.tables.zip[zip];
     const ds = getCountyDataset();
     if (ds) {
       for (const [z, c] of Object.entries(ds.zipToCounty)) {
-        if (c === county && data.tables.zip[z]) return data.tables.zip[z];
+        if (c === county && Object.hasOwn(data.tables.zip, z)) return data.tables.zip[z];
       }
     }
     return data.tables.zip[data.defaults.zip] ?? ONE;

@@ -9,15 +9,15 @@ export function resolveCountyFromZip(zip, data = globalCountyData) {
     if (!zip || !data)
         return null;
     const clean = zip.trim().slice(0, 5);
-    return data.zipToCounty[clean] ?? null;
+    return Object.hasOwn(data.zipToCounty, clean) ? data.zipToCounty[clean] : null;
 }
 export function resolveLocationForCarrier(input, carrierId, hasZipTable, data = globalCountyData) {
     const defaultCounty = data?.baselineCounty ?? "Denton";
     const cleanZip = input.zip ? input.zip.trim().slice(0, 5) : "";
-    const zipCounty = cleanZip && data ? data.zipToCounty[cleanZip] : undefined;
-    const requestedCounty = input.county && data?.counties[input.county] ? input.county : undefined;
+    const zipCounty = cleanZip && data && Object.hasOwn(data.zipToCounty, cleanZip) ? data.zipToCounty[cleanZip] : undefined;
+    const requestedCounty = input.county && data && Object.hasOwn(data.counties, input.county) ? input.county : undefined;
     const county = requestedCounty ?? zipCounty ?? defaultCounty;
-    const entry = data?.counties[county];
+    const entry = data && Object.hasOwn(data.counties, county) ? data.counties[county] : undefined;
     const resolvedZip = cleanZip && /^\d{5}$/.test(cleanZip) ? cleanZip : (entry?.z ?? "76177");
     if (hasZipTable) {
         return {
@@ -29,7 +29,7 @@ export function resolveLocationForCarrier(input, carrierId, hasZipTable, data = 
         };
     }
     if (entry) {
-        const carrierFactor = entry.c?.[carrierId];
+        const carrierFactor = entry.c && Object.hasOwn(entry.c, carrierId) ? entry.c[carrierId] : undefined;
         if (carrierFactor !== undefined && carrierFactor > 0) {
             return {
                 county,

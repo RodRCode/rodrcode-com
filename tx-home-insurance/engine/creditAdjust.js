@@ -36,7 +36,7 @@ export function setCreditRatiosFromSample(helpInsure, plugins) {
 export function getCreditMultiplier(carrierId, creditProfile) {
     if (creditProfile !== "average")
         return 1.0;
-    return customCreditRatios[carrierId] ?? 1.12;
+    return Object.hasOwn(customCreditRatios, carrierId) ? customCreditRatios[carrierId] : 1.12;
 }
 export function isCreditAdjustableModel(plugin) {
     return !plugin.isEstimated && REAL_MODEL_IDS.has(plugin.id);

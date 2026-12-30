@@ -49,7 +49,7 @@ export function setCreditRatiosFromSample(
 
 export function getCreditMultiplier(carrierId: string, creditProfile: CreditProfile | undefined): number {
   if (creditProfile !== "average") return 1.0;
-  return customCreditRatios[carrierId] ?? 1.12;
+  return Object.hasOwn(customCreditRatios, carrierId) ? customCreditRatios[carrierId] : 1.12;
 }
 
 export function isCreditAdjustableModel(plugin: CarrierPlugin): boolean {
