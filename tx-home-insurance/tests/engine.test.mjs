@@ -303,7 +303,8 @@ test("Best-deal mode finds savings when user relaxes deductibles and records tra
 
 // --- State Farm Lloyds (HW-2143) Model Plugin Tests ---
 import { createModel02Plugin,
-  createModel01Plugin } from "../engine/index.js";
+  createModel01Plugin,
+  createModel03Plugin } from "../engine/index.js";
 
 const sfData = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/model-02.json"), "utf8"));
 const sfPlugin = createModel02Plugin(sfData);
@@ -542,4 +543,91 @@ test("Liberty Mutual HelpInsure $350k Denton sanity check and cross-carrier upgr
   assert.equal(lmRow.sourceType, "detailed-model");
   assert.equal(prRow.sourceType, "detailed-model");
   assert.equal(lmRow.carrierId, "model-01");
+});
+
+const trvData = JSON.parse(
+  fs.readFileSync(path.join(__dirname, "../data/model-03.json"), "utf8")
+);
+const trvPlugin = createModel03Plugin(trvData);
+
+test("Travelers QH 2.0 plugin registers, computes valid range, and sums line items to the cent", () => {
+  const registry = new CarrierRegistry();
+  registry.register(plugin);
+  registry.register(sfPlugin);
+  registry.register(libPlugin);
+  registry.register(trvPlugin);
+  assert.equal(registry.get("model-03")?.id, "model-03");
+
+  const est = trvPlugin.estimate(GENERIC_TX_HOME);
+  assert.equal(est.mode, "uncalibrated_range");
+  assert.ok(est.range && est.range.low < est.total && est.total < est.range.high);
+  assert.ok(est.total > 4000 && est.total < 14000, `Unexpected Travelers estimate: ${est.total}`);
+
+  const sumPerils = Object.values(est.perils).reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(sumPerils - est.sec12ExFee) < 0.02);
+  assert.ok(Math.abs(est.sec12ExFee + est.expenseFee - est.sec12Total) < 0.02);
+  assert.ok(Math.abs(est.sec12Total + est.endorsementsTotal + est.surcharges.total - est.total) < 0.02);
+});
+
+test("Travelers QH 2.0 property checks: higher deductibles, impact roof, newer roof, and protective devices reduce premium", () => {
+  const base = trvPlugin.estimate({ ...GENERIC_TX_HOME, whDed: "1%", impactClass: 0, roofAge: 12 });
+  const wh2 = trvPlugin.estimate({ ...GENERIC_TX_HOME, whDed: "2%", impactClass: 0, roofAge: 12 });
+  const wh5 = trvPlugin.estimate({ ...GENERIC_TX_HOME, whDed: "5%", impactClass: 0, roofAge: 12 });
+  assert.ok(wh2.total < base.total);
+  assert.ok(wh5.total < wh2.total);
+
+  const ir4 = trvPlugin.estimate({ ...GENERIC_TX_HOME, whDed: "1%", impactClass: 4, roofAge: 12 });
+  assert.ok(ir4.total < base.total);
+
+  const newRoof = trvPlugin.estimate({ ...GENERIC_TX_HOME, whDed: "1%", impactClass: 0, roofAge: 2 });
+  assert.ok(newRoof.total < base.total);
+
+  const conn = trvPlugin.estimate({
+    ...GENERIC_TX_HOME,
+    discounts: { ...GENERIC_TX_HOME.discounts, connectedHome: true },
+  });
+  const noConn = trvPlugin.estimate({
+    ...GENERIC_TX_HOME,
+    discounts: { ...GENERIC_TX_HOME.discounts, connectedHome: false },
+  });
+  assert.ok(conn.total < noConn.total);
+});
+
+test("Travelers QH 2.0 declarations calibration reproduces entered premium within $0.05", () => {
+  const entered = 7890.50;
+  const est = trvPlugin.estimate(GENERIC_TX_HOME, {
+    mode: "declarations",
+    currentAnnualPremium: entered,
+    baselineInput: GENERIC_TX_HOME,
+  });
+  assert.equal(est.mode, "calibrated_declarations");
+  assert.ok(Math.abs(est.total - entered) <= 0.05, `Expected ${entered}, got ${est.total}`);
+});
+
+test("Travelers QH 2.0 HelpInsure $350k Denton sanity check and cross-carrier upgrade", () => {
+  const hiProfile = {
+    ...GENERIC_TX_HOME,
+    coverageA: 350000,
+    rebuildCost: 350000,
+    aopDed: "1%",
+    whDed: "1%",
+    yearBuilt: 2006,
+    roofAge: 8,
+    medPay: 1000,
+    discounts: { ...GENERIC_TX_HOME.discounts, autoHomeBasic: false },
+  };
+  const hiEst = trvPlugin.estimate(hiProfile);
+  // HelpInsure 2025-06-01 Travelers sample: $7,890 good / $8,513 avg
+  assert.ok(hiEst.total >= 7200 && hiEst.total <= 9200, `Unexpected Travelers HelpInsure sanity estimate: ${hiEst.total}`);
+
+  const registry = new CarrierRegistry();
+  registry.register(plugin);
+  registry.register(sfPlugin);
+  registry.register(libPlugin);
+  registry.register(trvPlugin);
+  const cc = estimateAcrossCarriers(GENERIC_TX_HOME, registry, sfHelpInsure, { creditProfile: "good" });
+  const trvRow = cc.rows.find((r) => r.insurer === "TRAVELERS PERSONAL INSURANCE COMPANY");
+  assert.ok(trvRow);
+  assert.equal(trvRow.sourceType, "detailed-model");
+  assert.equal(trvRow.carrierId, "model-03");
 });
