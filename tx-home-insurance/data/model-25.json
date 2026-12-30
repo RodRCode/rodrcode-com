@@ -1,0 +1,172 @@
+{
+  "carrierId": "model-25",
+  "carrierName": "Chubb Lloyds",
+  "state": "TX",
+  "form": "HO-C",
+  "helpInsureNames": [
+    "CHUBB LLOYDS INSURANCE COMPANY OF TEXAS"
+  ],
+  "isEstimated": true,
+  "modelBasis": "Published Texas HO-C value-factor, contents, and age-discount curves calibrated to state sample rates",
+  "sampleRates": {
+    "good": 7155,
+    "average": 7740
+  },
+  "creditFactors": {
+    "good": 1,
+    "average": 1.081761
+  },
+  "perilShares": {
+    "windHail": 0.45,
+    "fireLightning": 0.17,
+    "waterWeather": 0.21,
+    "theftOther": 0.1,
+    "liability": 0.07
+  },
+  "baseAnnual": 7026.33,
+  "expenseFee": 120,
+  "surcharges": {
+    "fairPlanRate": 0.00099,
+    "vff": 1.6
+  },
+  "tables": {
+    "aoi": {
+      "150000": 0.62,
+      "200000": 0.715,
+      "250000": 0.81,
+      "300000": 0.905,
+      "350000": 1,
+      "400000": 1.095,
+      "500000": 1.285,
+      "600000": 1.475,
+      "750000": 1.7601,
+      "1000000": 2.2351,
+      "1250000": 2.7101,
+      "1500000": 3.1852
+    },
+    "aopDedPct": {
+      "1": 1,
+      "2": 0.968,
+      "3": 0.948,
+      "5": 0.922,
+      "10": 0.88,
+      "0.15": 1.045,
+      "0.29": 1.032,
+      "0.5": 1.02,
+      "0.71": 1.012,
+      "1.43": 0.985
+    },
+    "whDedPct": {
+      "1": 1,
+      "2": 0.845,
+      "3": 0.755,
+      "5": 0.64,
+      "10": 0.52,
+      "0.15": 1.18,
+      "0.29": 1.145,
+      "0.5": 1.1,
+      "0.71": 1.06,
+      "1.43": 0.928
+    },
+    "roofAge": {
+      "0": 0.56,
+      "3": 0.64,
+      "5": 0.7,
+      "8": 0.79,
+      "10": 0.85,
+      "12": 0.91,
+      "15": 1,
+      "20": 1.1,
+      "25": 1.15,
+      "30": 1.18
+    },
+    "homeAge": {
+      "0": 0.69,
+      "4": 0.76,
+      "10": 0.86,
+      "16": 0.95,
+      "20": 1,
+      "26": 1.03,
+      "36": 1.06,
+      "46": 1.08,
+      "56": 1.1,
+      "76": 1.12
+    },
+    "impactClass": {
+      "0": 1,
+      "1": 0.97,
+      "2": 0.94,
+      "3": 0.85,
+      "4": 0.76
+    },
+    "covCPct": {
+      "25": 0.9415,
+      "35": 0.9649,
+      "50": 1,
+      "75": 1.0585,
+      "100": 1.1169
+    },
+    "otherStructuresPct": {
+      "0": 0.985,
+      "5": 0.992,
+      "10": 1,
+      "15": 1.01,
+      "20": 1.02,
+      "30": 1.04
+    },
+    "lossOfUsePct": {
+      "10": 0.99,
+      "20": 1,
+      "30": 1.015,
+      "40": 1.03
+    },
+    "liabilityAdd": {
+      "300000": 0,
+      "500000": 24,
+      "1000000": 68
+    },
+    "medPayAdd": {
+      "1000": 0,
+      "5000": 12,
+      "10000": 24
+    },
+    "discounts": {
+      "claimsFree": 0.9,
+      "loyalty60Mo": 0.9,
+      "multiProductBank": 1,
+      "autoHomeBasic": 0.92,
+      "multiProductVpp": 0.98,
+      "connectedHome": 0.94
+    },
+    "endorsements": {
+      "homeProtectorPct": 0.04,
+      "waterDamagePct": 0.032,
+      "slabPct": 0.028,
+      "moldFlat": 95,
+      "technologyFlat": 48,
+      "earthquakePer1kCovA": 0.42
+    }
+  },
+  "uncalibratedRangeMultipliers": {
+    "low": 0.88,
+    "typical": 1,
+    "high": 1.14
+  },
+  "assumedVariables": [
+    "Denton County, TX baseline territory calibrated to state sample rates",
+    "Brick veneer construction, owner-occupied primary residence, protection class 4",
+    "Representative Texas rating curves fill factors not published in public rate tables"
+  ],
+  "notes": [
+    "This carrier uses an estimated approximation calibrated to published Texas state sample rates.",
+    "Actual quotes vary by street-level territory, credit/insurance score tier, and underwriting eligibility."
+  ],
+  "sources": [
+    {
+      "id": "TX-ESTIMATE",
+      "description": "Chubb Lloyds (HO-C) estimated model calibrated to Texas state sample rates",
+      "effectiveDate": "2025-06-01"
+    }
+  ],
+  "eligibilityNote": "High-value homes (eligibility varies)"
+}

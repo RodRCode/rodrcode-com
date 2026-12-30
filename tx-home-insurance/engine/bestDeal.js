@@ -167,15 +167,28 @@ export function findBestDeals(currentInput, constraints, registry, helpInsure, o
         if (matchedPlugin) {
             let res = pluginSearchCache.get(matchedPlugin.id);
             if (!res) {
-                res = searchPluginBest(matchedPlugin, currentInput, constraints, options.calibrationByCarrier?.[matchedPlugin.id]);
+                const searchInput = matchedPlugin.isEstimated ? { ...currentInput, creditProfile } : currentInput;
+                res = searchPluginBest(matchedPlugin, searchInput, constraints, options.calibrationByCarrier?.[matchedPlugin.id]);
                 pluginSearchCache.set(matchedPlugin.id, res);
                 totalEvaluated += res.evaluated;
             }
             const isCalibrated = res.bestEst.mode !== "uncalibrated_range";
-            const confidence = isCalibrated ? "High" : "Medium";
-            const confidenceReason = isCalibrated
-                ? "Carrier model engine calibrated to your declarations"
-                : "Carrier model engine (uncalibrated range)";
+            const isEst = Boolean(matchedPlugin.isEstimated);
+            const sourceType = isEst ? "estimated-model" : "detailed-model";
+            const confidence = isEst
+                ? isCalibrated
+                    ? "Medium"
+                    : "Low"
+                : isCalibrated
+                    ? "High"
+                    : "Medium";
+            const confidenceReason = isEst
+                ? isCalibrated
+                    ? "Estimated carrier model calibrated to your declarations"
+                    : "Estimated carrier model calibrated to state sample rates"
+                : isCalibrated
+                    ? "Carrier model engine calibrated to your declarations"
+                    : "Carrier model engine (uncalibrated range)";
             const range = res.bestEst.range ?? {
                 low: roundCents(res.bestEst.total * 0.98),
                 typical: res.bestEst.total,
@@ -187,7 +200,7 @@ export function findBestDeals(currentInput, constraints, registry, helpInsure, o
                 insurer: policy.insurer,
                 policyForm: matchedPlugin.form,
                 carrierId: matchedPlugin.id,
-                sourceType: "detailed-model",
+                sourceType,
                 confidence,
                 confidenceReason,
                 estimatedAnnual: res.bestEst.total,
@@ -195,7 +208,7 @@ export function findBestDeals(currentInput, constraints, registry, helpInsure, o
                 savingsVsCurrent,
                 savingsPct,
                 recommendedInput: res.bestInput,
-                tradeoffs: buildTradeoffs(currentInput, res.bestInput, res.callOnlyWh, elig.note, "detailed-model"),
+                tradeoffs: buildTradeoffs(currentInput, res.bestInput, res.callOnlyWh, elig.note, sourceType),
                 eligibilityNote: elig.note,
                 isMilitaryOnly: elig.isMilitaryOnly,
                 callOnlyDeductible: res.callOnlyWh,

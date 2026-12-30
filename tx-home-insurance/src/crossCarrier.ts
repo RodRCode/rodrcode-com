@@ -138,16 +138,29 @@ export function estimateAcrossCarriers(
     if (!includeMilitaryOnly && elig.isMilitaryOnly) continue;
 
     if (matchedPlugin) {
+      const pluginInput = matchedPlugin.isEstimated ? { ...input, creditProfile } : input;
       const est =
-        matchedPlugin.id === anchorPlugin.id
+        matchedPlugin.id === anchorPlugin.id && !matchedPlugin.isEstimated
           ? anchorEstimate
-          : matchedPlugin.estimate(input, options.calibrationByCarrier?.[matchedPlugin.id]);
+          : matchedPlugin.estimate(pluginInput, options.calibrationByCarrier?.[matchedPlugin.id]);
 
       const isCalibrated = est.mode !== "uncalibrated_range";
-      const confidence: ConfidenceLevel = isCalibrated ? "High" : "Medium";
-      const confidenceReason = isCalibrated
-        ? "Carrier model engine calibrated to your declarations"
-        : "Carrier model engine (uncalibrated range; territory & credit tier assumed)";
+      const isEst = Boolean(matchedPlugin.isEstimated);
+      const sourceType: EstimateSourceType = isEst ? "estimated-model" : "detailed-model";
+      const confidence: ConfidenceLevel = isEst
+        ? isCalibrated
+          ? "Medium"
+          : "Low"
+        : isCalibrated
+          ? "High"
+          : "Medium";
+      const confidenceReason = isEst
+        ? isCalibrated
+          ? "Estimated carrier model calibrated to your declarations"
+          : "Estimated carrier model calibrated to state sample rates using available tables and representative Texas rating curves"
+        : isCalibrated
+          ? "Carrier model engine calibrated to your declarations"
+          : "Carrier model engine (uncalibrated range; territory & credit tier assumed)";
 
       const range = est.range ?? {
         low: roundCents(est.total * 0.98),
@@ -163,7 +176,7 @@ export function estimateAcrossCarriers(
         insurer: policy.insurer,
         policyForm: matchedPlugin.form,
         carrierId: matchedPlugin.id,
-        sourceType: "detailed-model",
+        sourceType,
         confidence,
         confidenceReason,
         annualEstimate: est.total,

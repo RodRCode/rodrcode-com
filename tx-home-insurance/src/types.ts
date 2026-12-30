@@ -37,6 +37,7 @@ export interface CanonicalHomeInput {
   impactClass: ImpactClass;
   endorsements: EndorsementSelection;
   discounts: DiscountSelection;
+  creditProfile?: CreditProfile;
 }
 
 export interface DeclarationsCalibration {
@@ -114,11 +115,13 @@ export interface CarrierPlugin {
   readonly allowedAopDeductibles?: readonly string[];
   readonly allowedWhDeductibles?: readonly string[];
   readonly availableNotAlwaysOnlineWh?: readonly string[];
+  /** True for best-guess approximation engines calibrated to state sample rates. */
+  readonly isEstimated?: boolean;
   estimate(input: CanonicalHomeInput, calibration?: CalibrationInput): CarrierEstimate;
   windHailSensitivity(input: CanonicalHomeInput, calibration?: CalibrationInput): WindHailPoint[];
 }
 
-export type EstimateSourceType = "detailed-model" | "sample-based";
+export type EstimateSourceType = "detailed-model" | "estimated-model" | "sample-based";
 export type ConfidenceLevel = "High" | "Medium" | "Low";
 export type CreditProfile = "good" | "average";
 
