@@ -300,3 +300,135 @@ test("Best-deal mode finds savings when user relaxes deductibles and records tra
     "Should note dropped Earthquake endorsement in tradeoffs"
   );
 });
+
+// --- State Farm Lloyds (HW-2143) Model Plugin Tests ---
+import { createModel02Plugin } from "../engine/index.js";
+
+const sfData = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/model-02.json"), "utf8"));
+const sfPlugin = createModel02Plugin(sfData);
+const sfHelpInsure = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/helpinsure-sample-rates.json"), "utf8"));
+
+test("State Farm plugin registers alongside model-04 and returns valid uncalibrated range", () => {
+  const registry = new CarrierRegistry();
+  registry.register(plugin);
+  registry.register(sfPlugin);
+  assert.equal(registry.list().length, 2);
+  const est = sfPlugin.estimate(GENERIC_TX_HOME);
+  assert.equal(est.carrierId, "model-02");
+  assert.equal(est.form, "HW-2143");
+  assert.equal(est.mode, "uncalibrated_range");
+  assert.ok(est.range);
+  assert.ok(est.range.low < est.range.typical);
+  assert.ok(est.range.typical < est.range.high);
+  assert.equal(est.sources.length, 2);
+  assert.equal(est.sources[0].id, "TX-PUBLIC");
+  assert.equal(est.sources[1].id, "TX-PUBLIC");
+});
+
+test("State Farm total equals exact sum of perils + endorsements + surcharges to the cent", () => {
+  const est = sfPlugin.estimate(GENERIC_TX_HOME);
+  const perilSum = Math.round(Object.values(est.perils).reduce((a, b) => a + b, 0) * 100) / 100;
+  assert.equal(est.sec12ExFee, perilSum);
+  assert.equal(est.sec12Total, perilSum);
+  const endSum = Math.round(Object.values(est.endorsements).reduce((a, b) => a + b, 0) * 100) / 100;
+  assert.equal(est.endorsementsTotal, endSum);
+  const surSum = Math.round((est.surcharges.fairPlan + est.surcharges.vff) * 100) / 100;
+  assert.equal(est.surcharges.total, surSum);
+  assert.equal(est.total, Math.round((est.sec12Total + est.endorsementsTotal + est.surcharges.total) * 100) / 100);
+});
+
+test("State Farm property checks: higher deductibles, impact roof, newer home, and discounts reduce premium", () => {
+  const base = sfPlugin.estimate(GENERIC_TX_HOME).total;
+
+  // Higher AOP deductible never raises premium
+  const aop2 = sfPlugin.estimate({ ...GENERIC_TX_HOME, aopDed: "2%" }).total;
+  const aop5 = sfPlugin.estimate({ ...GENERIC_TX_HOME, aopDed: "5%" }).total;
+  assert.ok(aop2 < base && aop5 < aop2, `Expected aop5 (${aop5}) < aop2 (${aop2}) < base (${base})`);
+
+  // Higher Wind/Hail deductible never raises premium
+  const wh1 = sfPlugin.estimate({ ...GENERIC_TX_HOME, whDed: "1%" }).total;
+  const wh3 = sfPlugin.estimate({ ...GENERIC_TX_HOME, whDed: "3%" }).total;
+  const wh5 = sfPlugin.estimate({ ...GENERIC_TX_HOME, whDed: "5%" }).total;
+  assert.ok(wh5 < wh3 && wh3 < base && base < wh1, `Expected wh5 < wh3 < wh2 < wh1`);
+
+  // Impact-resistant Class 3 & Class 4 roofs save money; new Class 4 saves more than 8-yr Class 4
+  const c3 = sfPlugin.estimate({ ...GENERIC_TX_HOME, impactClass: 3 }).total;
+  const c4Age8 = sfPlugin.estimate({ ...GENERIC_TX_HOME, impactClass: 4, roofAge: 8 }).total;
+  const c4Age0 = sfPlugin.estimate({ ...GENERIC_TX_HOME, impactClass: 4, roofAge: 0 }).total;
+  assert.ok(c4Age0 < c4Age8 && c4Age8 < c3 && c3 < base);
+
+  // Newer home (Utilities Rating Plan) saves vs 16+ yr old home
+  const newer = sfPlugin.estimate({ ...GENERIC_TX_HOME, yearBuilt: 2022 }).total;
+  assert.ok(newer < base);
+
+  // Home/Auto (-30%/-25%) and Loyal Customer (60-71 mo) discounts reduce premium
+  const withAuto = sfPlugin.estimate({
+    ...GENERIC_TX_HOME,
+    discounts: { ...GENERIC_TX_HOME.discounts, autoHomeBasic: true },
+  }).total;
+  const withLoyalty = sfPlugin.estimate({
+    ...GENERIC_TX_HOME,
+    discounts: { ...GENERIC_TX_HOME.discounts, loyalty60Mo: true },
+  }).total;
+  assert.ok(withAuto < base * 0.78);
+  assert.ok(withLoyalty < base);
+});
+
+test("State Farm declarations calibration reproduces entered premium within $0.05", () => {
+  const target = 6250.00;
+  const cal = {
+    mode: "declarations",
+    currentAnnualPremium: target,
+    baselineInput: GENERIC_TX_HOME,
+  };
+  const est = sfPlugin.estimate(GENERIC_TX_HOME, cal);
+  assert.equal(est.mode, "calibrated_declarations");
+  assert.ok(Math.abs(est.total - target) <= 0.05, `Expected ${est.total} within $0.05 of ${target}`);
+});
+
+test("State Farm HelpInsure $350k Denton profile sanity check and cross-carrier/best-deal upgrade", () => {
+  // HelpInsure profile: $350k Brick Veneer, 16+ yrs old, 0 claims, 1% AOP / 1% WH, 75% Cov B
+  const hiProfile = {
+    ...GENERIC_TX_HOME,
+    coverageA: 350000,
+    rebuildCost: 350000,
+    covCPct: 75,
+    liability: 300000,
+    medPay: 1000,
+    aopDed: "1%",
+    whDed: "1%",
+    yearBuilt: 2005,
+    endorsements: { homeProtector: false, earthquake: false, slab: false, mold: false, technology: false, waterDamage: false },
+  };
+  const sfHiEst = sfPlugin.estimate(hiProfile);
+  // HelpInsure 2025-06-01 State Farm Lloyds sample: $5,163 good / $5,851 avg (+4.1% 2026-09-01 = ~$5,375 / ~$6,091)
+  assert.ok(sfHiEst.total >= 5000 && sfHiEst.total <= 6800, `Unexpected HelpInsure sanity estimate: ${sfHiEst.total}`);
+
+  // Cross-carrier & Best-deal upgrade STATE FARM LLOYDS to Detailed model (Medium)
+  const registry = new CarrierRegistry();
+  registry.register(plugin);
+  registry.register(sfPlugin);
+  const cc = estimateAcrossCarriers(GENERIC_TX_HOME, registry, sfHelpInsure, { creditProfile: "good" });
+  const sfRow = cc.rows.find((r) => r.insurer === "STATE FARM LLOYDS");
+  assert.ok(sfRow);
+  assert.equal(sfRow.sourceType, "detailed-model");
+  assert.equal(sfRow.confidence, "Medium");
+  assert.equal(sfRow.carrierId, "model-02");
+
+  const bd = findBestDeals(GENERIC_TX_HOME, {
+    minCoverageA: 400000,
+    minCovCPct: 50,
+    minLiability: 300000,
+    maxAopDed: "2%",
+    maxWhDed: "3%",
+    requiredEndorsements: { homeProtector: true },
+    includeMilitaryOnly: true,
+    allowCallOnlyDeductibles: true,
+    creditProfile: "good",
+    topN: 29,
+  }, registry, sfHelpInsure);
+  const sfDeal = bd.options.find((o) => o.insurer === "STATE FARM LLOYDS");
+  assert.ok(sfDeal);
+  assert.equal(sfDeal.sourceType, "detailed-model");
+  assert.equal(sfDeal.carrierId, "model-02");
+});
