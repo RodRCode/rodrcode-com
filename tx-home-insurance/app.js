@@ -99,8 +99,8 @@ const INFO_TEXT = {
   medpay: "Pays small medical bills if a guest is hurt at your home, no matter who is at fault.",
   addons: "Optional extra coverage, such as water backup or foundation coverage. Adding coverage usually raises the price.",
   current: "Enter what you pay per year now. We adjust that insurer's estimate to match your real price, then show how changes would move it.",
-  policytype: "The kind of homeowners policy. Standard covers most risks. Broader covers more. Broad and Basic cover fewer, listed risks. High-value home policies are for expensive homes. See the glossary at the bottom.",
-  policytype2: "The kind of homeowners policy. Standard covers most risks. Broader covers more. Broad and Basic cover fewer, listed risks. High-value home policies are for expensive homes. See the glossary at the bottom.",
+  policytype: "The kind of homeowners policy. An unlabeled policy is a standard policy, which covers most risks. Only other policy types are labeled. Broader covers more. Broad and Basic cover fewer, listed risks. High-value home policies are for expensive homes. See the glossary at the bottom.",
+  policytype2: "The kind of homeowners policy. An unlabeled policy is a standard policy, which covers most risks. Only other policy types are labeled. Broader covers more. Broad and Basic cover fewer, listed risks. High-value home policies are for expensive homes. See the glossary at the bottom.",
   reliability: "High means a detailed estimate matched to the premium you entered. Medium means a detailed estimate. Low means a rough estimate, shown as a range.",
 };
 
@@ -113,6 +113,14 @@ function plainFormLabel(group) {
     case "HV-3": return "High-value home policy";
     default: return "Standard (covers most risks)";
   }
+}
+
+function carrierSuffix(m) {
+  const parts = [];
+  const exception = policyException(m.formGroup);
+  if (exception) parts.push(exception);
+  if (m.isEstimated) parts.push("rough estimate");
+  return parts.length ? " (" + parts.join(", ") + ")" : "";
 }
 
 function plainReliability(level) {
@@ -216,7 +224,7 @@ function plainNote(text) {
   if (/ZIP-to-territory|ZIP-level territory/.test(t)) return "Uses this insurer's own price areas for Texas ZIP codes.";
   if (/rating structure|rating model|perils/i.test(t)) return "Uses this insurer's detailed Texas pricing.";
   if (/may require calling/.test(t)) return t.replace("Wind/Hail", "Wind & hail").replace("the carrier", "the insurer");
-  if (/HW-2143/.test(t)) return "Standard-type policy. Discounts for newer homes are unusually large (50% or more for homes under 10 years old), which matches public Texas sample prices.";
+  if (/HW-2143/.test(t)) return "Discounts for newer homes are unusually large (50% or more for homes under 10 years old), which matches public Texas sample prices.";
   return t;
 }
 
@@ -240,6 +248,15 @@ function setFieldError(inputEl, errId, msg) {
 }
 
 /* ---------- View Mode (Simple / Advanced) ---------- */
+function setSectionOptions(btn, open) {
+  const panel = $(btn.getAttribute("aria-controls"));
+  if (!panel) return;
+  btn.setAttribute("aria-expanded", String(open));
+  panel.classList.toggle("is-open", open);
+  panel.classList.toggle("is-closed", !open);
+  if (open && panel.id === "options-coverage") state.rebuildIndependent = true;
+}
+
 function applyViewMode(view) {
   const normalized = view === "advanced" ? "advanced" : "simple";
   document.documentElement.setAttribute("data-view", normalized);
@@ -247,10 +264,13 @@ function applyViewMode(view) {
   const btnAdv = $("btn-view-advanced");
   if (btnSimple) btnSimple.setAttribute("aria-pressed", String(normalized === "simple"));
   if (btnAdv) btnAdv.setAttribute("aria-pressed", String(normalized === "advanced"));
+  for (const btn of document.querySelectorAll("[data-section] > .section-toggle")) {
+    setSectionOptions(btn, normalized === "advanced");
+  }
   try {
     localStorage.setItem(VIEW_STORAGE_KEY, normalized);
   } catch {
-    // Ignore storage errors
+    // Storage unavailable: stay on the default.
   }
 }
 
@@ -259,6 +279,9 @@ function initViewToggle() {
   applyViewMode(current);
   for (const btn of document.querySelectorAll("[data-set-view]")) {
     btn.addEventListener("click", () => applyViewMode(btn.getAttribute("data-set-view")));
+  }
+  for (const btn of document.querySelectorAll("[data-section] > .section-toggle")) {
+    btn.addEventListener("click", () => setSectionOptions(btn, btn.getAttribute("aria-expanded") !== "true"));
   }
 }
 
@@ -365,7 +388,7 @@ function readAndValidateInputs() {
   }
 
   // Rebuild Cost (synced in simple mode, validated in advanced)
-  const isAdvanced = document.documentElement.getAttribute("data-view") === "advanced";
+  const isAdvanced = document.documentElement.getAttribute("data-view") === "advanced" || state.rebuildIndependent === true;
   let rebuildCost = coverageA;
   if (isAdvanced && rebuildEl) {
     const rbNum = parseMoney(rebuildEl);
@@ -501,9 +524,7 @@ function renderSelectedEstimate(input) {
       est.confidence === "High" ? "pill-high" : est.confidence === "Medium" ? "pill-medium" : "pill-low";
     const modelTypeLabel = plugin.isEstimated ? "Rough estimate" : "Detailed estimate";
     badgesEl.innerHTML =
-      '<span class="pill pill-form">' +
-      escapeHtml(plainFormLabel(est.formGroup || "HO-3")) +
-      "</span>" +
+      policyExceptionPill(est.formGroup || "HO-3") +
       '<span class="pill ' +
       confClass +
       '">How reliable: ' +
@@ -564,7 +585,11 @@ function renderSelectedEstimate(input) {
       ? est.location.county + " County (" + (est.location.basis === "zip-table" ? "ZIP code pricing" : "county average") + ")"
       : "Denton";
   }
-  if ($("stat-form")) $("stat-form").textContent = plainFormLabel(est.formGroup || "HO-3");
+  if ($("stat-form")) {
+    const exception = policyException(est.formGroup || "HO-3");
+    $("stat-form").textContent = exception;
+    $("stat-form").closest(".stat-item")?.classList.toggle("hidden", !exception);
+  }
   if ($("stat-confidence")) $("stat-confidence").textContent = plainReliability(est.confidence || "Medium");
   if ($("stat-calibration")) {
     $("stat-calibration").textContent = activeCal
@@ -637,6 +662,32 @@ function renderSelectedEstimate(input) {
 }
 
 /* ---------- Render Market Comparison (Mobile Cards + Desktop Table, Confidence Split) ---------- */
+function policyException(group) {
+  switch (group) {
+    case "HO-5": return "Broader policy";
+    case "HO-B": return "Broad policy";
+    case "HO-A": return "Basic policy";
+    case "HO-C":
+    case "HV-3": return "High-value home policy";
+    default: return "";
+  }
+}
+
+function policyExceptionPill(group) {
+  const label = policyException(group);
+  return label ? '<span class="pill pill-form">' + escapeHtml(label) + "</span>" : "";
+}
+
+function allSame(list, get) {
+  return list.length > 1 && list.every((item) => get(item) === get(list[0]));
+}
+
+function confidenceClass(level) {
+  if (level === "High") return "pill-high";
+  if (level === "Low") return "pill-low";
+  return "pill-medium";
+}
+
 function renderGroupRows(containerEl, rows, isEstimatedGroup) {
   if (!containerEl) return;
   if (rows.length === 0) {
@@ -644,16 +695,29 @@ function renderGroupRows(containerEl, rows, isEstimatedGroup) {
     return;
   }
 
+  const locOf = (r) => (r.locationBasis === "zip-table" ? "ZIP code pricing" : "County average");
+  const confOf = (r) => plainReliability(r.confidence);
+  const showPolicy = rows.some((r) => policyException(r.formGroup));
+  const showLocation = !allSame(rows, locOf);
+  const showConfidence = !allSame(rows, confOf);
+  const shared = [];
+  if (!showLocation) shared.push(locOf(rows[0]));
+  if (!showConfidence) shared.push("How reliable: " + confOf(rows[0]));
+  const sharedHtml = shared.length ? '<p class="group-shared">For all insurers in this list: ' + escapeHtml(shared.join(" · ")) + "</p>" : "";
+
   const cardsHtml =
     '<div class="carrier-cards">' +
     rows
       .map((r) => {
-        const confClass = r.confidence === "High" ? "pill-high" : r.confidence === "Medium" ? "pill-medium" : "pill-low";
         const priceMain = isEstimatedGroup ? fmtRange(r.range) : fmtMoney(r.estimatedAnnual) + "/yr";
         const priceSub = isEstimatedGroup
           ? "Midpoint ~" + fmtMoney(r.estimatedAnnual) + "/yr"
           : "Range " + fmtRange(r.range);
-        const locLbl = r.locationBasis === "zip-table" ? "ZIP code pricing" : "County average";
+        const meta =
+          policyExceptionPill(r.formGroup) +
+          (showConfidence ? '<span class="pill ' + confidenceClass(r.confidence) + '">' + escapeHtml(confOf(r)) + "</span>" : "") +
+          (showLocation ? '<span class="pill pill-neutral">' + escapeHtml(locOf(r)) + "</span>" : "") +
+          (r.amBest ? '<span class="pill pill-neutral">Financial strength ' + escapeHtml(r.amBest) + "</span>" : "");
         return (
           '<article class="carrier-card' +
           (r.isSelected ? " is-selected" : "") +
@@ -669,20 +733,7 @@ function renderGroupRows(containerEl, rows, isEstimatedGroup) {
           escapeHtml(priceSub) +
           "</div></div>" +
           "</div>" +
-          '<div class="cc-meta">' +
-          '<span class="pill pill-form">' +
-          escapeHtml(plainFormLabel(r.formGroup)) +
-          "</span>" +
-          '<span class="pill ' +
-          confClass +
-          '">' +
-          escapeHtml(plainReliability(r.confidence)) +
-          "</span>" +
-          '<span class="pill pill-neutral">' +
-          escapeHtml(locLbl) +
-          "</span>" +
-          (r.amBest ? '<span class="pill pill-neutral">Financial strength ' + escapeHtml(r.amBest) + "</span>" : "") +
-          "</div>" +
+          (meta ? '<div class="cc-meta">' + meta + "</div>" : "") +
           (r.eligibilityNote ? '<p class="cc-note">' + escapeHtml(r.eligibilityNote) + "</p>" : "") +
           "</article>"
         );
@@ -693,16 +744,14 @@ function renderGroupRows(containerEl, rows, isEstimatedGroup) {
   const tableHtml =
     '<div class="desktop-table-wrap"><table class="est-table"><thead><tr>' +
     "<th>Insurer</th>" +
-    "<th>Policy type</th>" +
-    "<th>Location pricing</th>" +
-    "<th>How reliable</th>" +
+    (showPolicy ? "<th>Policy type</th>" : "") +
+    (showLocation ? "<th>Location pricing</th>" : "") +
+    (showConfidence ? "<th>How reliable</th>" : "") +
     (isEstimatedGroup ? '<th class="num">Estimated yearly range</th>' : '<th class="num">Estimated yearly price</th><th class="num">Range</th>') +
     "<th>Financial strength</th>" +
     "</tr></thead><tbody>" +
     rows
       .map((r) => {
-        const confClass = r.confidence === "High" ? "pill-high" : r.confidence === "Medium" ? "pill-medium" : "pill-low";
-        const locLbl = r.locationBasis === "zip-table" ? "ZIP code pricing" : "County average";
         return (
           '<tr class="' +
           (r.isSelected ? "is-selected" : "") +
@@ -713,20 +762,12 @@ function renderGroupRows(containerEl, rows, isEstimatedGroup) {
           (r.isSelected ? ' <span class="pill pill-form">Selected</span>' : "") +
           (r.eligibilityNote ? '<div class="field-help">' + escapeHtml(r.eligibilityNote) + "</div>" : "") +
           "</td>" +
-          '<td><span class="pill pill-form">' +
-          escapeHtml(plainFormLabel(r.formGroup)) +
-          "</span></td>" +
-          "<td>" +
-          escapeHtml(locLbl) +
-          "</td>" +
-          '<td><span class="pill ' +
-          confClass +
-          '">' +
-          escapeHtml(plainReliability(r.confidence)) +
-          "</span></td>" +
+          (showPolicy ? "<td>" + policyExceptionPill(r.formGroup) + "</td>" : "") +
+          (showLocation ? "<td>" + escapeHtml(locOf(r)) + "</td>" : "") +
+          (showConfidence ? '<td><span class="pill ' + confidenceClass(r.confidence) + '">' + escapeHtml(confOf(r)) + "</span></td>" : "") +
           (isEstimatedGroup
             ? '<td class="num"><strong>' + escapeHtml(fmtRange(r.range)) + "</strong></td>"
-            : '<td class="num"><strong>' + fmtMoney(r.estimatedAnnual) + '</strong></td><td class="num">' + escapeHtml(fmtRange(r.range)) + "</td>") +
+            : "<td class=\"num\"><strong>" + fmtMoney(r.estimatedAnnual) + '</strong></td><td class="num">' + escapeHtml(fmtRange(r.range)) + "</td>") +
           "<td>" +
           escapeHtml(r.amBest || "—") +
           "</td>" +
@@ -736,7 +777,7 @@ function renderGroupRows(containerEl, rows, isEstimatedGroup) {
       .join("") +
     "</tbody></table></div>";
 
-  containerEl.innerHTML = cardsHtml + tableHtml;
+  containerEl.innerHTML = sharedHtml + cardsHtml + tableHtml;
 }
 
 function renderComparisonAndLowest() {
@@ -832,67 +873,72 @@ function renderComparisonAndLowest() {
 
   const lowEl = $("lowest-results");
   if (lowEl) {
+    const shownLow = [...best.detailedOptions.slice(0, 4), ...best.estimatedOptions.slice(0, 4)];
+    const coverageOf = (o) => fmtMoney(o.recommendedInput.coverageA);
+    const deductibleOf = (o) =>
+      "Deductible for most claims " + plainDeductible(o.recommendedInput.aopDed) +
+      " · Wind & hail " + plainDeductible(o.recommendedInput.whDed);
+    const notesOf = (o) => o.tradeoffs.map(plainNote);
+    const sharedCoverage = allSame(shownLow, coverageOf);
+    const sharedDeductibles = allSame(shownLow, deductibleOf);
+    const sharedNotes = shownLow.length > 1
+      ? [...new Set(notesOf(shownLow[0]))].filter((n) => shownLow.every((o) => notesOf(o).includes(n)))
+      : [];
+    const sharedHtmlParts = [];
+    if (sharedCoverage) sharedHtmlParts.push('<span class="pill pill-neutral">Dwelling coverage ' + coverageOf(shownLow[0]) + "</span>");
+    if (sharedDeductibles) sharedHtmlParts.push('<span class="pill pill-neutral">' + escapeHtml(deductibleOf(shownLow[0])) + "</span>");
+    for (const n of sharedNotes.filter((n) => n !== "Matches your current coverage limits and deductibles")) sharedHtmlParts.push('<span class="pill pill-neutral">' + escapeHtml(n) + "</span>");
+
     const renderCards = (list, title, isEst) => {
       if (list.length === 0) return "";
-      return (
-        "<div>" +
-        '<h3 class="sub-heading">' +
-        escapeHtml(title) +
-        "</h3>" +
-        '<div class="lowest-grid">' +
-        list
-          .slice(0, 4)
-          .map((o) => {
-            const headline = isEst ? fmtRange(o.range) : fmtMoney(o.estimatedAnnual) + "/yr";
-            return (
-              '<article class="carrier-card">' +
-              '<div class="cc-top">' +
-              '<div class="cc-name">#' +
-              o.rank +
-              " · " +
-              escapeHtml(o.insurer) +
-              "</div>" +
-              '<div class="cc-price">' +
-              escapeHtml(headline) +
-              "</div>" +
-              "</div>" +
-              '<div class="cc-meta">' +
-              '<span class="pill pill-form">' +
-              escapeHtml(plainFormLabel(o.formGroup)) +
-              "</span>" +
-              '<span class="pill ' +
-              (isEst ? "pill-low" : "pill-medium") +
-              '">' +
-              escapeHtml(plainReliability(o.confidence)) +
-              "</span>" +
-              '<span class="pill pill-neutral">Dwelling coverage ' +
-              fmtMoney(o.recommendedInput.coverageA) +
-              "</span>" +
-              '<span class="pill pill-neutral">Deductible for most claims ' +
-              escapeHtml(plainDeductible(o.recommendedInput.aopDed)) +
-              " · Wind & hail " +
-              escapeHtml(plainDeductible(o.recommendedInput.whDed)) +
-              "</span>" +
-              "</div>" +
-              '<p class="cc-note">' +
-              escapeHtml(o.tradeoffs.map(plainNote).join(" · ")) +
-              "</p>" +
-              "</article>"
-            );
-          })
-          .join("") +
-        "</div></div>"
-      );
+      const shown = list.slice(0, 4);
+      const sharedConfidence = allSame(shown, (o) => plainReliability(o.confidence));
+      const groupNotes = shown.length > 1
+        ? [...new Set(notesOf(shown[0]))].filter((n) => !sharedNotes.includes(n) && shown.every((o) => notesOf(o).includes(n)))
+        : [];
+      const cards = shown
+        .map((o) => {
+          const headline = isEst ? fmtRange(o.range) : fmtMoney(o.estimatedAnnual) + "/yr";
+          const meta =
+            policyExceptionPill(o.formGroup) +
+            (sharedConfidence ? "" :
+              '<span class="pill ' + confidenceClass(o.confidence) + '">' + escapeHtml(plainReliability(o.confidence)) + "</span>") +
+            (sharedCoverage ? "" : '<span class="pill pill-neutral">Dwelling coverage ' + coverageOf(o) + "</span>") +
+            (sharedDeductibles ? "" : '<span class="pill pill-neutral">' + escapeHtml(deductibleOf(o)) + "</span>");
+          const notes = notesOf(o).filter((n) => n !== "Matches your current coverage limits and deductibles" && !sharedNotes.includes(n) && !groupNotes.includes(n));
+          return (
+            '<article class="carrier-card">' +
+            '<div class="cc-top">' +
+            '<div class="cc-name">#' +
+            o.rank +
+            " · " +
+            escapeHtml(o.insurer) +
+            "</div>" +
+            '<div class="cc-price">' +
+            escapeHtml(headline) +
+            "</div>" +
+            "</div>" +
+            (meta ? '<div class="cc-meta">' + meta + "</div>" : "") +
+            (notes.length ? '<p class="cc-note">' + escapeHtml(notes.join(" · ")) + "</p>" : "") +
+            "</article>"
+          );
+        })
+        .join("");
+      const visibleGroupNotes = groupNotes.filter((n) => n !== "Matches your current coverage limits and deductibles");
+      return "<div>" + '<h3 class="sub-heading">' + escapeHtml(title) + "</h3>" +
+        (visibleGroupNotes.length ? '<p class="group-shared">' + escapeHtml(visibleGroupNotes.join(" · ")) + " (all cards in this list)</p>" : "") +
+        '<div class="lowest-grid">' + cards + "</div></div>";
     };
 
     const html =
       renderCards(best.detailedOptions, "Lowest detailed estimates", false) +
       renderCards(best.estimatedOptions, "Lowest rough estimates (less reliable)", true);
 
-    lowEl.innerHTML =
-      html ||
-      '<div class="empty-state"><p>No insurers matched these choices. Try changing the deductibles or which policy types to compare.</p></div>';
+    lowEl.innerHTML = html
+      ? (sharedHtmlParts.length ? '<div class="group-shared cc-meta group-shared-details"><span>Same for all below:</span>' + sharedHtmlParts.join("") + "</div>" : "") + html
+      : '<div class="empty-state"><p>No insurers matched these choices. Try changing the deductibles or which policy types to compare.</p></div>';
   }
+
 }
 
 function renderAll() {
@@ -900,6 +946,7 @@ function renderAll() {
   syncLowestInputsFromMain(input, false);
   renderSelectedEstimate(input);
   renderComparisonAndLowest();
+  syncSearchableCombos();
 }
 
 /* ---------- Populate Dropdowns ---------- */
@@ -922,14 +969,14 @@ function populateCarriers() {
       (m) =>
         '<option value="' +
         escapeHtml(m.id) +
+        '" data-name="' +
+        escapeHtml(m.name) +
         '"' +
         (m.id === state.selectedCarrierId ? " selected" : "") +
         ">" +
         escapeHtml(m.name) +
-        " (" +
-        escapeHtml(plainFormLabel(m.formGroup)) +
-        (m.isEstimated ? ", rough estimate" : "") +
-        ")</option>"
+        escapeHtml(carrierSuffix(m)) +
+        "</option>"
     )
     .join("");
   sel.value = state.selectedCarrierId;
@@ -1028,7 +1075,10 @@ function wireEvents() {
   $("compare-search")?.addEventListener("input", renderComparisonAndLowest);
   $("compare-include-elig")?.addEventListener("change", renderComparisonAndLowest);
   $("btn-reset-compare-filters")?.addEventListener("click", () => {
-    if ($("compare-search")) $("compare-search").value = "";
+    if ($("compare-search")) {
+      $("compare-search").value = "";
+      for (const c of searchableCombos) c.close();
+    }
     if ($("compare-form-filter")) $("compare-form-filter").value = "all";
     if ($("compare-include-elig")) $("compare-include-elig").checked = true;
     renderComparisonAndLowest();
@@ -1158,12 +1208,368 @@ function wireInfoButtons() {
   });
 }
 
+
+/* ---------- Searchable insurer and county dropdowns ---------- */
+const searchableCombos = [];
+
+function syncSearchableCombos() {
+  for (const c of searchableCombos) c.sync();
+}
+
+function createSearchableCombo(config) {
+  const isFilter = Boolean(config.filter);
+  const source = config.source;
+  const label = document.querySelector('label[for="' + source.id + '"]');
+  const wrap = document.createElement("div");
+  wrap.className = "combo";
+  source.parentNode.insertBefore(wrap, source);
+  wrap.appendChild(source);
+
+  let input;
+  if (isFilter) {
+    input = source;
+    input.classList.add("combo-input");
+    input.placeholder = config.placeholder;
+  } else {
+    source.classList.add("combo-native");
+    source.hidden = true;
+    source.tabIndex = -1;
+    source.setAttribute("aria-hidden", "true");
+    input = document.createElement("input");
+    input.type = "text";
+    input.id = source.id + "-search";
+    input.className = "combo-input";
+    input.placeholder = config.placeholder;
+    wrap.appendChild(input);
+    const desc = source.getAttribute("aria-describedby");
+    if (desc) input.setAttribute("aria-describedby", desc);
+  }
+  input.setAttribute("role", "combobox");
+  input.setAttribute("autocomplete", "off");
+  input.setAttribute("autocapitalize", "off");
+  input.setAttribute("spellcheck", "false");
+  input.setAttribute("enterkeyhint", "done");
+  input.setAttribute("aria-autocomplete", "list");
+  input.setAttribute("aria-haspopup", "listbox");
+  input.setAttribute("aria-expanded", "false");
+
+  const panel = document.createElement("div");
+  panel.className = "combo-panel";
+  panel.hidden = true;
+  const list = document.createElement("ul");
+  list.id = source.id + "-listbox";
+  list.className = "combo-list";
+  list.setAttribute("role", "listbox");
+  const empty = document.createElement("p");
+  empty.className = "combo-empty";
+  empty.textContent = "No matches. Try a different " + config.noun + " name.";
+  empty.hidden = true;
+  const status = document.createElement("span");
+  status.className = "sr-only";
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
+  panel.append(list, empty);
+  wrap.append(panel, status);
+  input.setAttribute("aria-controls", list.id);
+
+  if (label) {
+    if (!label.id) label.id = source.id + "-label";
+    label.htmlFor = input.id;
+    input.setAttribute("aria-labelledby", label.id);
+    list.setAttribute("aria-labelledby", label.id);
+  } else {
+    list.setAttribute("aria-label", config.placeholder);
+  }
+
+  let isOpen = false;
+  let active = -1;
+  let items = [];
+  let blurTimer = null;
+
+  function entries() {
+    const carrierOrCounty = isFilter ? $("input-carrier") : source;
+    const out = [...(carrierOrCounty?.options || [])].map((o) => {
+      const name = o.dataset.name || o.textContent.trim();
+      return { value: isFilter ? name : o.value, name, label: isFilter ? name : o.textContent.trim() };
+    });
+    return out;
+  }
+
+  function currentValue() {
+    return source.value;
+  }
+
+  function currentLabel() {
+    const o = source.selectedOptions?.[0];
+    return o ? o.textContent.trim() : "";
+  }
+
+  function sync() {
+    if (!isFilter && !isOpen) {
+      const text = currentLabel();
+      if (input.value !== text) input.value = text;
+    }
+  }
+
+  function place() {
+    const rect = input.getBoundingClientRect();
+    const vh = window.visualViewport ? window.visualViewport.height + window.visualViewport.offsetTop : window.innerHeight;
+    const vt = window.visualViewport ? window.visualViewport.offsetTop : 0;
+    const below = vh - rect.bottom;
+    const above = rect.top - vt;
+    wrap.classList.toggle("combo-up", below < 220 && above > below);
+    wrap.classList.toggle("combo-compact", Math.max(below, 0) < 300 && !(below < 220 && above > below));
+  }
+
+  function setActive(index, scroll = true) {
+    active = index;
+    const opts = [...list.children];
+    opts.forEach((el, i) => el.classList.toggle("is-active", i === index));
+    const el = opts[index];
+    if (!el) {
+      input.removeAttribute("aria-activedescendant");
+      return;
+    }
+    input.setAttribute("aria-activedescendant", el.id);
+    if (scroll) {
+      const top = el.offsetTop;
+      const bottom = top + el.offsetHeight;
+      if (top < list.scrollTop) list.scrollTop = top;
+      else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+    }
+  }
+
+  function draw(query, typed) {
+    const q = query.trim().toLowerCase();
+    const all = entries();
+    items = all.filter((e) => !q || e.name.toLowerCase().includes(q));
+    if (isFilter && (!q || items.length)) items.unshift({ value: "", name: "", label: "Show all insurers" });
+    const frag = document.createDocumentFragment();
+    const cur = currentValue();
+    items.forEach((item, i) => {
+      const li = document.createElement("li");
+      li.id = source.id + "-option-" + i;
+      li.className = "combo-option";
+      li.setAttribute("role", "option");
+      li.dataset.value = item.value;
+      const selected = item.value === cur;
+      li.setAttribute("aria-selected", String(selected));
+      const text = document.createElement("span");
+      text.textContent = item.label;
+      li.appendChild(text);
+      if (selected && !(isFilter && !item.value)) {
+        const mark = document.createElement("span");
+        mark.className = "combo-check";
+        mark.setAttribute("aria-hidden", "true");
+        mark.textContent = "✓";
+        li.appendChild(mark);
+      }
+      frag.appendChild(li);
+    });
+    list.replaceChildren(frag);
+    const none = items.length === 0;
+    empty.hidden = !none;
+    list.hidden = none;
+    const count = items.filter((e) => !isFilter || e.value !== "").length;
+    if (typed) status.textContent = none ? "No matches." : count + (count === 1 ? " match." : " matches.");
+    list.scrollTop = 0;
+    if (none) setActive(-1);
+    else if (typed && q) setActive(isFilter ? 1 : 0);
+    else {
+      const selectedIndex = items.findIndex((e) => e.value === cur);
+      setActive(selectedIndex);
+    }
+  }
+
+  function close() {
+    clearTimeout(blurTimer);
+    if (!isOpen) {
+      sync();
+      return;
+    }
+    isOpen = false;
+    panel.hidden = true;
+    wrap.classList.remove("is-open", "combo-up", "combo-compact");
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    active = -1;
+    sync();
+  }
+
+  function open() {
+    clearTimeout(blurTimer);
+    if (isOpen) return;
+    for (const c of searchableCombos) if (c !== api) c.close();
+    isOpen = true;
+    if (!isFilter) input.value = "";
+    panel.hidden = false;
+    wrap.classList.add("is-open");
+    input.setAttribute("aria-expanded", "true");
+    place();
+    draw(isFilter ? input.value : "", isFilter && Boolean(input.value.trim()));
+  }
+
+  function choose(index) {
+    const item = items[index];
+    if (!item) return;
+    close();
+    if (isFilter) {
+      source.value = item.value;
+      source.dispatchEvent(new Event("input", { bubbles: true }));
+    } else {
+      const changed = source.value !== item.value;
+      source.value = item.value;
+      sync();
+      if (changed) source.dispatchEvent(new Event("change", { bubbles: true }));
+      sync();
+    }
+  }
+
+  const api = { close, sync };
+  searchableCombos.push(api);
+
+  input.addEventListener("click", () => open());
+  input.addEventListener("focus", () => {
+    clearTimeout(blurTimer);
+  });
+
+  input.addEventListener("input", (e) => {
+    if (!isFilter) e.stopPropagation();
+    if (!isOpen) {
+      const typed = input.value;
+      isOpen = true;
+      for (const c of searchableCombos) if (c !== api) c.close();
+      panel.hidden = false;
+      wrap.classList.add("is-open");
+      input.setAttribute("aria-expanded", "true");
+      place();
+      input.value = typed;
+    }
+    draw(input.value, true);
+  });
+
+  if (!isFilter) {
+    input.addEventListener("change", (e) => e.stopPropagation());
+    input.addEventListener("focus", () => {
+      // Select the shown value so typing replaces it without needing to erase it first.
+      if (!isOpen) input.select();
+    });
+    input.addEventListener("beforeinput", (e) => {
+      if (!isOpen && e.inputType && e.inputType.startsWith("insert")) {
+        input.value = "";
+      }
+    });
+  }
+
+  input.addEventListener("keydown", (e) => {
+    if (e.isComposing) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!isOpen) {
+        open();
+        if (active < 0 && items.length) setActive(e.key === "ArrowDown" ? 0 : items.length - 1);
+        return;
+      }
+      if (!items.length) return;
+      if (e.key === "ArrowDown") setActive(active < 0 ? 0 : Math.min(items.length - 1, active + 1));
+      else setActive(active < 0 ? items.length - 1 : Math.max(0, active - 1));
+    } else if (e.key === "Enter") {
+      if (isOpen) {
+        e.preventDefault();
+        if (active >= 0) choose(active);
+        else if (isFilter) close();
+      }
+    } else if (e.key === "Escape") {
+      if (isOpen) {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }
+    } else if (e.key === "Tab") {
+      close();
+    }
+  });
+
+  // Keep focus in the search field while choosing with a mouse or tapping an option.
+  panel.addEventListener("mousedown", (e) => e.preventDefault());
+  list.addEventListener("click", (e) => {
+    const li = e.target.closest('[role="option"]');
+    if (!li) return;
+    const index = [...list.children].indexOf(li);
+    choose(index);
+  });
+  list.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const li = e.target.closest('[role="option"]');
+    if (!li) return;
+    const index = [...list.children].indexOf(li);
+    if (index !== active) setActive(index, false);
+  });
+
+  input.addEventListener("blur", () => {
+    if (!isOpen) return;
+    clearTimeout(blurTimer);
+    blurTimer = setTimeout(() => {
+      if (document.activeElement !== input) close();
+    }, 200);
+  });
+
+  sync();
+  return api;
+}
+
+function wireSearchableCombos() {
+  const county = $("input-county");
+  const carrier = $("input-carrier");
+  const compare = $("compare-search");
+  if (county) createSearchableCombo({ source: county, placeholder: "Type to search counties…", noun: "county" });
+  if (carrier) createSearchableCombo({ source: carrier, placeholder: "Type to search insurers…", noun: "insurer" });
+  if (compare) createSearchableCombo({ source: compare, filter: true, placeholder: "Type to search insurers…", noun: "insurer" });
+  document.addEventListener("pointerdown", (e) => {
+    if (!e.target.closest?.(".combo")) for (const c of searchableCombos) c.close();
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest?.(".combo")) for (const c of searchableCombos) c.close();
+  });
+}
+
+function keepHelpBesideLabelText() {
+  for (const row of document.querySelectorAll(".label-row")) {
+    const label = row.querySelector(":scope > label");
+    const wrap = row.querySelector(":scope > .info-wrap");
+    const last = label?.lastChild;
+    if (!label || !wrap || !last || last.nodeType !== Node.TEXT_NODE) continue;
+    const text = last.textContent;
+    const split = text.trimEnd().lastIndexOf(" ");
+    if (split < 0) continue;
+    const tail = document.createElement("span");
+    tail.className = "label-tail";
+    const ending = document.createElement("label");
+    ending.htmlFor = label.htmlFor;
+    ending.textContent = text.slice(split + 1);
+    last.textContent = text.slice(0, split + 1);
+    tail.append(ending, wrap);
+    label.after(tail);
+    if (label.id) {
+      ending.id = label.id + "-end";
+      const control = document.getElementById(label.htmlFor);
+      control?.setAttribute("aria-labelledby", label.id + " " + ending.id);
+    } else {
+      label.id = label.htmlFor + "-label";
+      ending.id = label.id + "-end";
+      const control = document.getElementById(label.htmlFor);
+      control?.setAttribute("aria-labelledby", label.id + " " + ending.id);
+    }
+  }
+}
+
 /* ---------- Boot ---------- */
 async function boot() {
   initViewToggle();
   wireMoneyInputs();
   wireWindHailChoices();
   wireInfoButtons();
+  keepHelpBesideLabelText();
   const [manifest, counties, helpInsure] = await Promise.all([
     fetchJson("./data/manifest.json"),
     fetchJson("./data/tx-counties.json"),
@@ -1179,6 +1585,7 @@ async function boot() {
   populateCounties();
   populateCarriers();
   wireEvents();
+  wireSearchableCombos();
 
   // Load ONLY the default carrier first for fast initial paint (~217 KB total!)
   await ensurePluginLoaded(state.selectedCarrierId);

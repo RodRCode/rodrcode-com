@@ -6,8 +6,9 @@ import { openBrowser, skipBrowser } from "./browser-helper.mjs";
 
 const html = fs.readFileSync(path.resolve(import.meta.dirname, "../index.html"), "utf8");
 const KEY = "rodrcode_tx_ho_view_v1";
-const simpleIds = ["input-county", "input-zip", "input-cov-a", "input-year-built", "input-roof-age", "input-wh-ded", "input-credit", "input-carrier"];
-const advancedIds = ["input-rebuild", "input-cov-c", "input-liability", "input-medpay", "end-earthquake", "disc-loyalty60Mo", "peril-breakdown"];
+const simpleIds = ["input-county", "input-zip", "input-cov-a", "input-year-built", "input-roof-age", "input-wh-ded", "input-carrier"];
+const visibleControl = (id) => (id === "input-county" || id === "input-carrier" ? id + "-search" : id);
+const advancedIds = ["input-credit", "input-impact-class", "input-rebuild", "input-cov-c", "input-liability", "input-medpay", "end-earthquake", "disc-loyalty60Mo", "peril-breakdown"];
 
 test("Simple/Advanced toggle markup is accessible and CSP-safe", () => {
   assert.match(html, /<html lang="en" data-view="simple">/, "Simple is the default view");
@@ -40,9 +41,9 @@ test("Simple/Advanced view toggle, persistence, and inputs preserved across swit
       assert.ok([null, "simple"].includes(await saved()));
       assert.equal(await b.ev("document.getElementById('btn-view-simple').getAttribute('aria-pressed')"), "true");
       assert.equal(await b.ev("document.getElementById('btn-view-advanced').getAttribute('aria-pressed')"), "false");
-      for (const id of [...simpleIds, "summary-headline-value"]) assert.equal(await b.visible(id), true, id + " visible in Simple");
+      for (const id of [...simpleIds, "summary-headline-value"]) assert.equal(await b.visible(visibleControl(id)), true, id + " visible in Simple");
       for (const id of advancedIds) assert.equal(await b.visible(id), false, id + " hidden in Simple");
-      const tops = await b.ev("['input-county','input-cov-a','summary-headline-value','compare-heading','lowest-heading'].map(id=>document.getElementById(id).getBoundingClientRect().top+scrollY)");
+      const tops = await b.ev("['input-county-search','input-cov-a','summary-headline-value','compare-heading','lowest-heading'].map(id=>document.getElementById(id).getBoundingClientRect().top+scrollY)");
       assert.deepEqual(tops, [...tops].sort((x, y) => x - y));
       assert.equal(new Set(tops).size, tops.length);
       assert.equal(await b.ev("document.documentElement.scrollWidth <= innerWidth"), true);
@@ -76,7 +77,7 @@ test("Simple/Advanced view toggle, persistence, and inputs preserved across swit
       assert.equal(await b.ev("document.getElementById('btn-view-advanced').getAttribute('aria-pressed')"), "true");
       assert.equal(await b.ev("document.getElementById('btn-view-simple').getAttribute('aria-pressed')"), "false");
       assert.equal(await saved(), "advanced");
-      for (const id of [...simpleIds, ...advancedIds]) assert.equal(await b.visible(id), true, id + " visible in Advanced");
+      for (const id of [...simpleIds, ...advancedIds]) assert.equal(await b.visible(visibleControl(id)), true, id + " visible in Advanced");
       assert.deepEqual(await state(), before);
     });
 
@@ -139,7 +140,7 @@ test("Simple/Advanced view toggle, persistence, and inputs preserved across swit
 
       await b.ev("document.getElementById('btn-view-advanced').focus()");
       await key("Tab", "Tab", 9);
-      assert.equal(await b.ev("document.activeElement.id"), "input-county", "Tab moves from the toggle to the first input");
+      assert.equal(await b.ev("document.activeElement.id"), "input-county-search", "Tab moves from the toggle to the first input");
     });
 
     await t.test("no console errors or CSP violations", async () => {

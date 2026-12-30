@@ -8,7 +8,7 @@ test("Lowest-price search synchronization and preset buttons", { skip: skipBrows
   const b = await openBrowser({ width: 1280 });
   const snap = () => b.ev("Object.fromEntries(" + JSON.stringify(controls) + ".map(id=>{const e=document.getElementById(id);return [id,e.hasAttribute('data-money')?e.value.replace(/,/g,''):e.value]}))");
   const cards = () => b.text("lowest-results");
-  const coverages = () => b.ev("[...document.querySelectorAll('#lowest-results .carrier-card .pill')].map(e=>e.textContent).filter(t=>t.startsWith('Dwelling coverage ')).map(t=>Number(t.replace(/[^0-9.]/g,'')))");
+  const coverages = () => b.ev("[...document.querySelectorAll('#lowest-results .carrier-card .pill, #lowest-results .group-shared .pill')].map(e=>e.textContent).filter(t=>t.startsWith('Dwelling coverage ')).map(t=>Number(t.replace(/[^0-9.]/g,'')))");
   const synced = async () => assert.match(await b.text("low-sync-status"), /Synced automatically with your home inputs above/);
   const detached = async () => assert.doesNotMatch(await b.text("low-sync-status"), /Synced automatically/);
   const main = async () => ({ inputs: await b.snapshot(), price: await b.text("summary-headline-value") });
@@ -184,6 +184,7 @@ test("Lowest-price search synchronization and preset buttons", { skip: skipBrows
     });
 
     await t.test("buttons are accessible and fit mobile and desktop", async () => {
+      if (!await b.visible("options-lowest")) await b.click("toggle-lowest");
       for (const width of [390, 1280]) {
         await b.viewport(width, width < 500 ? 844 : 900);
         const dims = await b.ev("[...document.querySelectorAll('.lowest-controls .btn-row button')].map(e=>{const r=e.getBoundingClientRect();return {id:e.id,text:e.textContent,type:e.type,width:r.width,height:r.height,left:r.left,right:r.right};})");
