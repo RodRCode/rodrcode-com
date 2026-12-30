@@ -632,6 +632,18 @@ function renderSelectedEstimate(input) {
       ? "Based on your " + fmtMoney(activeCal.currentAnnualPremium) + " premium"
       : "Not entered";
   }
+  if ($("cal-status")) {
+    if (activeCal) {
+      $("cal-status").textContent =
+        "Now using your " + fmtMoney(activeCal.currentAnnualPremium) + " yearly premium for " + plugin.name + ".";
+    } else if (state.calibration) {
+      const calPlugin = state.plugins.get(state.calibration.carrierId);
+      $("cal-status").textContent =
+        "Your " + fmtMoney(state.calibration.cal.currentAnnualPremium) + " premium is saved for " + (calPlugin?.name || "another insurer") + ", not " + plugin.name + ".";
+    } else {
+      $("cal-status").textContent = "";
+    }
+  }
 
   // Wind/Hail sensitivity grid
   const whGrid = $("wh-sensitivity-grid");

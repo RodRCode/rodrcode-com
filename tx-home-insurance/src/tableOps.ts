@@ -196,7 +196,7 @@ export function lookupExactOrNearest(
   table: Record<string, number>,
   key: string
 ): number {
-  if (key in table) return table[key];
+  if (Object.hasOwn(table, key)) return table[key];
   const numeric = Number(key);
   if (!Number.isNaN(numeric)) {
     return lookupNumericBracket(table, numeric);
@@ -217,15 +217,15 @@ export function lookupHomeAgeKey(
 ): string {
   const age = Math.max(0, ratingYear - yearBuilt);
   const s = String(age);
-  if (s in table) return s;
+  if (Object.hasOwn(table, s)) return s;
   const maxNumeric = Object.keys(table)
     .map((k) => Number(k))
     .filter((k) => !Number.isNaN(k))
     .sort((a, b) => b - a)[0];
   if (maxNumeric !== undefined && age > maxNumeric) {
     const plusKey = String(maxNumeric + 1) + "+";
-    if (plusKey in table) return plusKey;
-    if ("101+" in table) return "101+";
+    if (Object.hasOwn(table, plusKey)) return plusKey;
+    if (Object.hasOwn(table, "101+")) return "101+";
     return String(maxNumeric);
   }
   return "0";

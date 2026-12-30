@@ -170,7 +170,7 @@ export function parseDeductibleRatio(ded, coverageA) {
     return { dollars, ratio: coverageA > 0 ? dollars / coverageA : 0.01, isFixed: true };
 }
 export function lookupExactOrNearest(table, key) {
-    if (key in table)
+    if (Object.hasOwn(table, key))
         return table[key];
     const numeric = Number(key);
     if (!Number.isNaN(numeric)) {
@@ -187,7 +187,7 @@ export function lookupRoofAgeKey(roofAge) {
 export function lookupHomeAgeKey(yearBuilt, ratingYear, table) {
     const age = Math.max(0, ratingYear - yearBuilt);
     const s = String(age);
-    if (s in table)
+    if (Object.hasOwn(table, s))
         return s;
     const maxNumeric = Object.keys(table)
         .map((k) => Number(k))
@@ -195,9 +195,9 @@ export function lookupHomeAgeKey(yearBuilt, ratingYear, table) {
         .sort((a, b) => b - a)[0];
     if (maxNumeric !== undefined && age > maxNumeric) {
         const plusKey = String(maxNumeric + 1) + "+";
-        if (plusKey in table)
+        if (Object.hasOwn(table, plusKey))
             return plusKey;
-        if ("101+" in table)
+        if (Object.hasOwn(table, "101+"))
             return "101+";
         return String(maxNumeric);
     }

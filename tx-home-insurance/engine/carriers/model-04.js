@@ -31,7 +31,7 @@ export function createModel04Plugin(data, sharedTables) {
             const b = interpolateCurve(pTable["2%"], coverageA, { extrapolateUpper: true });
             return { value: (a.value + b.value) / 2, extrapolated: a.extrapolated || b.extrapolated };
         }
-        const curve = pTable[ded] ?? pTable["1%"] ?? Object.values(pTable)[0];
+        const curve = (Object.hasOwn(pTable, ded) ? pTable[ded] : undefined) ?? pTable["1%"] ?? Object.values(pTable)[0];
         if (!curve)
             return { value: 1.0, extrapolated: false };
         return interpolateCurve(curve, coverageA, { extrapolateUpper: true });

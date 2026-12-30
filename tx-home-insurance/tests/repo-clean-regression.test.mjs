@@ -45,8 +45,8 @@ test("Prototype-key inputs (__proto__, constructor, toString) do not throw or le
         covCPct: 50,
         liability: 300000,
         medPay: 5000,
-        aopDed: "1%",
-        whDed: "1%",
+        aopDed: badKey,
+        whDed: badKey,
         yearBuilt: 2006,
         ratingYear: 2026,
         roofAge: 10,
@@ -123,6 +123,21 @@ test("Browser regression: decimal paste, negative validation, blank year, rapid 
       })()`);
       assert.equal(await b.value("input-cov-a"), "400,000");
       await b.set("input-cov-a", "350000");
+    });
+
+    await t.test("calibration status updates cleanly when switching to a different insurer", async () => {
+      await b.set("input-cal-premium", "3500");
+      await b.click("btn-apply-cal");
+      assert.match(await b.text("cal-status"), /Liberty Mutual/);
+      await b.set("input-carrier", "model-02");
+      for (let i = 0; i < 40; i++) {
+        if ((await b.text("result-subtitle")).includes("State Farm")) break;
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      assert.match(await b.text("cal-status"), /not State Farm/);
+      await b.click("btn-clear-cal");
+      assert.equal(await b.text("cal-status"), "");
+      await b.set("input-carrier", "model-01");
     });
 
     await t.test("no console errors or CSP violations", () => {
