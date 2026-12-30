@@ -61,7 +61,7 @@
   "inlandHurricaneFactor": 0,
   "defaultConstruction": "MASONRY",
   "surcharges": {
-    "fairPlanRate": 0,
+    "fairPlanRate": 0.001589,
     "vffRate": 0
   },
   "uncalibratedRangeMultipliers": {
