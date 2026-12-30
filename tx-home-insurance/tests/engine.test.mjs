@@ -320,9 +320,10 @@ test("State Farm plugin registers alongside model-04 and returns valid uncalibra
   assert.ok(est.range);
   assert.ok(est.range.low < est.range.typical);
   assert.ok(est.range.typical < est.range.high);
-  assert.equal(est.sources.length, 2);
+  assert.equal(est.sources.length, 3);
   assert.equal(est.sources[0].id, "TX-PUBLIC");
   assert.equal(est.sources[1].id, "TX-PUBLIC");
+  assert.equal(est.sources[2].id, "TX-PUBLIC");
 });
 
 test("State Farm total equals exact sum of perils + endorsements + surcharges to the cent", () => {
@@ -431,4 +432,25 @@ test("State Farm HelpInsure $350k Denton profile sanity check and cross-carrier/
   assert.ok(sfDeal);
   assert.equal(sfDeal.sourceType, "detailed-model");
   assert.equal(sfDeal.carrierId, "model-02");
+});
+
+test("State Farm TX-PUBLIC exact Personal Liability factors and per-peril Wind/Hail deductible curves", () => {
+  const base1pct = sfPlugin.estimate({ ...GENERIC_TX_HOME, whDed: "1%", liability: 300000, medPay: 1000 });
+  const wh5pct = sfPlugin.estimate({ ...GENERIC_TX_HOME, whDed: "5%", liability: 300000, medPay: 1000 });
+
+  // Exact TX-PUBLIC pp. 38-39 ratios at 5% vs 1%
+  assert.ok(Math.abs(wh5pct.perils.Wind / base1pct.perils.Wind - 0.555) < 0.002);
+  assert.ok(Math.abs(wh5pct.perils.Hail / base1pct.perils.Hail - 0.428) < 0.002);
+  assert.ok(Math.abs(wh5pct.perils.Hurricane / base1pct.perils.Hurricane - 0.64) < 0.002);
+
+  // Exact TX-PUBLIC p. 37 Personal Liability factors on SectionII peril
+  const liab500 = sfPlugin.estimate({ ...GENERIC_TX_HOME, whDed: "1%", liability: 500000, medPay: 1000 });
+  const liab1m = sfPlugin.estimate({ ...GENERIC_TX_HOME, whDed: "1%", liability: 1000000, medPay: 1000 });
+  assert.ok(Math.abs(liab500.perils.SectionII / base1pct.perils.SectionII - 1.98 / 1.61) < 0.005);
+  assert.ok(Math.abs(liab1m.perils.SectionII / base1pct.perils.SectionII - 2.61 / 1.61) < 0.005);
+
+  // No interim Wind/Hail warning or Liability warning in assumedVariables for percentage WH & $1k MedPay
+  const joined = wh5pct.assumedVariables.join(" | ");
+  assert.ok(!/interim/i.test(joined), "Should not flag Wind/Hail as interim");
+  assert.ok(!/Liability|Medical Payments/i.test(joined), "Should not flag Liability or $1k MedPay");
 });
