@@ -6,6 +6,7 @@ import {
   createModel04Plugin,
   createModel05Plugin,
   createModel06Plugin,
+  createModel07Plugin,
   estimateAcrossCarriers,
   findBestDeals,
 } from "./engine/index.js";
@@ -918,22 +919,24 @@ async function init() {
   syncFormFromState();
   bindEvents();
 
-  const [m1Resp, m2Resp, m3Resp, m4Resp, m5Resp, m6Resp, hiResp] = await Promise.all([
+  const [m1Resp, m2Resp, m3Resp, m4Resp, m5Resp, m6Resp, m7Resp, hiResp] = await Promise.all([
     fetch("./data/model-01.json"),
     fetch("./data/model-02.json"),
     fetch("./data/model-03.json"),
     fetch("./data/model-04.json"),
     fetch("./data/model-05.json"),
     fetch("./data/model-06.json"),
+    fetch("./data/model-07.json"),
     fetch("./data/helpinsure-sample-rates.json"),
   ]);
-  const [m1Data, m2Data, m3Data, m4Data, m5Data, m6Data, hiData] = await Promise.all([
+  const [m1Data, m2Data, m3Data, m4Data, m5Data, m6Data, m7Data, hiData] = await Promise.all([
     m1Resp.json(),
     m2Resp.json(),
     m3Resp.json(),
     m4Resp.json(),
     m5Resp.json(),
     m6Resp.json(),
+    m7Resp.json(),
     hiResp.json(),
   ]);
 
@@ -943,6 +946,7 @@ async function init() {
   registry.register(createModel04Plugin(m4Data));
   registry.register(createModel05Plugin(m5Data));
   registry.register(createModel06Plugin(m6Data));
+  registry.register(createModel07Plugin(m7Data));
   plugin = registry.get(state.activeCarrierId) || registry.get("model-01");
   const carrierSel = el("active-carrier");
   if (carrierSel && plugin) carrierSel.value = plugin.id;
