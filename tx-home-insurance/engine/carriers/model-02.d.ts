@@ -13,19 +13,21 @@ export interface Model02Data {
     defaultConstruction: string;
     defaultLrf: Record<string, number>;
     baseRates: Record<string, number>;
-    fixedDeductibleAddon: number;
+    fixedDeductibleAddon: {
+        baseThreshold: number;
+        ratePer1000Over: number;
+    };
     surcharges: {
         fairPlanRate: number;
         vffRate: number;
     };
     estimatedUnchangedOptionalCharges: {
-        medPayOver1k: Record<string, number>;
-        optionIdHomeProtectorPctOfBasic: number;
         earthquakeRatePer1kCovA: number;
         slabAt400k: number;
         moldAt400k: number;
-        waterBackupAt400k: number;
         technologyFlat: number;
+        waterBackupAt400k: number;
+        optionIdHomeProtectorPctOfBasic: number;
     };
     uncalibratedRangeMultipliers: {
         low: number;
@@ -44,9 +46,9 @@ export interface Model02Data {
             Hail: number;
         }>>;
         covBAdjustments: Record<string, number>;
-        itvUnder80: [number, number, number][];
-        personalLiabilityFactors: Record<string, number>;
+        itvUnder80: number;
         aopDeductibleCurve: Record<string, [number, number][]>;
+        personalLiabilityFactors: Record<string, number>;
         whDeductibleCurve: Record<string, [number, number][]>;
     };
 }

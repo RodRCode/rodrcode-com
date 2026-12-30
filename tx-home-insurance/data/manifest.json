@@ -1,0 +1,298 @@
+{
+  "version": 2,
+  "modelCount": 28,
+  "defaultModelId": "model-01",
+  "defaultCounty": "Denton",
+  "models": [
+    {
+      "id": "model-26",
+      "name": "American Economy (Safeco)",
+      "form": "HOM-7020 EP",
+      "formGroup": "HO-B",
+      "isEstimated": true,
+      "confidence": "Low",
+      "locationBasis": "county-sample",
+      "dataFile": "model-26.json"
+    },
+    {
+      "id": "model-21",
+      "name": "American Family Connect",
+      "form": "HO-B",
+      "formGroup": "HO-B",
+      "isEstimated": true,
+      "confidence": "Low",
+      "locationBasis": "county-sample",
+      "dataFile": "model-21.json"
+    },
+    {
+      "id": "model-24",
+      "name": "American Modern",
+      "form": "HO-A+",
+      "formGroup": "HO-3-eq",
+      "isEstimated": true,
+      "confidence": "Low",
+      "locationBasis": "county-sample",
+      "dataFile": "model-24.json"
+    },
+    {
+      "id": "model-16",
+      "name": "Amica Mutual",
+      "form": "HO-3",
+      "formGroup": "HO-3",
+      "isEstimated": true,
+      "confidence": "Low",
+      "locationBasis": "county-sample",
+      "dataFile": "model-16.json"
+    },
+    {
+      "id": "model-10",
+      "name": "ASI Lloyds (Progressive)",
+      "form": "HO-3",
+      "formGroup": "HO-3",
+      "isEstimated": true,
+      "confidence": "Low",
+      "locationBasis": "county-sample",
+      "dataFile": "model-10.json"
+    },
+    {
+      "id": "model-14",
+      "name": "Auto Club Indemnity (AAA)",
+      "form": "HO-3",
+      "formGroup": "HO-3",
+      "isEstimated": true,
+      "confidence": "Low",
+      "locationBasis": "county-sample",
+      "dataFile": "model-14.json"
+    },
+    {
+      "id": "model-25",
+      "name": "Chubb Lloyds",
+      "form": "HO-C",
+      "formGroup": "HO-C",
+      "isEstimated": true,
+      "confidence": "Low",
+      "locationBasis": "county-sample",
+      "dataFile": "model-25.json",
+      "eligibilityNote": "High-value homes (eligibility varies)"
+    },
+    {
+      "id": "model-27",
+      "name": "Cincinnati Casualty",
+      "form": "HO-5",
+      "formGroup": "HO-5",
+      "isEstimated": true,
+      "confidence": "Low",
+      "locationBasis": "county-sample",
+      "dataFile": "model-27.json"
+    },
+    {
+      "id": "model-11",
+      "name": "Economy Preferred",
+      "form": "HO-3",
+      "formGroup": "HO-3",
+      "isEstimated": true,
+      "confidence": "Low",
+      "locationBasis": "county-sample",
+      "dataFile": "model-11.json"
+    },
+    {
+      "id": "model-08",
+      "name": "Encompass Independent Insurance Company",
+      "form": "HO-3",
+      "formGroup": "HO-3",
+      "isEstimated": false,
+      "confidence": "Medium",
+      "locationBasis": "zip-table",
+      "dataFile": "model-08.json"
+    },
+    {
+      "id": "model-28",
+      "name": "Farmers Lloyds",
+      "form": "HO-3",
+      "formGroup": "HO-3",
+      "isEstimated": true,
+      "confidence": "Low",
+      "locationBasis": "county-sample",
+      "dataFile": "model-28.json"
+    },
+    {
+      "id": "model-15",
+      "name": "Foremost Lloyds",
+      "form": "HO-A",
+      "formGroup": "HO-A",
+      "isEstimated": true,
+      "confidence": "Low",
+      "locationBasis": "county-sample",
+      "dataFile": "model-15.json"
+    },
+    {
+      "id": "model-07",
+      "name": "Garrison Property and Casualty Insurance Company",
+      "form": "HO-3",
+      "formGroup": "HO-3",
+      "isEstimated": false,
+      "confidence": "Medium",
+      "locationBasis": "county-sample",
+      "dataFile": "model-07.json",
+      "sharedTablesFile": "model-04-tables.json",
+      "eligibilityNote": "Eligibility requirements apply"
+    },
+    {
+      "id": "model-12",
+      "name": "Hartford (Southeast)",
+      "form": "ISO HO-3",
+      "formGroup": "HO-3",
+      "isEstimated": true,
+      "confidence": "Low",
+      "locationBasis": "county-sample",
+      "dataFile": "model-12.json"
+    },
+    {
+      "id": "model-17",
+      "name": "Hartford Accident & Indemnity",
+      "form": "HO-3",
+      "formGroup": "HO-3",
+      "isEstimated": true,
+      "confidence": "Low",
+      "locationBasis": "county-sample",
+      "dataFile": "model-17.json"
+    },
+    {
+      "id": "model-20",
+      "name": "Homesite",
+      "form": "HO-3",
+      "formGroup": "HO-3",
+      "isEstimated": true,
+      "confidence": "Low",
+      "locationBasis": "county-sample",
+      "dataFile": "model-20.json"
+    },
+    {
+      "id": "model-09",
+      "name": "Integon National Insurance Company",
+      "form": "HO-3",
+      "formGroup": "HO-3",
+      "isEstimated": false,
+      "confidence": "Medium",
+      "locationBasis": "zip-table",
+      "dataFile": "model-09.json"
+    },
+    {
+      "id": "model-01",
+      "name": "Liberty Mutual (LMPIC / Peerless)",
+      "form": "HO-3 (TX H3 / FMHO 2506)",
+      "formGroup": "HO-3",
+      "isEstimated": false,
+      "confidence": "Medium",
+      "locationBasis": "county-sample",
+      "dataFile": "model-01.json"
+    },
+    {
+      "id": "model-19",
+      "name": "Mercury Insurance",
+      "form": "HO-3",
+      "formGroup": "HO-3",
+      "isEstimated": true,
+      "confidence": "Low",
+      "locationBasis": "county-sample",
+      "dataFile": "model-19.json"
+    },
+    {
+      "id": "model-22",
+      "name": "Mid-Century (Farmers Flex)",
+      "form": "Farmers Flex",
+      "formGroup": "HO-3-eq",
+      "isEstimated": true,
+      "confidence": "Low",
+      "locationBasis": "county-sample",
+      "dataFile": "model-22.json"
+    },
+    {
+      "id": "model-23",
+      "name": "Nationwide Mutual",
+      "form": "HO-3",
+      "formGroup": "HO-3",
+      "isEstimated": true,
+      "confidence": "Low",
+      "locationBasis": "county-sample",
+      "dataFile": "model-23.json"
+    },
+    {
+      "id": "model-13",
+      "name": "PURE (Privilege Underwriters)",
+      "form": "HV-3",
+      "formGroup": "HV-3",
+      "isEstimated": true,
+      "confidence": "Low",
+      "locationBasis": "county-sample",
+      "dataFile": "model-13.json",
+      "eligibilityNote": "High-value homes (eligibility varies)"
+    },
+    {
+      "id": "model-02",
+      "name": "State Farm Lloyds",
+      "form": "HW-2143",
+      "formGroup": "HO-3-eq",
+      "isEstimated": false,
+      "confidence": "Medium",
+      "locationBasis": "county-sample",
+      "dataFile": "model-02.json"
+    },
+    {
+      "id": "model-03",
+      "name": "Travelers (Quantum Home 2.0)",
+      "form": "HO-3 (Quantum Home 2.0, Form 632/633)",
+      "formGroup": "HO-3",
+      "isEstimated": false,
+      "confidence": "Medium",
+      "locationBasis": "county-sample",
+      "dataFile": "model-03.json"
+    },
+    {
+      "id": "model-18",
+      "name": "Twin City Fire (Hartford)",
+      "form": "HO-3",
+      "formGroup": "HO-3",
+      "isEstimated": true,
+      "confidence": "Low",
+      "locationBasis": "county-sample",
+      "dataFile": "model-18.json"
+    },
+    {
+      "id": "model-04",
+      "name": "USAA",
+      "form": "HO-3",
+      "formGroup": "HO-3",
+      "isEstimated": false,
+      "confidence": "Medium",
+      "locationBasis": "county-sample",
+      "dataFile": "model-04.json",
+      "sharedTablesFile": "model-04-tables.json",
+      "eligibilityNote": "Eligibility requirements apply"
+    },
+    {
+      "id": "model-05",
+      "name": "USAA Casualty Insurance Company",
+      "form": "HO-3",
+      "formGroup": "HO-3",
+      "isEstimated": false,
+      "confidence": "Medium",
+      "locationBasis": "county-sample",
+      "dataFile": "model-05.json",
+      "sharedTablesFile": "model-04-tables.json",
+      "eligibilityNote": "Eligibility requirements apply"
+    },
+    {
+      "id": "model-06",
+      "name": "USAA General Indemnity Company",
+      "form": "HO-3",
+      "formGroup": "HO-3",
+      "isEstimated": false,
+      "confidence": "Medium",
+      "locationBasis": "county-sample",
+      "dataFile": "model-06.json",
+      "sharedTablesFile": "model-04-tables.json",
+      "eligibilityNote": "Eligibility requirements apply"
+    }
+  ]
+}

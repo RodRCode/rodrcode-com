@@ -3,6 +3,10 @@ export type LiabilityLimit = 300000 | 500000 | 1000000;
 export type MedPayLimit = 1000 | 5000 | 10000;
 export type ImpactClass = 0 | 1 | 2 | 3 | 4;
 
+export type FormGroup = "HO-3" | "HO-3-eq" | "HO-5" | "HV-3" | "HO-A" | "HO-B" | "HO-C";
+export type FormFilterMode = "same" | "ho3-equivalent" | "all";
+export type LocationBasis = "zip-table" | "county-sample" | "regional-estimate";
+
 export interface EndorsementSelection {
   homeProtector: boolean;
   earthquake: boolean;
@@ -22,6 +26,8 @@ export interface DiscountSelection {
 }
 
 export interface CanonicalHomeInput {
+  county?: string;
+  zip?: string;
   coverageA: number;
   rebuildCost?: number;
   otherStructuresPct?: number;
@@ -38,6 +44,27 @@ export interface CanonicalHomeInput {
   endorsements: EndorsementSelection;
   discounts: DiscountSelection;
   creditProfile?: CreditProfile;
+}
+
+export interface TxCountyEntry {
+  z: string;
+  m: number;
+  c?: Record<string, number>;
+}
+
+export interface TxCountyDataset {
+  baselineCounty: string;
+  countyCount: number;
+  counties: Record<string, TxCountyEntry>;
+  zipToCounty: Record<string, string>;
+}
+
+export interface LocationResolution {
+  county: string;
+  zip: string;
+  basis: LocationBasis;
+  factor: number;
+  note: string;
 }
 
 export interface DeclarationsCalibration {
@@ -75,6 +102,10 @@ export interface CarrierEstimate {
   carrierName: string;
   state: string;
   form: string;
+  formGroup?: FormGroup;
+  confidence?: ConfidenceLevel;
+  extrapolated?: boolean;
+  location?: LocationResolution;
   mode: "uncalibrated_range" | "calibrated_declarations" | "calibrated_peril_vector";
   inputs: CanonicalHomeInput & { itvPct: number };
   perils: Record<string, number>;
@@ -107,15 +138,13 @@ export interface CarrierPlugin {
   readonly name: string;
   readonly state: string;
   readonly form: string;
-  /** Exact HelpInsure insurer names this model plugin replaces in cross-carrier views. */
+  readonly formGroup?: FormGroup;
+  readonly locationBasis?: LocationBasis;
   readonly helpInsureNames?: readonly string[];
-  /** Optional eligibility note (e.g., military/veteran families only). */
   readonly eligibilityNote?: string;
-  /** Supported deductible labels for constraint search. */
   readonly allowedAopDeductibles?: readonly string[];
   readonly allowedWhDeductibles?: readonly string[];
   readonly availableNotAlwaysOnlineWh?: readonly string[];
-  /** True for best-guess approximation engines calibrated to state sample rates. */
   readonly isEstimated?: boolean;
   estimate(input: CanonicalHomeInput, calibration?: CalibrationInput): CarrierEstimate;
   windHailSensitivity(input: CanonicalHomeInput, calibration?: CalibrationInput): WindHailPoint[];
@@ -152,4 +181,102 @@ export interface HelpInsureDataset {
   };
   disclaimer: string;
   policies: HelpInsurePolicy[];
+}
+
+export interface CrossCarrierRow {
+  rank: number;
+  insurer: string;
+  carrierId: string | null;
+  policyForm: string;
+  formGroup: FormGroup;
+  sourceType: EstimateSourceType;
+  confidence: ConfidenceLevel;
+  confidenceReason: string;
+  locationBasis: LocationBasis;
+  extrapolated: boolean;
+  estimatedAnnual: number;
+  range: {
+    low: number;
+    typical: number;
+    high: number;
+  };
+  deltaVsSelected: number | null;
+  pctVsSelected: number | null;
+  amBest: string | null;
+  complaintIndex: number | null;
+  sampleRateAt350k: number | null;
+  eligibilityNote: string | null;
+  isSelected: boolean;
+  isMilitaryOnly: boolean;
+}
+
+export interface CrossCarrierComparison {
+  anchorCarrierId: string;
+  anchorCarrierName: string;
+  anchorEstimate: number;
+  anchorFormGroup: FormGroup;
+  formFilter: FormFilterMode;
+  creditProfile: CreditProfile;
+  county: string;
+  zip: string;
+  isCalibrated: boolean;
+  rows: CrossCarrierRow[];
+  detailedRows: CrossCarrierRow[];
+  estimatedRows: CrossCarrierRow[];
+  excludedByFormCount: number;
+}
+
+export interface BestDealConstraints {
+  minCoverageA?: number;
+  maxAopDedDollars?: number;
+  maxWhDedDollars?: number;
+  minLiability?: LiabilityLimit;
+  minCovCPct?: CovCPct;
+  requiredEndorsements?: Partial<EndorsementSelection>;
+  includeMilitaryOnly?: boolean;
+  includeCallOnlyDeductibles?: boolean;
+  includeEstimated?: boolean;
+  formFilter?: FormFilterMode;
+  creditProfile?: CreditProfile;
+  topN?: number;
+}
+
+export interface BestDealOption {
+  rank: number;
+  insurer: string;
+  carrierId: string | null;
+  policyForm: string;
+  formGroup: FormGroup;
+  sourceType: EstimateSourceType;
+  confidence: ConfidenceLevel;
+  confidenceReason: string;
+  locationBasis: LocationBasis;
+  estimatedAnnual: number;
+  range: {
+    low: number;
+    typical: number;
+    high: number;
+  };
+  savingsVsCurrent: number | null;
+  savingsPct: number | null;
+  recommendedInput: CanonicalHomeInput;
+  tradeoffs: string[];
+  eligibilityNote: string | null;
+  isMilitaryOnly: boolean;
+  callOnlyDeductible: boolean;
+  amBest: string | null;
+  complaintIndex: number | null;
+}
+
+export interface BestDealResult {
+  currentEstimate: number;
+  anchorCarrierName: string;
+  county: string;
+  formFilter: FormFilterMode;
+  coverageFloorApplied: number;
+  candidatesEvaluated: number;
+  options: BestDealOption[];
+  detailedOptions: BestDealOption[];
+  estimatedOptions: BestDealOption[];
+  bestDetailedModel: BestDealOption | null;
 }

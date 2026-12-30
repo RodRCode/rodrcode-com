@@ -18,13 +18,15 @@ export interface Model01Data {
         texasMedian2026: number;
         texasP90_2026: number;
         perilTerritoryPct: number[];
+        perilNames: string[];
     };
     defaultConstruction: string;
     companyFactors: Record<string, number[]>;
     defaultCompany: string;
     surcharges: {
-        fairPlanRate: number;
-        vffRate: number;
+        fairPlanPct: number;
+        vffPct: number;
+        note?: string;
     };
     uncalibratedRangeMultipliers: {
         low: number;
@@ -46,13 +48,7 @@ export interface Model01Data {
         personalLiability: Record<string, number>;
         medPayCharge: Record<string, number>;
         covCPctRatePer1k: number;
-        endorsementCharges: {
-            earthquakeRatePer1kMasonry: number;
-            earthquakeRatePer1kFrame: number;
-            foundationWater25k: number;
-            mold25kDenton: number;
-            homeComputer: number;
-        };
+        endorsementCharges: Record<string, number>;
         generalDeductible: Record<string, Record<string, number[]>>;
         windHailDeductible: Record<string, Record<string, number[]>>;
     };

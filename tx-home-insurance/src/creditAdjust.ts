@@ -7,20 +7,6 @@ import type {
 } from "./types.js";
 import { roundCents } from "./tableOps.js";
 
-/**
- * Approximate credit adjustment for carrier models built from full rate data.
- *
- * Those models price a single assumed credit tier, so their estimates do not
- * move when the credit level changes. This applies an approximate credit
- * adjustment based on public sample rates: each carrier's Average-credit sample
- * premium divided by its Good-credit sample premium. The default tier (Good)
- * keeps a multiplier of 1, so default-profile prices are unchanged.
- *
- * Estimates calibrated to a user's current premium already absorb that
- * household's credit tier, so they are never adjusted. Estimated (best-guess)
- * carrier models already apply their own credit factors and are left alone.
- */
-
 const REAL_MODEL_IDS = new Set([
   "model-01",
   "model-02",
@@ -32,6 +18,39 @@ const REAL_MODEL_IDS = new Set([
   "model-08",
   "model-09",
 ]);
+
+/** Default average-vs-good credit ratios derived from Texas sample rates. */
+const DEFAULT_CREDIT_RATIOS: Record<string, number> = {
+  "model-01": 1.158,
+  "model-02": 1.133,
+  "model-03": 1.079,
+  "model-04": 1.163,
+  "model-05": 1.159,
+  "model-06": 1.155,
+  "model-07": 1.157,
+  "model-08": 1.150,
+  "model-09": 1.031,
+};
+
+const customCreditRatios: Record<string, number> = { ...DEFAULT_CREDIT_RATIOS };
+
+export function setCreditRatiosFromSample(
+  helpInsure: HelpInsureDataset,
+  plugins: readonly CarrierPlugin[]
+): void {
+  for (const p of plugins) {
+    if (!isCreditAdjustableModel(p)) continue;
+    const r = sampleRatio(p, helpInsure);
+    if (r !== null && r > 0.5 && r < 3.0) {
+      customCreditRatios[p.id] = r;
+    }
+  }
+}
+
+export function getCreditMultiplier(carrierId: string, creditProfile: CreditProfile | undefined): number {
+  if (creditProfile !== "average") return 1.0;
+  return customCreditRatios[carrierId] ?? 1.12;
+}
 
 export function isCreditAdjustableModel(plugin: CarrierPlugin): boolean {
   return !plugin.isEstimated && REAL_MODEL_IDS.has(plugin.id);
@@ -49,11 +68,6 @@ function sampleRatio(plugin: CarrierPlugin, helpInsure: HelpInsureDataset): numb
   return ratios.reduce((a, b) => a + b, 0) / ratios.length;
 }
 
-/**
- * Average-credit multiplier for a full-data carrier model: its own sample-rate
- * ratio, or the average ratio of the other full-data models when it has no
- * usable tier samples.
- */
 export function averageCreditMultiplier(
   plugin: CarrierPlugin,
   helpInsure: HelpInsureDataset,
@@ -71,7 +85,6 @@ export function averageCreditMultiplier(
   return others.reduce((a, b) => a + b, 0) / others.length;
 }
 
-/** Multiplier for the chosen credit level (1 at the default Good tier). */
 export function creditMultiplierFor(
   plugin: CarrierPlugin,
   helpInsure: HelpInsureDataset,
@@ -89,10 +102,6 @@ function scaleRecord(rec: Record<string, number>, m: number): Record<string, num
   return out;
 }
 
-/**
- * Scale an uncalibrated estimate by a credit multiplier. Calibrated estimates
- * are returned unchanged.
- */
 export function applyCreditMultiplier(est: CarrierEstimate, m: number): CarrierEstimate {
   if (m === 1 || est.mode !== "uncalibrated_range") return est;
   return {
@@ -119,7 +128,6 @@ export function applyCreditMultiplier(est: CarrierEstimate, m: number): CarrierE
   };
 }
 
-/** Scale wind/hail sensitivity points by a credit multiplier. */
 export function applyCreditMultiplierToCurve(
   points: WindHailPoint[],
   m: number,
@@ -132,10 +140,6 @@ export function applyCreditMultiplierToCurve(
   });
 }
 
-/**
- * Convenience for the selected-carrier estimate: returns the multiplier to
- * apply (1 when the model is estimated, calibrated, or at the default tier).
- */
 export function selectedEstimateCreditMultiplier(
   plugin: CarrierPlugin,
   est: CarrierEstimate,
