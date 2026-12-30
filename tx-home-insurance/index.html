@@ -85,7 +85,7 @@
 
           <!-- Dwelling Value -->
           <div class="field field-wide">
-            <label for="input-cov-a">Dwelling coverage (cost to rebuild your home)</label><span class="info-wrap"><button type="button" class="info-btn" data-info="dwelling" aria-expanded="false" aria-controls="info-dwelling" aria-label="What does dwelling coverage mean?">?</button><span class="info-pop" id="info-dwelling" role="note" hidden></span></span>
+            <div class="label-row"><label for="input-cov-a">Dwelling coverage (cost to rebuild your home)</label><span class="info-wrap"><button type="button" class="info-btn" data-info="dwelling" aria-expanded="false" aria-controls="info-dwelling" aria-label="What does dwelling coverage mean?">?</button><span class="info-pop" id="info-dwelling" role="note" hidden></span></span></div>
             <div class="input-prefix-wrap">
               <span class="prefix" aria-hidden="true">$</span>
               <input id="input-cov-a" name="coverageA" type="text" inputmode="numeric" data-money="1" autocomplete="off" min="50000" max="5000000" step="5000" value="350,000" aria-describedby="err-cov-a help-cov-a" />
@@ -117,7 +117,7 @@
 
           <!-- Impact Resistant Roof -->
           <div class="field">
-            <label for="input-impact-class">Is your roof impact-resistant?</label><span class="info-wrap"><button type="button" class="info-btn" data-info="roof" aria-expanded="false" aria-controls="info-roof" aria-label="What does an impact-resistant roof mean?">?</button><span class="info-pop" id="info-roof" role="note" hidden></span></span>
+            <div class="label-row"><label for="input-impact-class">Is your roof impact-resistant?</label><span class="info-wrap"><button type="button" class="info-btn" data-info="roof" aria-expanded="false" aria-controls="info-roof" aria-label="What does an impact-resistant roof mean?">?</button><span class="info-pop" id="info-roof" role="note" hidden></span></span></div>
             <select id="input-impact-class" name="impactClass" class="modern-select">
               <option value="0" selected>No, standard roof</option>
               <option value="1">Yes, basic impact resistance</option>
@@ -129,7 +129,7 @@
 
           <!-- Deductibles -->
           <div class="field">
-            <label for="input-aop-ded">Deductible for most claims (fire, theft, water)</label><span class="info-wrap"><button type="button" class="info-btn" data-info="deductible" aria-expanded="false" aria-controls="info-deductible" aria-label="What does a deductible mean?">?</button><span class="info-pop" id="info-deductible" role="note" hidden></span></span>
+            <div class="label-row"><label for="input-aop-ded">Deductible for most claims (fire, theft, water)</label><span class="info-wrap"><button type="button" class="info-btn" data-info="deductible" aria-expanded="false" aria-controls="info-deductible" aria-label="What does a deductible mean?">?</button><span class="info-pop" id="info-deductible" role="note" hidden></span></span></div>
             <select id="input-aop-ded" name="aopDed" class="modern-select">
               <option value="$1,000">$1,000</option>
               <option value="$2,500">$2,500</option>
@@ -143,7 +143,7 @@
           </div>
 
           <div class="field">
-            <label for="input-wh-ded">Wind &amp; hail deductible</label><span class="info-wrap"><button type="button" class="info-btn" data-info="windhail" aria-expanded="false" aria-controls="info-windhail" aria-label="What does the wind and hail deductible mean?">?</button><span class="info-pop" id="info-windhail" role="note" hidden></span></span>
+            <div class="label-row"><label for="input-wh-ded">Wind &amp; hail deductible</label><span class="info-wrap"><button type="button" class="info-btn" data-info="windhail" aria-expanded="false" aria-controls="info-windhail" aria-label="What does the wind and hail deductible mean?">?</button><span class="info-pop" id="info-windhail" role="note" hidden></span></span></div>
             <select id="input-wh-ded" name="whDed" class="modern-select">
               <option value="1%" selected>1% of dwelling coverage</option>
               <option value="$5,000">$5,000</option>
@@ -156,7 +156,7 @@
 
           <!-- Credit Tier -->
           <div class="field">
-            <label for="input-credit">Credit level</label><span class="info-wrap"><button type="button" class="info-btn" data-info="credit" aria-expanded="false" aria-controls="info-credit" aria-label="What does credit level mean?">?</button><span class="info-pop" id="info-credit" role="note" hidden></span></span>
+            <div class="label-row"><label for="input-credit">Credit level</label><span class="info-wrap"><button type="button" class="info-btn" data-info="credit" aria-expanded="false" aria-controls="info-credit" aria-label="What does credit level mean?">?</button><span class="info-pop" id="info-credit" role="note" hidden></span></span></div>
             <select id="input-credit" name="creditProfile" class="modern-select" aria-describedby="help-credit">
               <option value="good" selected>Good Credit (Default)</option>
               <option value="average">Average Credit</option>
@@ -186,7 +186,7 @@
             </div>
 
             <div class="field">
-              <label for="input-cov-c">Personal belongings coverage</label><span class="info-wrap"><button type="button" class="info-btn" data-info="belongings" aria-expanded="false" aria-controls="info-belongings" aria-label="What does personal belongings coverage mean?">?</button><span class="info-pop" id="info-belongings" role="note" hidden></span></span>
+              <div class="label-row"><label for="input-cov-c">Personal belongings coverage</label><span class="info-wrap"><button type="button" class="info-btn" data-info="belongings" aria-expanded="false" aria-controls="info-belongings" aria-label="What does personal belongings coverage mean?">?</button><span class="info-pop" id="info-belongings" role="note" hidden></span></span></div>
               <select id="input-cov-c" name="covCPct" class="modern-select">
                 <option value="25">25% of dwelling coverage</option>
                 <option value="35">35% of dwelling coverage</option>
@@ -197,7 +197,7 @@
             </div>
 
             <div class="field">
-              <label for="input-liability">Liability (if someone gets hurt or you damage their property)</label><span class="info-wrap"><button type="button" class="info-btn" data-info="liability" aria-expanded="false" aria-controls="info-liability" aria-label="What does liability coverage mean?">?</button><span class="info-pop" id="info-liability" role="note" hidden></span></span>
+              <div class="label-row"><label for="input-liability">Liability (if someone gets hurt or you damage their property)</label><span class="info-wrap"><button type="button" class="info-btn" data-info="liability" aria-expanded="false" aria-controls="info-liability" aria-label="What does liability coverage mean?">?</button><span class="info-pop" id="info-liability" role="note" hidden></span></span></div>
               <select id="input-liability" name="liability" class="modern-select">
                 <option value="300000" selected>$300,000</option>
                 <option value="500000">$500,000</option>
@@ -206,7 +206,7 @@
             </div>
 
             <div class="field">
-              <label for="input-medpay">Guest medical bills</label><span class="info-wrap"><button type="button" class="info-btn" data-info="medpay" aria-expanded="false" aria-controls="info-medpay" aria-label="What does guest medical bills coverage mean?">?</button><span class="info-pop" id="info-medpay" role="note" hidden></span></span>
+              <div class="label-row"><label for="input-medpay">Guest medical bills</label><span class="info-wrap"><button type="button" class="info-btn" data-info="medpay" aria-expanded="false" aria-controls="info-medpay" aria-label="What does guest medical bills coverage mean?">?</button><span class="info-pop" id="info-medpay" role="note" hidden></span></span></div>
               <select id="input-medpay" name="medPay" class="modern-select">
                 <option value="1000">$1,000</option>
                 <option value="5000" selected>$5,000</option>
@@ -331,9 +331,9 @@
 
       <div class="filter-bar">
         <div class="filter-field">
-          <label for="compare-form-filter">Which policy types to compare</label><span class="info-wrap"><button type="button" class="info-btn" data-info="policytype2" aria-expanded="false" aria-controls="info-policytype2" aria-label="What does policy type mean?">?</button><span class="info-pop" id="info-policytype2" role="note" hidden></span></span>
+          <div class="label-row"><label for="compare-form-filter">Which policy types to compare</label><span class="info-wrap"><button type="button" class="info-btn" data-info="policytype2" aria-expanded="false" aria-controls="info-policytype2" aria-label="What does policy type mean?">?</button><span class="info-pop" id="info-policytype2" role="note" hidden></span></span></div>
           <select id="compare-form-filter" class="modern-select">
-            <option value="ho3-equivalent" selected>Compare similar policies only (recommended)</option>
+            <option value="ho3-equivalent" selected>Similar policy types only</option>
             <option value="same">Only policies of the same type as the selected insurer</option>
             <option value="all">Show all policy types</option>
           </select>
@@ -393,7 +393,7 @@
             </div>
           </div>
           <div class="field">
-            <label for="low-max-aop">Highest deductible for most claims ($)</label><span class="info-wrap"><button type="button" class="info-btn" data-info="deductible2" aria-expanded="false" aria-controls="info-deductible2" aria-label="What does a deductible mean?">?</button><span class="info-pop" id="info-deductible2" role="note" hidden></span></span>
+            <div class="label-row"><label for="low-max-aop">Highest deductible for most claims ($)</label><span class="info-wrap"><button type="button" class="info-btn" data-info="deductible2" aria-expanded="false" aria-controls="info-deductible2" aria-label="What does a deductible mean?">?</button><span class="info-pop" id="info-deductible2" role="note" hidden></span></span></div>
             <input id="low-max-aop" type="text" inputmode="numeric" data-money="1" autocomplete="off" min="500" max="50000" step="500" value="3,500" />
           </div>
           <div class="field">
