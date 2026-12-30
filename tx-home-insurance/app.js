@@ -116,7 +116,7 @@ function loadSavedState() {
     if (!raw) return;
     const parsed = JSON.parse(raw);
     if (parsed && parsed.input) {
-      if (parsed.activeCarrierId && /^model-0[1-4]$/.test(parsed.activeCarrierId)) {
+      if (parsed.activeCarrierId && /^model-0[1-9]$/.test(parsed.activeCarrierId)) {
         state.activeCarrierId = parsed.activeCarrierId;
       }
       state.mode = parsed.mode === "calibrated" ? "calibrated" : "range";
@@ -169,6 +169,70 @@ function populateRoofAges() {
   opt30.value = "30+";
   opt30.textContent = "30+ years";
   sel.appendChild(opt30);
+}
+
+// Some carrier models price only the core coverages. Keep the user's selections
+// so they are restored when switching to a carrier that prices these options.
+const UNSUPPORTED_CONTROLS = {
+  "model-08": {
+    endorsements: true,
+    controls: {
+      "roof-age": "roof age",
+      "impact-class": "roof impact class",
+      "disc-loyalty": "loyalty discount",
+      "disc-bank": "bank discount",
+      "disc-auto": "auto bundle discount",
+      "disc-vpp": "other policy discount",
+      "disc-connected": "connected home discount",
+    },
+  },
+  "model-09": {
+    endorsements: true,
+    controls: {
+      "other-structures": "other structures",
+      "cov-c-pct": "personal property",
+      "loss-of-use": "loss of use",
+      "med-pay": "medical payments",
+      "impact-class": "roof impact class",
+      "disc-loyalty": "loyalty discount",
+      "disc-bank": "bank discount",
+      "disc-auto": "auto bundle discount",
+      "disc-vpp": "other policy discount",
+      "disc-connected": "connected home discount",
+    },
+  },
+};
+const ENDORSEMENT_CONTROLS = ["end-hp", "end-eq", "end-slab", "end-mold", "end-tech", "end-water"];
+
+function unsupportedControlInfo() {
+  return plugin ? (UNSUPPORTED_CONTROLS[plugin.id] ?? null) : null;
+}
+
+function syncOptionalCoverageControls() {
+  const info = unsupportedControlInfo();
+  let note = "";
+  if (info) {
+    const list = Object.values(info.controls);
+    note = `This carrier's estimate does not include optional endorsements and does not separately price ${list.slice(0, -1).join(", ")}, or ${list[list.length - 1]}. Your selections are kept for other carriers.`;
+  }
+  const noteEl = el("optional-coverage-note");
+  if (noteEl) {
+    noteEl.textContent = note;
+    noteEl.hidden = !note;
+  }
+  const all = new Set(ENDORSEMENT_CONTROLS);
+  for (const entry of Object.values(UNSUPPORTED_CONTROLS)) {
+    for (const id of Object.keys(entry.controls)) all.add(id);
+  }
+  for (const id of all) {
+    const control = el(id);
+    if (!control) continue;
+    const disabled = Boolean(info && ((info.endorsements && ENDORSEMENT_CONTROLS.includes(id)) || Object.hasOwn(info.controls, id)));
+    control.disabled = disabled;
+    const item = control.closest(".check-item");
+    if (item) item.classList.toggle("check-unavailable", disabled);
+  }
+  return note;
 }
 
 function syncCarrierPicker() {
@@ -691,7 +755,9 @@ function render() {
   // Notes & assumed variables
   const notesList = el("res-notes");
   notesList.textContent = "";
-  for (const n of [...est.notes, ...est.assumedVariables]) {
+  const optionalCoverageNote = syncOptionalCoverageControls();
+  const displayNotes = [...est.notes, ...(optionalCoverageNote ? [optionalCoverageNote] : []), ...est.assumedVariables];
+  for (const n of displayNotes) {
     const li = document.createElement("li");
     li.textContent = n;
     notesList.appendChild(li);
