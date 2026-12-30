@@ -14,7 +14,6 @@ import {
   setCreditRatiosFromSample,
   compareAcrossCarriers,
   findBestDeals,
-  formatFormGroupLabel,
   parseDeductibleRatio,
 } from "./engine/index.js";
 
@@ -37,7 +36,10 @@ const state = {
   counties: null,
   helpInsure: null,
   shared04Tables: null,
+  shared04Promise: null,
   plugins: new Map(),
+  loadingPlugins: new Map(),
+  carrierLoadSeq: 0,
   allLoaded: false,
   selectedCarrierId: "model-01",
   calibration: null,
@@ -57,23 +59,48 @@ function fmtMoney(n) {
 
 /* Money inputs are text fields so they can show thousands separators while typing. */
 function parseMoney(el) {
-  const raw = String(el?.value ?? "").replace(/[^0-9.]/g, "");
-  return raw === "" ? NaN : Number(raw);
+  const trimmed = String(el?.value ?? "").trim();
+  if (trimmed === "") return NaN;
+  const isNeg = /^-|$-/.test(trimmed);
+  const cleaned = trimmed.replace(/[^0-9.]/g, "");
+  if (cleaned === "" || (cleaned.match(/\./g) || []).length > 1) return NaN;
+  const n = Number(cleaned);
+  if (!Number.isFinite(n)) return NaN;
+  return isNeg ? -n : n;
 }
 
 function formatMoneyField(el) {
   if (!el) return;
-  const digits = String(el.value ?? "").replace(/[^0-9]/g, "");
-  if (digits === "") {
-    if (el.value !== "") el.value = "";
-    return;
+  const raw = String(el.value ?? "");
+  const trimmed = raw.trim();
+  const isNeg = /^-|$-/.test(trimmed);
+  // If pasted with decimals (e.g. "$350,000.00" or "$4,250.75"), round instead of concatenating cents onto dollars.
+  const dotIdx = raw.indexOf(".");
+  let numVal;
+  if (dotIdx !== -1) {
+    const cleaned = raw.replace(/[^0-9.]/g, "");
+    const parts = cleaned.split(".");
+    const parsed = Number(parts[0] + (parts[1] !== undefined ? "." + parts[1] : ""));
+    if (!Number.isFinite(parsed) || (parts[0] === "" && !parts[1])) {
+      el.value = isNeg ? "-" : "";
+      return;
+    }
+    numVal = Math.round(parsed);
+  } else {
+    const digits = raw.replace(/[^0-9]/g, "");
+    if (digits === "") {
+      el.value = isNeg ? "-" : "";
+      return;
+    }
+    numVal = Number(digits);
   }
-  const formatted = NUM_FMT.format(Number(digits));
+  if (!Number.isFinite(numVal)) return;
+  const formatted = (isNeg ? "-" : "") + NUM_FMT.format(numVal);
   if (formatted === el.value) return;
   const caret = el.selectionStart ?? el.value.length;
-  const digitsBefore = el.value.slice(0, caret).replace(/[^0-9]/g, "").length;
+  const digitsBefore = raw.slice(0, dotIdx !== -1 ? Math.min(caret, dotIdx) : caret).replace(/[^0-9]/g, "").length;
   el.value = formatted;
-  let pos = 0, seen = 0;
+  let pos = isNeg ? 1 : 0, seen = 0;
   while (pos < formatted.length && seen < digitsBefore) {
     if (/[0-9]/.test(formatted[pos])) seen++;
     pos++;
@@ -103,17 +130,6 @@ const INFO_TEXT = {
   policytype2: "The kind of homeowners policy. An unlabeled policy is a standard policy, which covers most risks. Only other policy types are labeled. Broader covers more. Broad and Basic cover fewer, listed risks. High-value home policies are for expensive homes. See the glossary at the bottom.",
   reliability: "High means a detailed estimate matched to the premium you entered. Medium means a detailed estimate. Low means a rough estimate, shown as a range.",
 };
-
-function plainFormLabel(group) {
-  switch (group) {
-    case "HO-5": return "Broader (covers more risks)";
-    case "HO-B": return "Broad (covers listed risks)";
-    case "HO-A": return "Basic (named risks only)";
-    case "HO-C":
-    case "HV-3": return "High-value home policy";
-    default: return "Standard (covers most risks)";
-  }
-}
 
 function carrierSuffix(m) {
   const parts = [];
@@ -169,7 +185,7 @@ const PERIL_LABELS = {
 };
 
 function plainPerilLabel(key) {
-  if (PERIL_LABELS[key]) return PERIL_LABELS[key];
+  if (Object.hasOwn(PERIL_LABELS, key)) return PERIL_LABELS[key];
   const comp = key.match(/^Component (\d+)$/);
   if (comp) return "Price part " + comp[1];
   return key.replace(/\s*\((?:HO|est\.)[^)]*\)/g, "").replace(/\s*\(est\.\)/g, "");
@@ -191,7 +207,7 @@ function plainEndorsementLabel(key) {
     "Fungus / Mold": "Mold / fungi",
   };
   k = k.replace(/\s*\(\$[\d,]+\)/, "");
-  return map[k] || k;
+  return Object.hasOwn(map, k) ? map[k] : k;
 }
 
 function plainAssumption(text, county) {
@@ -238,7 +254,8 @@ function escapeHtml(str) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function setFieldError(inputEl, errId, msg) {
@@ -292,24 +309,40 @@ async function fetchJson(url) {
   return res.json();
 }
 
+async function ensureShared04Tables(fileName) {
+  if (state.shared04Tables) return state.shared04Tables;
+  if (!state.shared04Promise) {
+    state.shared04Promise = fetchJson("./data/" + fileName)
+      .then((tables) => {
+        state.shared04Tables = tables;
+        return tables;
+      })
+      .finally(() => {
+        state.shared04Promise = null;
+      });
+  }
+  return state.shared04Promise;
+}
+
 async function ensurePluginLoaded(modelId) {
   if (state.plugins.has(modelId)) return state.plugins.get(modelId);
+  if (state.loadingPlugins.has(modelId)) return state.loadingPlugins.get(modelId);
   const meta = state.manifest?.models.find((m) => m.id === modelId);
   if (!meta) return null;
 
-  let shared = undefined;
-  if (meta.sharedTablesFile) {
-    if (!state.shared04Tables) {
-      state.shared04Tables = await fetchJson("./data/" + meta.sharedTablesFile);
-    }
-    shared = state.shared04Tables;
-  }
+  const loadPromise = (async () => {
+    const shared = meta.sharedTablesFile ? await ensureShared04Tables(meta.sharedTablesFile) : undefined;
+    const data = await fetchJson("./data/" + meta.dataFile);
+    const creator = Object.hasOwn(DETAILED_CREATORS, modelId) ? DETAILED_CREATORS[modelId] : null;
+    const plugin = creator ? creator(data, shared) : createEstimatedCarrierPlugin(data);
+    state.plugins.set(modelId, plugin);
+    return plugin;
+  })().finally(() => {
+    state.loadingPlugins.delete(modelId);
+  });
 
-  const data = await fetchJson("./data/" + meta.dataFile);
-  const creator = DETAILED_CREATORS[modelId];
-  const plugin = creator ? creator(data, shared) : createEstimatedCarrierPlugin(data);
-  state.plugins.set(modelId, plugin);
-  return plugin;
+  state.loadingPlugins.set(modelId, loadPromise);
+  return loadPromise;
 }
 
 async function loadRemainingPluginsInBackground() {
@@ -325,22 +358,25 @@ async function loadRemainingPluginsInBackground() {
   }
   if (pill) pill.textContent = "Loading " + missing.length + " insurers...";
 
-  // Load shared04Tables once up front if needed
-  if (!state.shared04Tables && missing.some((m) => m.sharedTablesFile)) {
-    state.shared04Tables = await fetchJson("./data/model-04-tables.json");
-  }
-
-  // Batch in groups of 6
+  let failed = 0;
+  // Batch in groups of 6; tolerate individual fetch failures without stalling the rest.
   for (let i = 0; i < missing.length; i += 6) {
     const batch = missing.slice(i, i + 6);
-    await Promise.all(batch.map((m) => ensurePluginLoaded(m.id)));
+    const settled = await Promise.allSettled(batch.map((m) => ensurePluginLoaded(m.id)));
+    for (const r of settled) {
+      if (r.status === "rejected") failed++;
+    }
   }
 
-  state.allLoaded = true;
+  state.allLoaded = failed === 0;
   if (state.helpInsure) {
     setCreditRatiosFromSample(state.helpInsure, Array.from(state.plugins.values()));
   }
-  if (pill) pill.textContent = state.plugins.size + " insurers ready";
+  if (pill) {
+    pill.textContent = failed > 0
+      ? state.plugins.size + " of " + models.length + " insurers ready"
+      : state.plugins.size + " insurers ready";
+  }
   renderAll();
 }
 
@@ -406,7 +442,7 @@ function readAndValidateInputs() {
   }
 
   // Year Built (1900 - 2026)
-  const yrNum = Number(yearEl?.value);
+  const yrNum = (yearEl?.value ?? "").trim() === "" ? NaN : Number(yearEl?.value);
   let yearBuilt = 2006;
   if (!Number.isFinite(yrNum) || yrNum < 1900 || yrNum > 2026) {
     setFieldError(yearEl, "err-year-built", "Enter a year built between 1900 and 2026.");
@@ -844,10 +880,14 @@ function renderComparisonAndLowest() {
   renderGroupRows($("estimated-results"), estimated, true);
 
   // Section 4: Lowest Estimated Prices for Coverage Like Yours
-  const minCovVal = parseMoney($("low-min-cov")) || input.coverageA;
-  const maxAopVal = parseMoney($("low-max-aop")) || parseDeductibleRatio(input.aopDed, input.coverageA).dollars;
-  const maxWhVal = parseMoney($("low-max-wh")) || parseDeductibleRatio(input.whDed, input.coverageA).dollars;
-  const minLiabVal = Number($("low-min-liab")?.value) || input.liability;
+  const rawMinCov = parseMoney($("low-min-cov"));
+  const rawMaxAop = parseMoney($("low-max-aop"));
+  const rawMaxWh = parseMoney($("low-max-wh"));
+  const rawMinLiab = Number($("low-min-liab")?.value);
+  const minCovVal = Number.isFinite(rawMinCov) && rawMinCov > 0 ? rawMinCov : input.coverageA;
+  const maxAopVal = Number.isFinite(rawMaxAop) && rawMaxAop > 0 ? rawMaxAop : parseDeductibleRatio(input.aopDed, input.coverageA).dollars;
+  const maxWhVal = Number.isFinite(rawMaxWh) && rawMaxWh > 0 ? rawMaxWh : parseDeductibleRatio(input.whDed, input.coverageA).dollars;
+  const minLiabVal = Number.isFinite(rawMinLiab) && rawMinLiab > 0 ? rawMinLiab : input.liability;
 
   const best = findBestDeals({
     currentInput: input,
@@ -1018,10 +1058,21 @@ function wireEvents() {
     renderAll();
   });
 
-  // Carrier change (lazy load if needed)
+  // Carrier change (lazy load if needed, guarded against out-of-order resolves)
   $("input-carrier")?.addEventListener("change", async () => {
-    state.selectedCarrierId = $("input-carrier").value;
-    await ensurePluginLoaded(state.selectedCarrierId);
+    const requestedId = $("input-carrier").value;
+    state.selectedCarrierId = requestedId;
+    const seq = ++state.carrierLoadSeq;
+    try {
+      await ensurePluginLoaded(requestedId);
+    } catch (err) {
+      console.error("Failed to load insurer model:", requestedId, err);
+      if (seq === state.carrierLoadSeq && $("result-subtitle")) {
+        $("result-subtitle").textContent = "Could not load data for that insurer. Please try again.";
+      }
+      return;
+    }
+    if (seq !== state.carrierLoadSeq || state.selectedCarrierId !== requestedId) return;
     renderAll();
   });
 
@@ -1188,7 +1239,7 @@ function wireInfoButtons() {
   for (const btn of document.querySelectorAll(".info-btn")) {
     const pop = $(btn.getAttribute("aria-controls"));
     const key = btn.getAttribute("data-info");
-    if (pop && INFO_TEXT[key]) pop.textContent = INFO_TEXT[key];
+    if (pop && key && Object.hasOwn(INFO_TEXT, key)) pop.textContent = INFO_TEXT[key];
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       setInfoOpen(btn, btn.getAttribute("aria-expanded") !== "true");
@@ -1425,7 +1476,7 @@ function createSearchableCombo(config) {
     }
   }
 
-  const api = { close, sync };
+  const api = { close, sync, reposition: () => { if (isOpen) place(); } };
   searchableCombos.push(api);
 
   input.addEventListener("click", () => open());
@@ -1531,6 +1582,11 @@ function wireSearchableCombos() {
   document.addEventListener("click", (e) => {
     if (!e.target.closest?.(".combo")) for (const c of searchableCombos) c.close();
   });
+  const repositionOpen = () => {
+    for (const c of searchableCombos) c.reposition();
+  };
+  window.addEventListener("resize", repositionOpen);
+  window.visualViewport?.addEventListener("resize", repositionOpen);
 }
 
 function keepHelpBesideLabelText() {
@@ -1590,6 +1646,14 @@ async function boot() {
   // Load ONLY the default carrier first for fast initial paint (~217 KB total!)
   await ensurePluginLoaded(state.selectedCarrierId);
   renderAll();
+
+  // Re-sync restored form values on browser Back/Forward (BFCache)
+  window.addEventListener("pageshow", () => {
+    for (const el of document.querySelectorAll("input[data-money]")) formatMoneyField(el);
+    if ($("input-carrier")?.value) state.selectedCarrierId = $("input-carrier").value;
+    syncSearchableCombos();
+    renderAll();
+  });
 
   // Lazy-load the remaining 27 models right after initial paint
   setTimeout(() => {

@@ -107,11 +107,11 @@ export function createModel08Plugin(data: Model08Data): CarrierPlugin {
   const d = data.defaults;
 
   function resolveZipRecord(zip: string, county: string) {
-    if (data.tables.zip[zip]) return data.tables.zip[zip];
+    if (Object.hasOwn(data.tables.zip, zip)) return data.tables.zip[zip];
     const ds = getCountyDataset();
     if (ds) {
       for (const [z, c] of Object.entries(ds.zipToCounty)) {
-        if (c === county && data.tables.zip[z]) return data.tables.zip[z];
+        if (c === county && Object.hasOwn(data.tables.zip, z)) return data.tables.zip[z];
       }
     }
     return data.tables.zip[d.zip];
