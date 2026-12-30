@@ -13,7 +13,7 @@ import type {
 import type { CarrierRegistry } from "./registry.js";
 import { roundCents } from "./tableOps.js";
 
-const DEFAULT_ANCHOR_INSURER = "UNITED SERVICES AUTOMOBILE ASSOCIATION";
+const DEFAULT_ANCHOR_INSURER = "LIBERTY MUTUAL PERSONAL INSURANCE COMPANY";
 
 export interface CrossCarrierRow {
   rank: number;
@@ -69,7 +69,7 @@ export function getEligibilityInfo(insurer: string, plugin?: CarrierPlugin): {
     upper.includes("GARRISON PROPERTY")
   ) {
     return {
-      note: plugin?.eligibilityNote ?? "Military & veteran families only",
+      note: plugin?.eligibilityNote ?? "Eligibility requirements apply",
       isMilitaryOnly: true,
     };
   }
@@ -92,10 +92,10 @@ export function findAnchorSamplePolicy(
   const exact = helpInsure.policies.find((p) => names.includes(p.insurer.toUpperCase()));
   if (exact) return exact;
   const fallback = helpInsure.policies.find((p) =>
-    p.insurer.toUpperCase().includes("UNITED SERVICES AUTOMOBILE")
+    p.insurer.toUpperCase().includes("LIBERTY MUTUAL")
   );
   if (!fallback) {
-    throw new Error("Could not find the selected carrier anchor policy in HelpInsure dataset");
+    throw new Error("Could not find anchor policy in HelpInsure dataset");
   }
   return fallback;
 }

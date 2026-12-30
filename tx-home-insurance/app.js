@@ -1,6 +1,8 @@
 import {
   CarrierRegistry,
+  createModel01Plugin,
   createModel02Plugin,
+  createModel03Plugin,
   createModel04Plugin,
   estimateAcrossCarriers,
   findBestDeals,
@@ -95,6 +97,7 @@ let plugin = null;
 let helpInsureDataset = null;
 let marketPolicies = [];
 let state = {
+  activeCarrierId: "model-01",
   mode: "range", // "range" | "calibrated"
   input: structuredClone(DEFAULT_INPUT),
   calibration: null,
@@ -108,6 +111,9 @@ function loadSavedState() {
     if (!raw) return;
     const parsed = JSON.parse(raw);
     if (parsed && parsed.input) {
+      if (parsed.activeCarrierId && /^model-0[1-4]$/.test(parsed.activeCarrierId)) {
+        state.activeCarrierId = parsed.activeCarrierId;
+      }
       state.mode = parsed.mode === "calibrated" ? "calibrated" : "range";
       state.input = {
         ...structuredClone(DEFAULT_INPUT),
@@ -370,8 +376,8 @@ function renderBreakdown(est) {
     addRow(tbody, "Endorsements Subtotal", est.endorsementsTotal, "subtotal");
   }
 
-  addRow(tbody, "Texas FAIR Plan Assessment (0.15%)", est.surcharges.fairPlan);
-  addRow(tbody, "Volunteer Fire Fund (~0.05%)", est.surcharges.vff);
+  if (est.surcharges.fairPlan > 0) addRow(tbody, "Texas FAIR Plan Assessment", est.surcharges.fairPlan);
+  if (est.surcharges.vff > 0) addRow(tbody, "Volunteer Fire Fund", est.surcharges.vff);
   addRow(tbody, "Estimated Annual Total", est.total, "grand-total");
 }
 
@@ -380,13 +386,7 @@ function renderCrossCarrierChart(rows) {
   svg.textContent = "";
   const NS = "http://www.w3.org/2000/svg";
 
-  // Top 10 cheapest + always include any detailed-model row so anchor is visible
   const chartRows = rows.slice(0, 10);
-  for (const r of rows) {
-    if (r.sourceType === "detailed-model" && !chartRows.includes(r)) {
-      chartRows.push(r);
-    }
-  }
 
   if (chartRows.length === 0) {
     svg.setAttribute("viewBox", "0 0 640 40");
@@ -403,7 +403,6 @@ function renderCrossCarrierChart(rows) {
 
   chartRows.forEach((row, idx) => {
     const y = padTop + idx * rowH;
-    const isDetailed = row.sourceType === "detailed-model";
     const shortName = shortInsurerName(row.insurer);
     const labelStr = `#${row.rank} ${shortName.length > 26 ? shortName.slice(0, 25) + "…" : shortName}`;
 
@@ -422,13 +421,13 @@ function renderCrossCarrierChart(rows) {
     rect.setAttribute("width", String(barW));
     rect.setAttribute("height", "16");
     rect.setAttribute("rx", "4");
-    rect.setAttribute("class", isDetailed ? "cc-bar-detail" : "cc-bar-rel");
+    rect.setAttribute("class", "cc-bar-rel");
     svg.appendChild(rect);
 
     const val = document.createElementNS(NS, "text");
     val.setAttribute("x", String(labelW + barW + 8));
     val.setAttribute("y", String(y + 16));
-    val.setAttribute("class", isDetailed ? "cc-val-detail" : "cc-val");
+    val.setAttribute("class", "cc-val");
     val.textContent = `${fmtWhole(row.annualEstimate)}/yr`;
     svg.appendChild(val);
   });
@@ -455,6 +454,7 @@ function renderCrossCarrier() {
   if (!plugin || !helpInsureDataset) return;
 
   const res = estimateAcrossCarriers(state.input, registry, helpInsureDataset, {
+    anchorCarrierId: state.activeCarrierId,
     calibrationByCarrier: getActiveCalibrationMap(),
     creditProfile: state.compare.creditProfile,
     includeMilitaryOnly: state.compare.includeMilitaryOnly,
@@ -477,7 +477,6 @@ function renderCrossCarrier() {
 
   for (const row of visible) {
     const tr = document.createElement("tr");
-    if (row.sourceType === "detailed-model") tr.className = "row-detail";
 
     const tdRank = document.createElement("td");
     tdRank.textContent = String(row.rank);
@@ -491,9 +490,6 @@ function renderCrossCarrier() {
       ? `${row.policyForm} · ${row.eligibilityNote}`
       : row.policyForm;
     tdName.append(nameStrong, sub);
-
-    const tdSrc = document.createElement("td");
-    tdSrc.appendChild(makeSourceBadge(row.sourceType));
 
     const tdConf = document.createElement("td");
     tdConf.appendChild(makeConfidenceBadge(row.confidence, row.confidenceReason));
@@ -509,8 +505,8 @@ function renderCrossCarrier() {
 
     const tdDelta = document.createElement("td");
     tdDelta.className = "num";
-    if (row.sourceType === "detailed-model" && row.deltaVsAnchor === 0) {
-      tdDelta.textContent = "Anchor";
+    if (row.carrierId === state.activeCarrierId && row.deltaVsAnchor === 0) {
+      tdDelta.textContent = "Selected";
     } else {
       const sign = row.deltaVsAnchor > 0 ? "+" : "-";
       const span = document.createElement("span");
@@ -526,14 +522,14 @@ function renderCrossCarrier() {
     tdAm.className = "num";
     tdAm.textContent = `${row.amBest ?? "—"} / ${row.complaintIndex !== null ? row.complaintIndex.toFixed(2) : "—"}`;
 
-    tr.append(tdRank, tdName, tdSrc, tdConf, tdEst, tdDelta, tdAm);
+    tr.append(tdRank, tdName, tdConf, tdEst, tdDelta, tdAm);
     tbody.appendChild(tr);
   }
 }
 
 function buildDealCard(opt, highlightLabel) {
   const card = document.createElement("article");
-  card.className = opt.sourceType === "detailed-model" ? "deal-card deal-card-detail" : "deal-card";
+  card.className = "deal-card";
 
   const head = document.createElement("div");
   head.className = "deal-head";
@@ -553,7 +549,6 @@ function buildDealCard(opt, highlightLabel) {
   const badges = document.createElement("div");
   badges.className = "deal-badges";
   badges.append(
-    makeSourceBadge(opt.sourceType),
     makeConfidenceBadge(`Confidence: ${opt.confidence}`, opt.confidenceReason)
   );
 
@@ -617,20 +612,13 @@ function renderBestDeals() {
     { ...state.bestDeal, topN: 6 },
     registry,
     helpInsureDataset,
-    { calibrationByCarrier: getActiveCalibrationMap() }
+    { anchorCarrierId: state.activeCarrierId, calibrationByCarrier: getActiveCalibrationMap() }
   );
 
   el("bd-summary").textContent =
     `Evaluated ${res.candidatesEvaluated} valid coverage/deductible combinations against your current estimate (${fmtWhole(res.currentEstimate)}/yr). Showing top ${res.options.length} cheapest matches.`;
 
-  const sourceWrap = el("bd-detail-wrap");
-  sourceWrap.textContent = "";
-  if (
-    res.bestDetailedModel &&
-    !res.options.some((o) => o.sourceType === "detailed-model")
-  ) {
-    sourceWrap.appendChild(buildDealCard(res.bestDetailedModel, "Best Detailed Model"));
-  }
+
 
   const cards = el("bd-cards");
   cards.textContent = "";
@@ -641,6 +629,8 @@ function renderBestDeals() {
 
 function render() {
   if (!plugin) return;
+  const headingEl = el("res-heading");
+  if (headingEl) headingEl.textContent = `${plugin.name} · Estimated Annual Premium`;
   const activeCal = state.mode === "calibrated" && state.calibration ? state.calibration : undefined;
   const est = plugin.estimate(state.input, activeCal);
   const whCurve = plugin.windHailSensitivity(state.input, activeCal);
@@ -882,6 +872,20 @@ function bindEvents() {
     renderBestDeals();
   });
 
+  const carrierSel = el("active-carrier");
+  if (carrierSel) {
+    carrierSel.value = state.activeCarrierId;
+    carrierSel.addEventListener("change", () => {
+      state.activeCarrierId = carrierSel.value;
+      const next = registry.get(state.activeCarrierId);
+      if (next) plugin = next;
+      state.calibration = null;
+      state.mode = "range";
+      syncFormFromState();
+      saveState();
+      render();
+    });
+  }
   el("market-search").addEventListener("input", renderMarketTable);
   el("market-sort").addEventListener("change", renderMarketTable);
 }
@@ -892,23 +896,30 @@ async function init() {
   syncFormFromState();
   bindEvents();
 
-  const [model04Resp, sfResp, hiResp] = await Promise.all([
-    fetch("./data/model-04.json"),
+  const [m1Resp, m2Resp, m3Resp, m4Resp, hiResp] = await Promise.all([
+    fetch("./data/model-01.json"),
     fetch("./data/model-02.json"),
+    fetch("./data/model-03.json"),
+    fetch("./data/model-04.json"),
     fetch("./data/helpinsure-sample-rates.json"),
   ]);
-  const model04Data = await model04Resp.json();
-  const sfData = await sfResp.json();
-  const hiData = await hiResp.json();
+  const [m1Data, m2Data, m3Data, m4Data, hiData] = await Promise.all([
+    m1Resp.json(),
+    m2Resp.json(),
+    m3Resp.json(),
+    m4Resp.json(),
+    hiResp.json(),
+  ]);
 
-  plugin = createModel04Plugin(model04Data);
-  const sfPlugin = createModel02Plugin(sfData);
-  registry.register(plugin);
-  registry.register(sfPlugin);
+  registry.register(createModel01Plugin(m1Data));
+  registry.register(createModel02Plugin(m2Data));
+  registry.register(createModel03Plugin(m3Data));
+  registry.register(createModel04Plugin(m4Data));
+  plugin = registry.get(state.activeCarrierId) || registry.get("model-01");
+  const carrierSel = el("active-carrier");
+  if (carrierSel && plugin) carrierSel.value = plugin.id;
   helpInsureDataset = hiData;
   marketPolicies = hiData.policies || [];
-
-  renderSources([...(model04Data.sources || []), ...(sfData.sources || [])]);
   renderMarketTable();
   render();
 }

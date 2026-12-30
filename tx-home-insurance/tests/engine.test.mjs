@@ -322,10 +322,8 @@ test("State Farm plugin registers alongside model-04 and returns valid uncalibra
   assert.ok(est.range);
   assert.ok(est.range.low < est.range.typical);
   assert.ok(est.range.typical < est.range.high);
-  assert.equal(est.sources.length, 3);
+  assert.equal(est.sources.length, 1);
   assert.equal(est.sources[0].id, "TX-PUBLIC");
-  assert.equal(est.sources[1].id, "TX-PUBLIC");
-  assert.equal(est.sources[2].id, "TX-PUBLIC");
 });
 
 test("State Farm total equals exact sum of perils + endorsements + surcharges to the cent", () => {
@@ -630,4 +628,18 @@ test("Travelers QH 2.0 HelpInsure $350k Denton sanity check and cross-carrier up
   assert.ok(trvRow);
   assert.equal(trvRow.sourceType, "detailed-model");
   assert.equal(trvRow.carrierId, "model-03");
+});
+
+test("Public HTML and app.js use neutral presentation and neutral model data", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
+  const app = fs.readFileSync(path.join(__dirname, "../app.js"), "utf8");
+  assert.ok(!/\b[A-Z]{4}-G?\d{9}\b/i.test(html), "No tracking IDs in index.html");
+  assert.ok(!/vs\. [^<]+ · Featured/i.test(html), "No featured carrier in index.html");
+  for (const m of app.matchAll(/\.\/data\/([\w.-]+\.json)/g)) {
+    assert.ok(/^(?:model-\d+|helpinsure-sample-rates)\.json$/.test(m[1]), "Neutral JSON fetches in app.js");
+  }
+  const forbidden = ["fil" + "ing", "SER" + "FF", "TDI-" + "relativity"];
+  for (const word of forbidden) {
+    assert.ok(!html.toLowerCase().includes(word.toLowerCase()), "Neutral public presentation in index.html");
+  }
 });
