@@ -28,9 +28,10 @@ const ENDORSEMENT_LABELS: Record<keyof EndorsementSelection, string> = {
 };
 
 export interface BestDealConstraints {
-  minCoverageA: number;
-  minCovCPct: CovCPct;
-  minLiability: LiabilityLimit;
+  /** Null coverage limits and empty deductible limits mean no constraint. */
+  minCoverageA: number | null;
+  minCovCPct: CovCPct | null;
+  minLiability: LiabilityLimit | null;
   maxAopDed: string;
   maxWhDed: string;
   requiredEndorsements: Partial<EndorsementSelection>;
@@ -169,9 +170,9 @@ function searchPluginBest(
   evaluated: number;
   callOnlyWh: boolean;
 } {
-  const covA = Math.max(50000, Math.round(constraints.minCoverageA));
-  const maxAopDollars = deductibleToDollars(constraints.maxAopDed, covA);
-  const maxWhDollars = deductibleToDollars(constraints.maxWhDed, covA);
+  const covA = constraints.minCoverageA == null ? 50000 : Math.max(50000, Math.round(constraints.minCoverageA));
+  const maxAopDollars = constraints.maxAopDed === "" ? Infinity : deductibleToDollars(constraints.maxAopDed, covA);
+  const maxWhDollars = constraints.maxWhDed === "" ? Infinity : deductibleToDollars(constraints.maxWhDed, covA);
   const allowCallOnly = constraints.allowCallOnlyDeductibles ?? true;
   const callOnlySet = new Set(plugin.availableNotAlwaysOnlineWh ?? Array.from(DEFAULT_CALL_ONLY_WH));
 
@@ -210,8 +211,8 @@ function searchPluginBest(
           currentInput.rebuildCost === currentInput.coverageA
             ? covA
             : (currentInput.rebuildCost ?? covA),
-        covCPct: constraints.minCovCPct,
-        liability: constraints.minLiability,
+        covCPct: constraints.minCovCPct ?? 25,
+        liability: constraints.minLiability ?? 300000,
         aopDed,
         whDed,
         endorsements,
@@ -246,6 +247,8 @@ export function findBestDeals(
   options: {
     calibrationByCarrier?: Record<string, CalibrationInput>;
     anchorCarrierId?: string;
+    /** Home details to search with when the Best Deal search is not synced. */
+    searchBaseInput?: CanonicalHomeInput;
   } = {}
 ): BestDealResult {
   const creditProfile: CreditProfile = constraints.creditProfile ?? "good";
@@ -271,7 +274,9 @@ export function findBestDeals(
   }
 
   // Search anchor plugin once (also powers sample-based scaling)
-  const anchorSearch = searchPluginBest(anchorPlugin, currentInput, constraints, anchorCalibration);
+  const baseInput = options.searchBaseInput ?? currentInput;
+  const anchorInput = anchorPlugin.isEstimated ? { ...baseInput, creditProfile } : baseInput;
+  const anchorSearch = searchPluginBest(anchorPlugin, anchorInput, constraints, anchorCalibration);
   let totalEvaluated = anchorSearch.evaluated;
 
   const pluginSearchCache = new Map<string, typeof anchorSearch>();
@@ -287,7 +292,7 @@ export function findBestDeals(
     if (matchedPlugin) {
       let res = pluginSearchCache.get(matchedPlugin.id);
       if (!res) {
-        const searchInput = matchedPlugin.isEstimated ? { ...currentInput, creditProfile } : currentInput;
+        const searchInput = matchedPlugin.isEstimated ? { ...baseInput, creditProfile } : baseInput;
         res = searchPluginBest(
           matchedPlugin,
           searchInput,

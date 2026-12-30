@@ -463,14 +463,24 @@
         <div class="deal-layout">
           <section class="panel" aria-labelledby="deal-constraints-heading">
             <h3 id="deal-constraints-heading">Your Minimum Acceptable Coverage</h3>
+            <div class="deal-sync-controls" role="group" aria-label="Best Deal settings">
+              <div class="deal-sync-buttons">
+                <button type="button" class="btn" id="bd-generic-btn" aria-describedby="bd-sync-help">Generic</button>
+                <button type="button" class="btn" id="bd-sync-btn" aria-describedby="bd-sync-help">Sync</button>
+                <button type="button" class="btn" id="bd-clear-btn" aria-describedby="bd-sync-help">Clear</button>
+              </div>
+              <p class="deal-sync-status" id="bd-sync-status" role="status" aria-live="polite" aria-atomic="true" data-mode="synced"><span class="deal-sync-badge" id="bd-sync-badge" hidden></span> <span id="bd-sync-text">Synced with your inputs above</span></p>
+              <p class="deal-sync-help" id="bd-sync-help">Generic uses the example home. Sync follows your inputs above. Clear removes all coverage limits to find the cheapest options.</p>
+            </div>
             <div class="field-grid two-col">
               <div class="field">
                 <label for="bd-cov-a">Min Coverage A (Dwelling $)</label>
-                <input type="number" id="bd-cov-a" min="50000" max="3000000" step="10000" value="400000" />
+                <input type="number" id="bd-cov-a" min="50000" max="3000000" step="1000" value="400000" placeholder="No minimum" />
               </div>
               <div class="field">
                 <label for="bd-cov-c">Min Personal Property (Cov C)</label>
                 <select id="bd-cov-c">
+                  <option value="">No minimum</option>
                   <option value="25">25% of Cov A</option>
                   <option value="35">35% of Cov A</option>
                   <option value="50" selected>50% of Cov A</option>
@@ -484,13 +494,14 @@
               <div class="field">
                 <label for="bd-liability">Min Personal Liability</label>
                 <select id="bd-liability">
+                  <option value="">No minimum</option>
                   <option value="300000" selected>$300,000</option>
                   <option value="500000">$500,000</option>
                   <option value="1000000">$1,000,000</option>
                 </select>
               </div>
               <div class="field">
-                <label for="bd-credit">Credit Profile (Sample-Rate Comparison)</label>
+                <label for="bd-credit">Credit Profile</label>
                 <select id="bd-credit">
                   <option value="good" selected>Good Credit</option>
                   <option value="average">Average Credit</option>
@@ -502,6 +513,7 @@
               <div class="field">
                 <label for="bd-max-wh">Max Wind &amp; Hail Deductible</label>
                 <select id="bd-max-wh">
+                  <option value="">No maximum</option>
                   <option value="$2,000">$2,000 flat</option>
                   <option value="$5,000">$5,000 flat</option>
                   <option value="1%">1% of Cov A</option>
@@ -514,10 +526,12 @@
               <div class="field">
                 <label for="bd-max-aop">Max All Other Perils (AOP) Ded.</label>
                 <select id="bd-max-aop">
+                  <option value="">No maximum</option>
                   <option value="$1,000">$1,000 flat</option>
                   <option value="$2,000">$2,000 flat</option>
                   <option value="$5,000">$5,000 flat</option>
                   <option value="1%">1% of Cov A</option>
+                  <option value="1.5%">1.5% of Cov A</option>
                   <option value="$10,000">$10,000 flat</option>
                   <option value="2%" selected>2% of Cov A</option>
                   <option value="3%">3% of Cov A</option>
@@ -565,9 +579,11 @@
               </label>
             </div>
 
-            <div class="deal-actions-row">
-              <button type="button" class="btn" id="bd-sync-btn">Sync Minimums from My Coverage Above</button>
-            </div>
+            <details class="deal-home">
+              <summary>Home details: <span id="bd-home-summary">Built 2010 · Roof age 8 years · Good credit</span></summary>
+              <dl class="deal-home-list" id="bd-home-details"></dl>
+              <p class="deal-home-summary" id="bd-home-discounts"></p>
+            </details>
           </section>
 
           <div class="deal-results-col">

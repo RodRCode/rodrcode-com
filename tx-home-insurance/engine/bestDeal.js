@@ -76,9 +76,9 @@ function buildTradeoffs(current, candidate, callOnlyWh, eligibilityNote, sourceT
     return notes;
 }
 function searchPluginBest(plugin, currentInput, constraints, calibration) {
-    const covA = Math.max(50000, Math.round(constraints.minCoverageA));
-    const maxAopDollars = deductibleToDollars(constraints.maxAopDed, covA);
-    const maxWhDollars = deductibleToDollars(constraints.maxWhDed, covA);
+    const covA = constraints.minCoverageA == null ? 50000 : Math.max(50000, Math.round(constraints.minCoverageA));
+    const maxAopDollars = constraints.maxAopDed === "" ? Infinity : deductibleToDollars(constraints.maxAopDed, covA);
+    const maxWhDollars = constraints.maxWhDed === "" ? Infinity : deductibleToDollars(constraints.maxWhDed, covA);
     const allowCallOnly = constraints.allowCallOnlyDeductibles ?? true;
     const callOnlySet = new Set(plugin.availableNotAlwaysOnlineWh ?? Array.from(DEFAULT_CALL_ONLY_WH));
     const aopPool = (plugin.allowedAopDeductibles ?? DEFAULT_AOP_DEDUCTIBLES).filter((d) => deductibleToDollars(d, covA) <= maxAopDollars);
@@ -110,8 +110,8 @@ function searchPluginBest(plugin, currentInput, constraints, calibration) {
                 rebuildCost: currentInput.rebuildCost === currentInput.coverageA
                     ? covA
                     : (currentInput.rebuildCost ?? covA),
-                covCPct: constraints.minCovCPct,
-                liability: constraints.minLiability,
+                covCPct: constraints.minCovCPct ?? 25,
+                liability: constraints.minLiability ?? 300000,
                 aopDed,
                 whDed,
                 endorsements,
@@ -154,7 +154,9 @@ export function findBestDeals(currentInput, constraints, registry, helpInsure, o
         }
     }
     // Search anchor plugin once (also powers sample-based scaling)
-    const anchorSearch = searchPluginBest(anchorPlugin, currentInput, constraints, anchorCalibration);
+    const baseInput = options.searchBaseInput ?? currentInput;
+    const anchorInput = anchorPlugin.isEstimated ? { ...baseInput, creditProfile } : baseInput;
+    const anchorSearch = searchPluginBest(anchorPlugin, anchorInput, constraints, anchorCalibration);
     let totalEvaluated = anchorSearch.evaluated;
     const pluginSearchCache = new Map();
     pluginSearchCache.set(anchorPlugin.id, anchorSearch);
@@ -167,7 +169,7 @@ export function findBestDeals(currentInput, constraints, registry, helpInsure, o
         if (matchedPlugin) {
             let res = pluginSearchCache.get(matchedPlugin.id);
             if (!res) {
-                const searchInput = matchedPlugin.isEstimated ? { ...currentInput, creditProfile } : currentInput;
+                const searchInput = matchedPlugin.isEstimated ? { ...baseInput, creditProfile } : baseInput;
                 res = searchPluginBest(matchedPlugin, searchInput, constraints, options.calibrationByCarrier?.[matchedPlugin.id]);
                 pluginSearchCache.set(matchedPlugin.id, res);
                 totalEvaluated += res.evaluated;
