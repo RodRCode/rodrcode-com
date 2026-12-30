@@ -1,0 +1,171 @@
+{
+  "carrierId": "model-18",
+  "carrierName": "Twin City Fire (Hartford)",
+  "state": "TX",
+  "form": "HO-3",
+  "helpInsureNames": [
+    "TWIN CITY FIRE INSURANCE COMPANY"
+  ],
+  "isEstimated": true,
+  "modelBasis": "Published Texas HO-3 structure with representative deductible and roof curves calibrated to state sample rates",
+  "sampleRates": {
+    "good": 4712,
+    "average": 5670
+  },
+  "creditFactors": {
+    "good": 1,
+    "average": 1.203311
+  },
+  "perilShares": {
+    "windHail": 0.47,
+    "fireLightning": 0.16,
+    "waterWeather": 0.21,
+    "theftOther": 0.1,
+    "liability": 0.06
+  },
+  "baseAnnual": 4610.74,
+  "expenseFee": 95,
+  "surcharges": {
+    "fairPlanRate": 0.00099,
+    "vff": 1.6
+  },
+  "tables": {
+    "aoi": {
+      "150000": 0.5941,
+      "200000": 0.7078,
+      "250000": 0.816,
+      "300000": 0.9113,
+      "350000": 1,
+      "400000": 1.0949,
+      "500000": 1.2626,
+      "600000": 1.4334,
+      "750000": 1.6647,
+      "1000000": 2.0043,
+      "1250000": 2.4003,
+      "1500000": 2.7853
+    },
+    "aopDedPct": {
+      "1": 1,
+      "2": 0.968,
+      "3": 0.948,
+      "5": 0.922,
+      "10": 0.88,
+      "0.15": 1.045,
+      "0.29": 1.032,
+      "0.5": 1.02,
+      "0.71": 1.012,
+      "1.43": 0.985
+    },
+    "whDedPct": {
+      "1": 1,
+      "2": 0.845,
+      "3": 0.755,
+      "5": 0.64,
+      "10": 0.52,
+      "0.15": 1.18,
+      "0.29": 1.145,
+      "0.5": 1.1,
+      "0.71": 1.06,
+      "1.43": 0.928
+    },
+    "roofAge": {
+      "0": 0.56,
+      "3": 0.64,
+      "5": 0.7,
+      "8": 0.79,
+      "10": 0.85,
+      "12": 0.91,
+      "15": 1,
+      "20": 1.1,
+      "25": 1.15,
+      "30": 1.18
+    },
+    "homeAge": {
+      "0": 0.76,
+      "4": 0.82,
+      "10": 0.9,
+      "16": 0.96,
+      "20": 1,
+      "26": 1.03,
+      "36": 1.06,
+      "46": 1.08,
+      "56": 1.1,
+      "76": 1.12
+    },
+    "impactClass": {
+      "0": 1,
+      "1": 0.97,
+      "2": 0.93,
+      "3": 0.85,
+      "4": 0.77
+    },
+    "covCPct": {
+      "25": 0.965,
+      "35": 0.98,
+      "50": 1,
+      "75": 1.032,
+      "100": 1.064
+    },
+    "otherStructuresPct": {
+      "0": 0.985,
+      "5": 0.992,
+      "10": 1,
+      "15": 1.01,
+      "20": 1.02,
+      "30": 1.04
+    },
+    "lossOfUsePct": {
+      "10": 0.99,
+      "20": 1,
+      "30": 1.015,
+      "40": 1.03
+    },
+    "liabilityAdd": {
+      "300000": 0,
+      "500000": 18,
+      "1000000": 52
+    },
+    "medPayAdd": {
+      "1000": 0,
+      "5000": 12,
+      "10000": 24
+    },
+    "discounts": {
+      "claimsFree": 0.9,
+      "loyalty60Mo": 0.95,
+      "multiProductBank": 1,
+      "autoHomeBasic": 0.88,
+      "multiProductVpp": 0.98,
+      "connectedHome": 0.95
+    },
+    "endorsements": {
+      "homeProtectorPct": 0.04,
+      "waterDamagePct": 0.032,
+      "slabPct": 0.028,
+      "moldFlat": 95,
+      "technologyFlat": 48,
+      "earthquakePer1kCovA": 0.42
+    }
+  },
+  "uncalibratedRangeMultipliers": {
+    "low": 0.88,
+    "typical": 1,
+    "high": 1.2514
+  },
+  "assumedVariables": [
+    "Denton County, TX baseline territory calibrated to state sample rates",
+    "Brick veneer construction, owner-occupied primary residence, protection class 4",
+    "Representative Texas rating curves fill factors not published in public rate tables"
+  ],
+  "notes": [
+    "This carrier uses an estimated approximation calibrated to published Texas state sample rates.",
+    "Actual quotes vary by street-level territory, credit/insurance score tier, and underwriting eligibility."
+  ],
+  "sources": [
+    {
+      "id": "TX-ESTIMATE",
+      "description": "Twin City Fire (Hartford) (HO-3) estimated model calibrated to Texas state sample rates",
+      "effectiveDate": "2025-06-01"
+    }
+  ]
+}
