@@ -101,6 +101,7 @@ for (const field of bounds) {
 }
 
 test("Calibration input rejects out-of-range premiums with an inline message", options, async () => {
+  if (!await b.visible("options-calibration")) await b.click("toggle-calibration");
   const initial = await b.text("summary-headline-value");
   for (const value of [-100, 0, 299, 100001, 100000000, ""]) {
     await b.set("input-cal-premium", value);

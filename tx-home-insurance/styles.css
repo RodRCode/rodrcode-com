@@ -66,9 +66,68 @@ body {
   display: none !important;
 }
 
-html[data-view="simple"] .advanced-only {
+html[data-view="simple"] .advanced-only:not(.is-open),
+.section-options.is-closed {
   display: none !important;
 }
+
+.section-disclosure {
+  margin-top: 0.9rem;
+}
+.section-toggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--est-border);
+  border-radius: 10px;
+  background: var(--est-surface);
+  color: var(--est-accent);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.section-toggle:hover {
+  background: var(--est-accent-soft);
+  border-color: var(--est-accent);
+}
+.section-toggle:focus-visible {
+  outline: 2px solid var(--est-accent);
+  outline-offset: 2px;
+}
+.section-toggle-mark {
+  flex: 0 0 auto;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+.section-toggle[aria-expanded="true"] .section-toggle-mark {
+  transform: rotate(45deg);
+}
+.section-options {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--est-border);
+}
+.compare-card .filter-bar {
+  margin-bottom: 0.65rem;
+}
+@media (min-width: 768px) {
+  .compare-card > .filter-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #options-comparison .filter-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
 
 .est-main {
   max-width: 1120px;
@@ -1025,4 +1084,217 @@ button.wh-cell:focus-visible {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.3rem;
+}
+
+
+/* Searchable insurer and county dropdowns */
+.combo {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.combo.is-open {
+  z-index: 40;
+}
+.combo .combo-native,
+.combo .combo-native[hidden] {
+  display: none;
+}
+input.combo-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 0.65rem 2.6rem 0.65rem 0.85rem;
+  font-family: inherit;
+  font-size: 1rem;
+  color: var(--est-text);
+  background-color: var(--est-surface);
+  background-image: url("./chevron.svg");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 16px 16px;
+  border: 1.5px solid var(--est-border);
+  border-radius: 10px;
+  text-overflow: ellipsis;
+  cursor: text;
+  appearance: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+input.combo-input::placeholder {
+  color: var(--est-muted);
+  opacity: 1;
+}
+input.combo-input:hover {
+  border-color: var(--est-accent);
+}
+input.combo-input:focus {
+  border-color: var(--est-accent);
+  box-shadow: 0 0 0 3px var(--est-accent-soft);
+}
+input.combo-input[type="search"]::-webkit-search-cancel-button {
+  margin-right: 0;
+}
+.combo-panel {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 0.3rem);
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0.3rem;
+  background: var(--est-surface);
+  border: 1.5px solid var(--est-border);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
+}
+.combo-panel[hidden],
+.combo-list[hidden] {
+  display: none;
+}
+.combo.combo-up .combo-panel {
+  top: auto;
+  bottom: calc(100% + 0.3rem);
+}
+.combo-list {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 18rem;
+  max-height: min(18rem, 45vh);
+  max-height: min(18rem, 45dvh);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.combo.combo-compact .combo-list {
+  max-height: min(12rem, 32dvh);
+}
+.combo-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  box-sizing: border-box;
+  min-height: 46px;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  color: var(--est-text);
+  font-size: 0.95rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.combo-option.is-active {
+  background: var(--est-surface-alt);
+  outline: 1px solid var(--est-accent);
+  outline-offset: -1px;
+}
+.combo-option[aria-selected="true"] {
+  background: var(--est-accent-soft);
+  color: var(--est-accent);
+  font-weight: 600;
+}
+.combo-check {
+  flex: 0 0 auto;
+  font-weight: 700;
+}
+.combo-empty {
+  margin: 0;
+  padding: 0.85rem 0.75rem;
+  color: var(--est-muted);
+  font-size: 0.95rem;
+}
+@media (prefers-color-scheme: dark) {
+  input.combo-input {
+    background-image: url("./chevron-dark.svg");
+  }
+}
+
+/* Keep each help button right after its label text. */
+.label-row {
+  display: block;
+  position: relative;
+  line-height: 1.6;
+}
+.label-row > label {
+  display: inline;
+}
+.label-row > .info-wrap {
+  position: static;
+}
+.label-row .info-btn {
+  display: inline-block;
+  vertical-align: middle;
+}
+.label-row .info-pop {
+  top: 100%;
+  left: 0;
+}
+
+.group-shared {
+  margin: 0 0 0.75rem;
+  color: var(--est-muted);
+  font-size: 0.82rem;
+}
+
+.policy-default-note {
+  margin: 0 0 0.5rem;
+  color: var(--est-muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  font-weight: 400;
+}
+.field > .policy-default-note {
+  margin-bottom: 0;
+}
+
+/* Reserve room for the help button so it stays beside the label. */
+.label-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+.label-row > label {
+  display: block;
+  min-width: 0;
+}
+.label-row > .info-wrap {
+  flex: 0 0 auto;
+  margin: 0 0 0.05rem;
+}
+
+.label-row {
+  display: block;
+}
+.label-row > label,
+.label-row .label-tail label {
+  display: inline;
+}
+.label-tail {
+  white-space: nowrap;
+}
+.label-row .label-tail > .info-wrap {
+  display: inline-flex;
+  vertical-align: middle;
+  margin: 0 0 0 0.3rem;
+}
+.group-shared-details > .pill {
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 0;
+  color: var(--est-muted);
+  font-size: 0.82rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.group-shared-details {
+  gap: 0.25rem 0.75rem;
 }

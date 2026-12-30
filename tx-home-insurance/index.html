@@ -72,7 +72,7 @@
         <div class="input-grid">
           <!-- Location first -->
           <div class="field">
-            <label for="input-county">Texas County</label>
+            <label for="input-county">Texas county</label>
             <select id="input-county" name="county" class="modern-select" aria-describedby="help-location"></select>
             <p class="field-help" id="help-location">Covers all 254 Texas counties. Coastal and hail-prone counties price very differently from West or Central Texas.</p>
           </div>
@@ -115,18 +115,6 @@
             <p class="field-error" id="err-roof-age" role="alert" aria-live="polite"></p>
           </div>
 
-          <!-- Impact Resistant Roof -->
-          <div class="field">
-            <div class="label-row"><label for="input-impact-class">Is your roof impact-resistant?</label><span class="info-wrap"><button type="button" class="info-btn" data-info="roof" aria-expanded="false" aria-controls="info-roof" aria-label="What does an impact-resistant roof mean?">?</button><span class="info-pop" id="info-roof" role="note" hidden></span></span></div>
-            <select id="input-impact-class" name="impactClass" class="modern-select">
-              <option value="0" selected>No, standard roof</option>
-              <option value="1">Yes, basic impact resistance</option>
-              <option value="2">Yes, moderate impact resistance</option>
-              <option value="3">Yes, strong impact resistance</option>
-              <option value="4">Yes, highest impact resistance</option>
-            </select>
-          </div>
-
           <!-- Deductibles -->
           <div class="field">
             <div class="label-row"><label for="input-aop-ded">Deductible for most claims (fire, theft, water)</label><span class="info-wrap"><button type="button" class="info-btn" data-info="deductible" aria-expanded="false" aria-controls="info-deductible" aria-label="What does a deductible mean?">?</button><span class="info-pop" id="info-deductible" role="note" hidden></span></span></div>
@@ -154,6 +142,33 @@
             </select>
           </div>
 
+          <!-- Insurer Selector -->
+          <div class="field field-wide">
+            <label for="input-carrier">Insurance company</label>
+            <p class="policy-default-note" id="carrier-default-note">All policies are standard (covers most risks) unless noted.</p>
+            <select id="input-carrier" name="carrierId" class="modern-select" aria-describedby="carrier-default-note help-carrier"></select>
+            <p class="field-help" id="help-carrier">Some insurers have detailed price estimates. Others only have a rough estimate, shown as a price range.</p>
+          </div>
+        </div>
+
+        <!-- CALIBRATION (works for ANY insurer) -->
+
+<div class="section-disclosure" data-section="home">
+<button type="button" class="section-toggle" id="toggle-home" aria-expanded="false" aria-controls="options-home"><span class="section-toggle-mark" aria-hidden="true"></span><span>More options: roof &amp; credit</span></button>
+<div class="advanced-only section-options " id="options-home">
+<div class="input-grid">
+          <!-- Impact Resistant Roof -->
+          <div class="field">
+            <div class="label-row"><label for="input-impact-class">Is your roof impact-resistant?</label><span class="info-wrap"><button type="button" class="info-btn" data-info="roof" aria-expanded="false" aria-controls="info-roof" aria-label="What does an impact-resistant roof mean?">?</button><span class="info-pop" id="info-roof" role="note" hidden></span></span></div>
+            <select id="input-impact-class" name="impactClass" class="modern-select">
+              <option value="0" selected>No, standard roof</option>
+              <option value="1">Yes, basic impact resistance</option>
+              <option value="2">Yes, moderate impact resistance</option>
+              <option value="3">Yes, strong impact resistance</option>
+              <option value="4">Yes, highest impact resistance</option>
+            </select>
+          </div>
+
           <!-- Credit Tier -->
           <div class="field">
             <div class="label-row"><label for="input-credit">Credit level</label><span class="info-wrap"><button type="button" class="info-btn" data-info="credit" aria-expanded="false" aria-controls="info-credit" aria-label="What does credit level mean?">?</button><span class="info-pop" id="info-credit" role="note" hidden></span></span></div>
@@ -164,18 +179,13 @@
             <p class="field-help" id="help-credit">Insurers often charge more when credit is average. If you enter your current premium below, we use your real price instead.</p>
           </div>
 
-          <!-- Insurer Selector -->
-          <div class="field field-wide">
-            <label for="input-carrier">Insurer to look at in detail</label>
-            <select id="input-carrier" name="carrierId" class="modern-select" aria-describedby="help-carrier"></select>
-            <p class="field-help" id="help-carrier">Some insurers have detailed price estimates. Others only have a rough estimate, shown as a price range.</p>
-          </div>
-        </div>
-
-        <!-- ADVANCED-ONLY CONTROLS -->
-        <div class="advanced-only adv-section">
-          <h3 class="sub-heading">Coverage amounts, add-ons &amp; discounts</h3>
-          <div class="input-grid">
+</div>
+</div>
+</div>
+<div class="section-disclosure" data-section="coverage">
+<button type="button" class="section-toggle" id="toggle-coverage" aria-expanded="false" aria-controls="options-coverage"><span class="section-toggle-mark" aria-hidden="true"></span><span>More options: coverage amounts</span></button>
+<div class="advanced-only section-options " id="options-coverage">
+<div class="input-grid">
             <div class="field">
               <label for="input-rebuild">Estimated rebuild cost</label>
               <div class="input-prefix-wrap">
@@ -214,7 +224,11 @@
               </select>
             </div>
           </div>
-
+</div>
+</div>
+<div class="section-disclosure" data-section="addons">
+<button type="button" class="section-toggle" id="toggle-addons" aria-expanded="false" aria-controls="options-addons"><span class="section-toggle-mark" aria-hidden="true"></span><span>More options: add-ons &amp; discounts</span></button>
+<div class="advanced-only section-options " id="options-addons">
           <div class="check-groups">
             <fieldset class="check-group">
               <legend>Optional add-ons</legend><span class="info-wrap"><button type="button" class="info-btn" data-info="addons" aria-expanded="false" aria-controls="info-addons" aria-label="What does an add-on mean?">?</button><span class="info-pop" id="info-addons" role="note" hidden></span></span>
@@ -235,9 +249,11 @@
               <label class="check-item"><input type="checkbox" id="disc-multiProductBank" /> Multi-Product Discount</label>
             </fieldset>
           </div>
-        </div>
-
-        <!-- CALIBRATION (works for ANY insurer) -->
+</div>
+</div>
+<div class="section-disclosure" data-section="calibration">
+<button type="button" class="section-toggle" id="toggle-calibration" aria-expanded="false" aria-controls="options-calibration"><span class="section-toggle-mark" aria-hidden="true"></span><span>More options: current premium</span></button>
+<div class="advanced-only section-options " id="options-calibration">
         <div class="cal-box">
           <div class="cal-head">
             <div>
@@ -256,6 +272,8 @@
           <p class="field-error" id="err-cal" role="alert" aria-live="polite"></p>
           <p class="cal-status" id="cal-status" aria-live="polite"></p>
         </div>
+</div>
+</div>
       </form>
     </section>
 
@@ -307,10 +325,15 @@
       </div>
 
       <!-- Advanced: Peril Breakdown & Assumptions -->
-      <div class="advanced-only sub-panel">
+<div class="section-disclosure" data-section="results">
+<button type="button" class="section-toggle" id="toggle-results" aria-expanded="false" aria-controls="options-results"><span class="section-toggle-mark" aria-hidden="true"></span><span>More options: price breakdown by type of damage</span></button>
+<div class="advanced-only section-options " id="options-results">
+      <div class="sub-panel">
         <h3 class="sub-heading">Price breakdown by type of damage</h3>
         <div id="peril-breakdown" class="peril-list"></div>
       </div>
+</div>
+</div>
 
       <details class="assumptions-details">
         <summary>What we assumed for this insurer</summary>
@@ -331,6 +354,15 @@
 
       <div class="filter-bar">
         <div class="filter-field">
+          <label for="compare-search">Filter by insurance company</label>
+          <input id="compare-search" type="search" placeholder="Type to search insurers…" autocomplete="off" />
+        </div>
+      </div>
+<div class="section-disclosure" data-section="comparison">
+<button type="button" class="section-toggle" id="toggle-comparison" aria-expanded="false" aria-controls="options-comparison"><span class="section-toggle-mark" aria-hidden="true"></span><span>More options: comparison filters</span></button>
+<div class="advanced-only section-options " id="options-comparison">
+<div class="filter-bar">
+        <div class="filter-field">
           <div class="label-row"><label for="compare-form-filter">Which policy types to compare</label><span class="info-wrap"><button type="button" class="info-btn" data-info="policytype2" aria-expanded="false" aria-controls="info-policytype2" aria-label="What does policy type mean?">?</button><span class="info-pop" id="info-policytype2" role="note" hidden></span></span></div>
           <select id="compare-form-filter" class="modern-select">
             <option value="ho3-equivalent" selected>Similar policy types only</option>
@@ -338,14 +370,12 @@
             <option value="all">Show all policy types</option>
           </select>
         </div>
-        <div class="filter-field">
-          <label for="compare-search">Filter by Insurer Name</label>
-          <input id="compare-search" type="search" placeholder="Search insurers..." autocomplete="off" />
-        </div>
         <label class="check-item filter-check">
           <input type="checkbox" id="compare-include-elig" checked /> Include insurers with membership or eligibility rules
         </label>
-      </div>
+</div>
+</div>
+</div>
       <p class="field-help" id="compare-filter-summary"></p>
 
       <div id="compare-empty-state" class="empty-state hidden" role="status">
@@ -353,6 +383,8 @@
         <p>Try clearing your search text or choosing "Show all policy types".</p>
         <button type="button" id="btn-reset-compare-filters" class="btn btn-secondary">Reset Filters</button>
       </div>
+
+      <p class="policy-default-note" id="compare-default-note">All policies are standard (covers most risks) unless noted.</p>
 
       <!-- Group A: Detailed Rate Models -->
       <div id="detailed-group" class="compare-group">
@@ -384,6 +416,9 @@
       </div>
 
       <div class="lowest-controls">
+<div class="section-disclosure" data-section="lowest">
+<button type="button" class="section-toggle" id="toggle-lowest" aria-expanded="false" aria-controls="options-lowest"><span class="section-toggle-mark" aria-hidden="true"></span><span>More options: adjust this search</span></button>
+<div class="advanced-only section-options " id="options-lowest">
         <div class="input-grid">
           <div class="field">
             <label for="low-min-cov">Lowest dwelling coverage to consider</label>
@@ -415,9 +450,12 @@
           <button type="button" id="btn-low-typical" class="btn btn-secondary">Typical TX Home</button>
           <button type="button" id="btn-low-reset" class="btn btn-secondary">Widest choices</button>
         </div>
+</div>
+</div>
         <p class="field-help" id="low-sync-status">Synced automatically with your home inputs above.</p>
       </div>
 
+      <p class="policy-default-note" id="lowest-default-note">All policies are standard (covers most risks) unless noted.</p>
       <div id="lowest-results" class="lowest-results"></div>
     </section>
 
@@ -456,7 +494,7 @@
         <dt>Add-on</dt><dd>Optional extra coverage you can add to a policy, such as water backup or foundation coverage. Insurers may call these "endorsements".</dd>
         <dt>Extended replacement cost</dt><dd>An add-on that pays extra, above your dwelling coverage, if rebuilding costs more than expected.</dd>
         <dt>Impact-resistant roof</dt><dd>A roof built to resist hail damage. Insurers often give a discount for one. Roof ratings run from basic to highest resistance.</dd>
-        <dt>Policy type</dt><dd>The kind of homeowners policy. <strong>Standard</strong> covers most risks unless the policy excludes them. <strong>Broader</strong> covers more, including some things standard policies leave out. <strong>Broad</strong> covers a listed set of risks. <strong>Basic</strong> covers only the risks it names. <strong>High-value home</strong> policies are for expensive homes. For readers who want the industry names: Standard is often called HO-3, Broader HO-5, Broad HO-B, Basic HO-A, and high-value policies HV-3 or HO-C.</dd>
+        <dt>Policy type</dt><dd>The kind of homeowners policy. An unlabeled policy is a standard policy; only other policy types are labeled. <strong>Standard</strong> covers most risks unless the policy excludes them. <strong>Broader</strong> covers more, including some things standard policies leave out. <strong>Broad</strong> covers a listed set of risks. <strong>Basic</strong> covers only the risks it names. <strong>High-value home</strong> policies are for expensive homes. For readers who want the industry names: Standard is often called HO-3, Broader HO-5, Broad HO-B, Basic HO-A, and high-value policies HV-3 or HO-C.</dd>
         <dt>Credit level</dt><dd>Many Texas insurers use credit-based insurance scores when setting prices. This tool offers a simple Good or Average choice.</dd>
         <dt>Using your current premium</dt><dd>If you enter what you pay now, we adjust that insurer's estimate to match your real price, then show how changes would move it. This is sometimes called "calibration".</dd>
         <dt>How reliable</dt><dd>High, Medium, or Low shows how much to trust an estimate. See "How reliable is an estimate?" above.</dd>
