@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createModel04Plugin, CarrierRegistry, interpolateDeductible, getItvFactor } from "../engine/index.js";
+import { createModel04Plugin, createModel05Plugin, CarrierRegistry, interpolateDeductible, getItvFactor } from "../engine/index.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const data = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/model-04.json"), "utf8"));
@@ -642,4 +642,39 @@ test("Public HTML and app.js use neutral presentation and neutral model data", (
   for (const word of forbidden) {
     assert.ok(!html.toLowerCase().includes(word.toLowerCase()), "Neutral public presentation in index.html");
   }
+});
+
+const m05Data = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/model-05.json"), "utf8"));
+const m05Plugin = createModel05Plugin(m05Data);
+
+test("model-05 affiliate shares model-04 rating with its own base rates and maps to its compare row", () => {
+  assert.equal(m05Plugin.id, "model-05");
+  const hiProfile = {
+    ...GENERIC_TX_HOME,
+    coverageA: 350000,
+    rebuildCost: 350000,
+    aopDed: "1%",
+    whDed: "1%",
+    yearBuilt: 2006,
+    roofAge: 15,
+    medPay: 1000,
+  };
+  const e05 = m05Plugin.estimate(hiProfile);
+  const e04 = plugin.estimate(hiProfile);
+  assert.ok(e05.total > 0);
+  assert.notEqual(e05.total, e04.total);
+  // Same rating structure: identical inputs except base rates, so totals stay within 15% of model-04
+  assert.ok(Math.abs(e05.total / e04.total - 1) < 0.15, `model-05 diverges from model-04: ${e05.total} vs ${e04.total}`);
+  const lineSum = Object.values(e05.perils).reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(lineSum - e05.sec12ExFee) < 0.05);
+
+  const registry = new CarrierRegistry();
+  registry.register(createModel01Plugin(JSON.parse(fs.readFileSync(path.join(__dirname, "../data/model-01.json"), "utf8"))));
+  registry.register(plugin);
+  registry.register(m05Plugin);
+  const cc = estimateAcrossCarriers(GENERIC_TX_HOME, registry, sfHelpInsure, { creditProfile: "good" });
+  const row = cc.rows.find((r) => r.insurer === "USAA CASUALTY INSURANCE COMPANY");
+  assert.ok(row);
+  assert.equal(row.sourceType, "detailed-model");
+  assert.equal(row.carrierId, "model-05");
 });
