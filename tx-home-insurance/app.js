@@ -9,6 +9,12 @@ import {
   createModel07Plugin,
   createModel08Plugin,
   createModel09Plugin,
+  createModel13Plugin,
+  createModel14Plugin,
+  createModel20Plugin,
+  createModel21Plugin,
+  createModel25Plugin,
+  createModel27Plugin,
   estimateAcrossCarriers,
   findBestDeals,
 } from "./engine/index.js";
@@ -116,7 +122,7 @@ function loadSavedState() {
     if (!raw) return;
     const parsed = JSON.parse(raw);
     if (parsed && parsed.input) {
-      if (parsed.activeCarrierId && /^model-0[1-9]$/.test(parsed.activeCarrierId)) {
+      if (parsed.activeCarrierId && /^model-\d{2}$/.test(parsed.activeCarrierId)) {
         state.activeCarrierId = parsed.activeCarrierId;
       }
       state.mode = parsed.mode === "calibrated" ? "calibrated" : "range";
@@ -242,9 +248,10 @@ function syncCarrierPicker() {
   const badge = el("carrier-confidence");
   if (badge && plugin && helpInsureDataset) {
     const calibrated = state.mode === "calibrated" && state.calibration;
-    const confidence = calibrated ? "High" : "Medium";
+    const isEst = Boolean(plugin.isEstimated);
+    const confidence = isEst ? (calibrated ? "Medium" : "Low") : calibrated ? "High" : "Medium";
     badge.className = "badge conf-" + confidence.toLowerCase();
-    badge.textContent = "Confidence: " + confidence;
+    badge.textContent = isEst ? "Confidence: " + confidence + " (Estimated)" : "Confidence: " + confidence;
     badge.hidden = false;
   }
 }
@@ -1314,40 +1321,34 @@ async function init() {
   syncFormFromState();
   bindEvents();
 
-  const [m1Resp, m2Resp, m3Resp, m4Resp, m5Resp, m6Resp, m7Resp, m8Resp, m9Resp, hiResp] = await Promise.all([
-    fetch("./data/model-01.json"),
-    fetch("./data/model-02.json"),
-    fetch("./data/model-03.json"),
-    fetch("./data/model-04.json"),
-    fetch("./data/model-05.json"),
-    fetch("./data/model-06.json"),
-    fetch("./data/model-07.json"),
-    fetch("./data/model-08.json"),
-    fetch("./data/model-09.json"),
+  const modelSpecs = [
+    [fetch("./data/model-01.json"), (d) => createModel01Plugin(d)],
+    [fetch("./data/model-02.json"), (d) => createModel02Plugin(d)],
+    [fetch("./data/model-03.json"), (d) => createModel03Plugin(d)],
+    [fetch("./data/model-04.json"), (d) => createModel04Plugin(d)],
+    [fetch("./data/model-05.json"), (d) => createModel05Plugin(d)],
+    [fetch("./data/model-06.json"), (d) => createModel06Plugin(d)],
+    [fetch("./data/model-07.json"), (d) => createModel07Plugin(d)],
+    [fetch("./data/model-08.json"), (d) => createModel08Plugin(d)],
+    [fetch("./data/model-09.json"), (d) => createModel09Plugin(d)],
+    [fetch("./data/model-13.json"), (d) => createModel13Plugin(d)],
+    [fetch("./data/model-14.json"), (d) => createModel14Plugin(d)],
+    [fetch("./data/model-20.json"), (d) => createModel20Plugin(d)],
+    [fetch("./data/model-21.json"), (d) => createModel21Plugin(d)],
+    [fetch("./data/model-25.json"), (d) => createModel25Plugin(d)],
+    [fetch("./data/model-27.json"), (d) => createModel27Plugin(d)],
+  ];
+  const [hiResp, ...modelResps] = await Promise.all([
     fetch("./data/helpinsure-sample-rates.json"),
+    ...modelSpecs.map(([p]) => p),
   ]);
-  const [m1Data, m2Data, m3Data, m4Data, m5Data, m6Data, m7Data, m8Data, m9Data, hiData] = await Promise.all([
-    m1Resp.json(),
-    m2Resp.json(),
-    m3Resp.json(),
-    m4Resp.json(),
-    m5Resp.json(),
-    m6Resp.json(),
-    m7Resp.json(),
-    m8Resp.json(),
-    m9Resp.json(),
+  const [hiData, ...modelDatas] = await Promise.all([
     hiResp.json(),
+    ...modelResps.map((r) => r.json()),
   ]);
-
-  registry.register(createModel01Plugin(m1Data));
-  registry.register(createModel02Plugin(m2Data));
-  registry.register(createModel03Plugin(m3Data));
-  registry.register(createModel04Plugin(m4Data));
-  registry.register(createModel05Plugin(m5Data));
-  registry.register(createModel06Plugin(m6Data));
-  registry.register(createModel07Plugin(m7Data));
-  registry.register(createModel08Plugin(m8Data));
-  registry.register(createModel09Plugin(m9Data));
+  for (let i = 0; i < modelSpecs.length; i++) {
+    registry.register(modelSpecs[i][1](modelDatas[i]));
+  }
   plugin = registry.get(state.activeCarrierId) || registry.get("model-01");
   const carrierSel = el("active-carrier");
   if (carrierSel && plugin) carrierSel.value = plugin.id;

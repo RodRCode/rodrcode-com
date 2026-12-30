@@ -287,9 +287,10 @@ export function findBestDeals(
     if (matchedPlugin) {
       let res = pluginSearchCache.get(matchedPlugin.id);
       if (!res) {
+        const searchInput = matchedPlugin.isEstimated ? { ...currentInput, creditProfile } : currentInput;
         res = searchPluginBest(
           matchedPlugin,
-          currentInput,
+          searchInput,
           constraints,
           options.calibrationByCarrier?.[matchedPlugin.id]
         );
@@ -298,10 +299,22 @@ export function findBestDeals(
       }
 
       const isCalibrated = res.bestEst.mode !== "uncalibrated_range";
-      const confidence: ConfidenceLevel = isCalibrated ? "High" : "Medium";
-      const confidenceReason = isCalibrated
-        ? "Carrier model engine calibrated to your declarations"
-        : "Carrier model engine (uncalibrated range)";
+      const isEst = Boolean(matchedPlugin.isEstimated);
+      const sourceType: EstimateSourceType = isEst ? "estimated-model" : "detailed-model";
+      const confidence: ConfidenceLevel = isEst
+        ? isCalibrated
+          ? "Medium"
+          : "Low"
+        : isCalibrated
+          ? "High"
+          : "Medium";
+      const confidenceReason = isEst
+        ? isCalibrated
+          ? "Estimated carrier model calibrated to your declarations"
+          : "Estimated carrier model calibrated to state sample rates"
+        : isCalibrated
+          ? "Carrier model engine calibrated to your declarations"
+          : "Carrier model engine (uncalibrated range)";
       const range = res.bestEst.range ?? {
         low: roundCents(res.bestEst.total * 0.98),
         typical: res.bestEst.total,
@@ -315,7 +328,7 @@ export function findBestDeals(
         insurer: policy.insurer,
         policyForm: matchedPlugin.form,
         carrierId: matchedPlugin.id,
-        sourceType: "detailed-model",
+        sourceType,
         confidence,
         confidenceReason,
         estimatedAnnual: res.bestEst.total,
@@ -328,7 +341,7 @@ export function findBestDeals(
           res.bestInput,
           res.callOnlyWh,
           elig.note,
-          "detailed-model"
+          sourceType
         ),
         eligibilityNote: elig.note,
         isMilitaryOnly: elig.isMilitaryOnly,
