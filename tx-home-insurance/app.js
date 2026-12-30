@@ -1,5 +1,6 @@
 import {
   CarrierRegistry,
+  createModel02Plugin,
   createModel04Plugin,
   estimateAcrossCarriers,
   findBestDeals,
@@ -891,19 +892,23 @@ async function init() {
   syncFormFromState();
   bindEvents();
 
-  const [model04Resp, hiResp] = await Promise.all([
+  const [model04Resp, sfResp, hiResp] = await Promise.all([
     fetch("./data/model-04.json"),
+    fetch("./data/model-02.json"),
     fetch("./data/helpinsure-sample-rates.json"),
   ]);
   const model04Data = await model04Resp.json();
+  const sfData = await sfResp.json();
   const hiData = await hiResp.json();
 
   plugin = createModel04Plugin(model04Data);
+  const sfPlugin = createModel02Plugin(sfData);
   registry.register(plugin);
+  registry.register(sfPlugin);
   helpInsureDataset = hiData;
   marketPolicies = hiData.policies || [];
 
-  renderSources(model04Data.sources || []);
+  renderSources([...(model04Data.sources || []), ...(sfData.sources || [])]);
   renderMarketTable();
   render();
 }
