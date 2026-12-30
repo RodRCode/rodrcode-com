@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createModel04Plugin, createModel05Plugin, createModel06Plugin, createModel07Plugin, createModel08Plugin, CarrierRegistry, interpolateDeductible, getItvFactor } from "../engine/index.js";
+import { createModel04Plugin, createModel05Plugin, createModel06Plugin, createModel07Plugin, createModel08Plugin, createModel09Plugin, CarrierRegistry, interpolateDeductible, getItvFactor } from "../engine/index.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const data = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/model-04.json"), "utf8"));
@@ -779,4 +779,36 @@ test("model-08 component engine reproduces the public Denton $350k good-credit s
   assert.ok(row);
   assert.equal(row.sourceType, "detailed-model");
   assert.equal(row.carrierId, "model-08");
+});
+
+const m09Data = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/model-09.json"), "utf8"));
+const m09Plugin = createModel09Plugin(m09Data);
+
+test("model-09 peril engine lands within 5% of the public Denton $350k good-credit sample", () => {
+  assert.equal(m09Plugin.id, "model-09");
+  const hiProfile = {
+    ...GENERIC_TX_HOME,
+    coverageA: 350000,
+    rebuildCost: 350000,
+    aopDed: "1%",
+    whDed: "1%",
+    yearBuilt: 2006,
+    roofAge: 15,
+    medPay: 1000,
+  };
+  const e = m09Plugin.estimate(hiProfile);
+  assert.ok(Math.abs(e.total / 3781 - 1) < 0.05, `model-09 sample check: ${e.total} vs 3781`);
+  const lineSum = Object.values(e.perils).reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(lineSum - e.sec12ExFee) < 1.5);
+  assert.ok(m09Plugin.estimate({ ...hiProfile, whDed: "2%" }).total < e.total);
+  assert.ok(m09Plugin.estimate({ ...hiProfile, whDed: "3%" }).total < m09Plugin.estimate({ ...hiProfile, whDed: "2%" }).total);
+
+  const registry = new CarrierRegistry();
+  registry.register(createModel01Plugin(JSON.parse(fs.readFileSync(path.join(__dirname, "../data/model-01.json"), "utf8"))));
+  registry.register(m09Plugin);
+  const cc = estimateAcrossCarriers(GENERIC_TX_HOME, registry, sfHelpInsure, { creditProfile: "good" });
+  const row = cc.rows.find((r) => r.insurer === "INTEGON NATIONAL INSURANCE COMPANY");
+  assert.ok(row);
+  assert.equal(row.sourceType, "detailed-model");
+  assert.equal(row.carrierId, "model-09");
 });
