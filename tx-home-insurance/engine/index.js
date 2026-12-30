@@ -8,3 +8,4 @@ export * from "./carriers/model-04.js";
 export * from "./crossCarrier.js";
 export * from "./bestDeal.js";
 export * from "./carriers/model-05.js";
+export * from "./carriers/model-06.js";
