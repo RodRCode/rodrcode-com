@@ -204,6 +204,11 @@ function plainAssumption(text, county) {
 
 function plainNote(text) {
   const t = String(text);
+  let m;
+  if ((m = t.match(/^AOP deductible: (.+)$/))) return "Deductible for most claims: " + plainDeductible(m[1]);
+  if ((m = t.match(/^Wind\/Hail deductible: (.+)$/))) return "Wind & hail deductible: " + plainDeductible(m[1]);
+  if ((m = t.match(/^Personal property: (\d+)%$/))) return "Personal belongings coverage: " + m[1] + "% of dwelling coverage";
+  if ((m = t.match(/^Liability: \$(\d+)k$/))) return "Liability: " + fmtMoney(Number(m[1]) * 1000);
   if (/Rough market estimate calibrated/.test(t)) return "Rough estimate based on public Texas sample prices. Treat it as a range, not a quote.";
   if (/estimated approximation/.test(t)) return "This insurer's price is a rough estimate based on public Texas sample prices.";
   if (/street-level territory/.test(t)) return "Actual quotes vary by neighborhood, credit, and whether the insurer will cover your home.";
@@ -870,7 +875,7 @@ function renderComparisonAndLowest() {
               "</span>" +
               "</div>" +
               '<p class="cc-note">' +
-              escapeHtml(o.tradeoffs.join(" · ")) +
+              escapeHtml(o.tradeoffs.map(plainNote).join(" · ")) +
               "</p>" +
               "</article>"
             );
