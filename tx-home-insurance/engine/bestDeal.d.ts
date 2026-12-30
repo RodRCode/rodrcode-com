@@ -1,9 +1,10 @@
 import type { CalibrationInput, CanonicalHomeInput, ConfidenceLevel, CovCPct, CreditProfile, EndorsementSelection, EstimateSourceType, HelpInsureDataset, LiabilityLimit } from "./types.js";
 import type { CarrierRegistry } from "./registry.js";
 export interface BestDealConstraints {
-    minCoverageA: number;
-    minCovCPct: CovCPct;
-    minLiability: LiabilityLimit;
+    /** Null coverage limits and empty deductible limits mean no constraint. */
+    minCoverageA: number | null;
+    minCovCPct: CovCPct | null;
+    minLiability: LiabilityLimit | null;
     maxAopDed: string;
     maxWhDed: string;
     requiredEndorsements: Partial<EndorsementSelection>;
@@ -47,4 +48,6 @@ export declare function deductibleToDollars(ded: string, coverageA: number): num
 export declare function findBestDeals(currentInput: CanonicalHomeInput, constraints: BestDealConstraints, registry: CarrierRegistry, helpInsure: HelpInsureDataset, options?: {
     calibrationByCarrier?: Record<string, CalibrationInput>;
     anchorCarrierId?: string;
+    /** Home details to search with when the Best Deal search is not synced. */
+    searchBaseInput?: CanonicalHomeInput;
 }): BestDealResult;

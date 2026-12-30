@@ -127,6 +127,8 @@ let state = {
   calibration: null,
   compare: structuredClone(DEFAULT_COMPARE),
   bestDeal: structuredClone(DEFAULT_BEST_DEAL),
+  bestDealSync: "synced",
+  bestDealHome: null,
 };
 
 function loadSavedState() {
@@ -149,6 +151,13 @@ function loadSavedState() {
       if (parsed.compare) {
         state.compare = { ...structuredClone(DEFAULT_COMPARE), ...parsed.compare };
       }
+      if (["custom", "generic", "cleared"].includes(parsed.bestDealSync) && parsed.bestDeal && parsed.bestDealHome) {
+        state.bestDealSync = parsed.bestDealSync;
+        state.bestDealHome = {
+          ...structuredClone(DEFAULT_INPUT),
+          ...parsed.bestDealHome,
+        };
+      }
       if (parsed.bestDeal) {
         state.bestDeal = {
           ...structuredClone(DEFAULT_BEST_DEAL),
@@ -166,6 +175,7 @@ function loadSavedState() {
 }
 
 function saveState() {
+  updateSyncedBestDeal();
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
@@ -315,11 +325,104 @@ function syncFormFromState() {
   el("cc-search").value = state.compare.search || "";
   el("cc-toggle-all").textContent = state.compare.showAll ? "Show Top 10" : "Show All 29";
 
-  // Best-deal controls
+  syncBestDealForm();
+  syncSimpleControls();
+}
+
+function updateSyncedBestDeal() {
+  if (state.bestDealSync !== "synced") return;
+  const inp = state.input;
+  state.bestDeal = {
+    minCoverageA: inp.coverageA,
+    minCovCPct: inp.covCPct,
+    minLiability: inp.liability,
+    maxWhDed: inp.whDed,
+    maxAopDed: inp.aopDed,
+    requiredEndorsements: { ...inp.endorsements },
+    includeMilitaryOnly: Boolean(state.compare.includeMilitaryOnly),
+    allowCallOnlyDeductibles: true,
+    creditProfile: state.compare.creditProfile === "average" ? "average" : "good",
+  };
+  state.bestDealHome = null;
+}
+
+function bestDealHomeInput() {
+  return state.bestDealSync === "synced" ? state.input : (state.bestDealHome || state.input);
+}
+
+function syncBestDealFormIfSynced() {
+  if (state.bestDealSync === "synced") syncBestDealForm();
+}
+
+function stopBestDealSync() {
+  if (state.bestDealSync === "synced") {
+    state.bestDealHome = structuredClone(state.input);
+  }
+  state.bestDealSync = "custom";
+}
+
+function setTextIfChanged(id, text) {
+  const target = el(id);
+  if (target && target.textContent !== text) target.textContent = text;
+}
+
+function renderBestDealStatus() {
+  let status = "Synced with your inputs above";
+  if (state.bestDealSync !== "synced") {
+    let detail = "Custom settings.";
+    if (state.bestDealSync === "generic") detail = "Generic example.";
+    if (state.bestDealSync === "cleared") detail = "No coverage limits set.";
+    if (el("bd-sync-badge").textContent !== "Custom — not synced") {
+      el("bd-sync-badge").textContent = "Custom — not synced";
+    }
+    el("bd-sync-badge").hidden = false;
+    status = detail + " Select Sync to use your inputs above again.";
+  } else {
+    el("bd-sync-badge").hidden = true;
+    setTextIfChanged("bd-sync-badge", "");
+  }
+  setTextIfChanged("bd-sync-text", status);
+  el("bd-sync-status").setAttribute("data-mode", state.bestDealSync);
+
+  const home = bestDealHomeInput();
+  const roof = home.roofAge === "30+" ? "30+ years" : home.roofAge + (Number(home.roofAge) === 1 ? " year" : " years");
+  const items = [
+    ["Year built", String(home.yearBuilt)],
+    ["Roof age", roof],
+    ["Impact class", "Class " + home.impactClass],
+    ["Rebuild cost", fmtWhole(home.rebuildCost ?? home.coverageA)],
+    ["Other structures", (home.otherStructuresPct ?? 10) + "%"],
+    ["Loss of use", (home.lossOfUsePct ?? 20) + "%"],
+    ["Medical payments", fmtWhole(home.medPay ?? 5000)],
+  ];
+  setTextIfChanged("bd-home-summary", "Built " + home.yearBuilt + " · Roof age " + roof + " · " + (state.bestDeal.creditProfile === "average" ? "Average credit" : "Good credit"));
+  const list = el("bd-home-details");
+  const signature = JSON.stringify(items);
+  if (list.dataset.signature !== signature) {
+    list.dataset.signature = signature;
+    list.textContent = "";
+    for (const [label, value] of items) {
+      const row = document.createElement("div");
+      const dt = document.createElement("dt");
+      const dd = document.createElement("dd");
+      dt.textContent = label;
+      dd.textContent = value;
+      row.append(dt, dd);
+      list.appendChild(row);
+    }
+  }
+  const activeDiscounts = Object.values(home.discounts || {}).filter(Boolean).length;
+  setTextIfChanged("bd-home-discounts", activeDiscounts === 0
+    ? "No policy discounts selected."
+    : activeDiscounts === 1 ? "1 policy discount selected." : activeDiscounts + " policy discounts selected.");
+}
+
+function syncBestDealForm() {
+  updateSyncedBestDeal();
   const bd = state.bestDeal;
-  el("bd-cov-a").value = String(bd.minCoverageA);
-  el("bd-cov-c").value = String(bd.minCovCPct);
-  el("bd-liability").value = String(bd.minLiability);
+  el("bd-cov-a").value = bd.minCoverageA == null ? "" : String(bd.minCoverageA);
+  el("bd-cov-c").value = bd.minCovCPct == null ? "" : String(bd.minCovCPct);
+  el("bd-liability").value = bd.minLiability == null ? "" : String(bd.minLiability);
   el("bd-credit").value = bd.creditProfile;
   el("bd-max-wh").value = bd.maxWhDed;
   el("bd-max-aop").value = bd.maxAopDed;
@@ -332,7 +435,7 @@ function syncFormFromState() {
   el("bd-military").checked = Boolean(bd.includeMilitaryOnly);
   el("bd-call-only").checked = Boolean(bd.allowCallOnlyDeductibles);
 
-  syncSimpleControls();
+  renderBestDealStatus();
 }
 
 function readFormIntoState() {
@@ -375,9 +478,9 @@ function readFormIntoState() {
 
 function readBestDealFormIntoState() {
   state.bestDeal = {
-    minCoverageA: Math.max(50000, Math.min(3000000, Number(el("bd-cov-a").value) || 400000)),
-    minCovCPct: Number(el("bd-cov-c").value),
-    minLiability: Number(el("bd-liability").value),
+    minCoverageA: el("bd-cov-a").value.trim() === "" ? null : Math.max(50000, Math.min(3000000, Number(el("bd-cov-a").value) || 400000)),
+    minCovCPct: el("bd-cov-c").value === "" ? null : Number(el("bd-cov-c").value),
+    minLiability: el("bd-liability").value === "" ? null : Number(el("bd-liability").value),
     creditProfile: el("bd-credit").value === "average" ? "average" : "good",
     maxWhDed: el("bd-max-wh").value,
     maxAopDed: el("bd-max-aop").value,
@@ -712,6 +815,9 @@ function buildDealCard(opt, highlightLabel) {
 }
 
 function renderBestDeals() {
+  updateSyncedBestDeal();
+  syncBestDealFormIfSynced();
+  renderBestDealStatus();
   if (!plugin || !helpInsureDataset) return;
 
   const res = findBestDeals(
@@ -719,7 +825,11 @@ function renderBestDeals() {
     { ...state.bestDeal, topN: 6 },
     registry,
     helpInsureDataset,
-    { anchorCarrierId: state.activeCarrierId, calibrationByCarrier: getActiveCalibrationMap() }
+    {
+      anchorCarrierId: state.activeCarrierId,
+      calibrationByCarrier: getActiveCalibrationMap(),
+      ...(state.bestDealSync === "synced" ? {} : { searchBaseInput: bestDealHomeInput() }),
+    }
   );
 
   el("bd-summary").textContent =
@@ -1153,6 +1263,7 @@ function bindViewEvents() {
       if (cc) cc.value = state.compare.creditProfile;
       saveState();
       renderCrossCarrier();
+      renderBestDeals();
     });
   }
   const more = el("simple-compare-more");
@@ -1250,6 +1361,8 @@ function bindEvents() {
       calibration: null,
       compare: structuredClone(DEFAULT_COMPARE),
       bestDeal: structuredClone(DEFAULT_BEST_DEAL),
+      bestDealSync: "synced",
+      bestDealHome: null,
     };
     el("cal-premium").value = "";
     try { localStorage.removeItem(STORAGE_KEY); } catch {}
@@ -1268,11 +1381,13 @@ function bindEvents() {
     if (simpleCredit) simpleCredit.value = state.compare.creditProfile;
     saveState();
     renderCrossCarrier();
+    renderBestDeals();
   });
   el("cc-military").addEventListener("change", () => {
     state.compare.includeMilitaryOnly = el("cc-military").checked;
     saveState();
     renderCrossCarrier();
+    renderBestDeals();
   });
   el("cc-toggle-all").addEventListener("click", () => {
     state.compare.showAll = !state.compare.showAll;
@@ -1287,23 +1402,75 @@ function bindEvents() {
     "bd-military", "bd-call-only",
   ];
   for (const id of bdIds) {
-    el(id).addEventListener("change", () => {
+    const control = el(id);
+    const commit = () => {
+      stopBestDealSync();
       readBestDealFormIntoState();
       saveState();
       renderBestDeals();
+    };
+    control.addEventListener("input", () => {
+      // Stop syncing as soon as the user starts editing, without replacing the
+      // value they are still typing.
+      stopBestDealSync();
+      saveState();
+      renderBestDealStatus();
     });
+    control.addEventListener("change", commit);
   }
 
-  el("bd-sync-btn").addEventListener("click", () => {
-    readFormIntoState();
-    state.bestDeal.minCoverageA = state.input.coverageA;
-    state.bestDeal.minCovCPct = state.input.covCPct;
-    state.bestDeal.minLiability = state.input.liability;
-    state.bestDeal.requiredEndorsements = { ...state.input.endorsements };
-    syncFormFromState();
+  function applyBestDealAction(mode) {
+    if (mode === "synced") {
+      readFormIntoState();
+      state.bestDealSync = "synced";
+      state.bestDealHome = null;
+      updateSyncedBestDeal();
+    } else if (mode === "generic") {
+      const g = structuredClone(DEFAULT_INPUT);
+      state.bestDealSync = "generic";
+      state.bestDealHome = g;
+      state.bestDeal = {
+        minCoverageA: g.coverageA,
+        minCovCPct: g.covCPct,
+        minLiability: g.liability,
+        maxWhDed: g.whDed,
+        maxAopDed: g.aopDed,
+        requiredEndorsements: { ...g.endorsements },
+        includeMilitaryOnly: DEFAULT_COMPARE.includeMilitaryOnly,
+        allowCallOnlyDeductibles: true,
+        creditProfile: DEFAULT_COMPARE.creditProfile,
+      };
+    } else if (mode === "cleared") {
+      // The search still needs a home to price; only the coverage constraints are removed.
+      state.bestDealHome = structuredClone(bestDealHomeInput());
+      state.bestDealSync = "cleared";
+      state.bestDeal = {
+        minCoverageA: null,
+        minCovCPct: null,
+        minLiability: null,
+        maxWhDed: "",
+        maxAopDed: "",
+        requiredEndorsements: {
+          homeProtector: false,
+          earthquake: false,
+          slab: false,
+          mold: false,
+          technology: false,
+          waterDamage: false,
+        },
+        includeMilitaryOnly: true,
+        allowCallOnlyDeductibles: true,
+        creditProfile: state.bestDeal.creditProfile,
+      };
+    }
+    syncBestDealForm();
     saveState();
     renderBestDeals();
-  });
+  }
+
+  el("bd-sync-btn").addEventListener("click", () => applyBestDealAction("synced"));
+  el("bd-generic-btn").addEventListener("click", () => applyBestDealAction("generic"));
+  el("bd-clear-btn").addEventListener("click", () => applyBestDealAction("cleared"));
 
   const carrierSel = el("active-carrier");
   if (carrierSel) {
