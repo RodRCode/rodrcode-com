@@ -25,8 +25,10 @@ export interface Model09Data {
         whDeductible: Record<string, Record<string, Vec>>;
         dwellingAge: Record<string, Vec>;
         roofAge: Record<string, Vec>;
+        roofType: Record<string, Vec>;
         uwGroup: Record<string, Vec>;
         liability: Record<string, Vec>;
+        fixedExpense: Record<string, number>;
     };
 }
 export declare function createModel09Plugin(data: Model09Data): CarrierPlugin;

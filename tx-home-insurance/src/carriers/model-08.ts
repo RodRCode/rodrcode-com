@@ -1,12 +1,7 @@
-import type {
-  CalibrationInput,
-  CanonicalHomeInput,
-  CarrierEstimate,
-  CarrierPlugin,
-  SourceCitation,
-  WindHailPoint,
-} from "../types.js";
-import { roundCents } from "../tableOps.js";
+import type { CanonicalHomeInput, CarrierPlugin, SourceCitation } from "../types.js";
+import { createSharedCarrierPlugin } from "../sharedEngine.js";
+import { getCountyDataset } from "../location.js";
+import { interpolateVector, roundCents } from "../tableOps.js";
 
 type Vec = number[];
 
@@ -65,7 +60,7 @@ function dedLabel(ded: string): string {
   return String(n);
 }
 
-function chargeLabel(ded: string, coverageA: number): string {
+function chargeLabel(ded: string): string {
   const t = ded.trim();
   if (t.endsWith("%")) {
     const p = parseFloat(t);
@@ -79,7 +74,6 @@ function chargeLabel(ded: string, coverageA: number): string {
   const opts = [1000, 1500, 2000, 2500, 5000, 7500, 10000];
   let best = opts[0];
   for (const o of opts) if (Math.abs(o - n) < Math.abs(best - n)) best = o;
-  void coverageA;
   return `$${best.toLocaleString("en-US")}`;
 }
 
@@ -111,27 +105,16 @@ function nearestPct(table: Record<string, Vec>, pct: number): Vec {
 
 export function createModel08Plugin(data: Model08Data): CarrierPlugin {
   const d = data.defaults;
-  const zipRec = data.tables.zip[d.zip];
-  const terr = data.tables.territory[zipRec?.territory ?? d.territory] ?? ONE;
-  const zones = {
-    c6: zipRec?.ded6 ?? "2",
-    c7: zipRec?.ded7 ?? "1",
-    c11: zipRec?.ded11 ?? "5",
-  };
 
-  function aoiVec(cov: number): Vec {
-    const table = data.tables.aoi[d.vehicles] ?? data.tables.aoi["1"];
-    const keys = Object.keys(table).map(Number).sort((a, b) => a - b);
-    let best = keys[0];
-    for (const k of keys) if (k <= cov) best = k;
-    // interpolate between listed amounts
-    const idx = keys.indexOf(best);
-    const next = keys[idx + 1];
-    const v0 = table[String(best)];
-    if (next === undefined || cov === best) return v0;
-    const v1 = table[String(next)];
-    const t = (cov - best) / (next - best);
-    return v0.map((a, i) => a + t * (v1[i] - a));
+  function resolveZipRecord(zip: string, county: string) {
+    if (data.tables.zip[zip]) return data.tables.zip[zip];
+    const ds = getCountyDataset();
+    if (ds) {
+      for (const [z, c] of Object.entries(ds.zipToCounty)) {
+        if (c === county && data.tables.zip[z]) return data.tables.zip[z];
+      }
+    }
+    return data.tables.zip[d.zip];
   }
 
   function dedVec(zone: string, cov: number, ded: string): Vec {
@@ -141,129 +124,10 @@ export function createModel08Plugin(data: Model08Data): CarrierPlugin {
     if (!band) return ONE;
     const row = zt[band];
     const label = dedLabel(ded);
-    if (row[label]) return row[label];
-    // fall back to nearest percentage option
-    return row["1% COV A"] ?? ONE;
+    return row[label] ?? row["1% COV A"] ?? ONE;
   }
 
-  function computeRaw(input: CanonicalHomeInput, scale = 1.0, group = d.policyGroupGood) {
-    const cov = input.coverageA;
-    const rebuild = input.rebuildCost && input.rebuildCost > 0 ? input.rebuildCost : cov;
-    const itvPct = Math.round((cov / rebuild) * 100);
-    const ratingYear = input.ratingYear ?? 2026;
-    const age = Math.max(0, ratingYear - input.yearBuilt);
-    const A = aoiVec(cov);
-    const P = data.tables.protection[`${d.construction} ${d.townClass}`] ?? ONE;
-    const ageKey = String(Math.min(age, 120));
-    const AG = data.tables.dwellingAge[ageKey] ?? data.tables.dwellingAge["20"] ?? ONE;
-    const PG = data.tables.policyGroup["0"]?.[String(group)] ?? ONE;
-    const PP = nearestPct(data.tables.personalProperty, input.covCPct);
-    const OS = nearestPct(data.tables.otherStructures, input.otherStructuresPct ?? 10);
-    const ALE = nearestPct(data.tables.livingExpense, input.lossOfUsePct ?? 20);
-    const RT = data.tables.roofType["Asphalt/Fiberglass"] ?? ONE;
-    const dedA = dedVec("1", cov, input.aopDed);
-
-    const comps: number[] = [];
-    for (let i = 0; i < 12; i++) {
-      const c = i + 1;
-      let v = data.baseRates[i] * terr[i] * data.rateAdjustment[i] * A[i] * P[i];
-      v *= PP[i] * OS[i] * ALE[i];
-      v *= AG[i] * PG[i];
-      let dv: Vec;
-      if (c === 6) dv = dedVec(zones.c6, cov, input.whDed);
-      else if (c === 7) dv = dedVec(zones.c7, cov, input.whDed);
-      else if (c === 11) dv = dedVec(zones.c11, cov, input.whDed);
-      else dv = dedA;
-      v *= dv[i];
-      if (input.discounts.claimsFree) v *= data.claimFree[i];
-      v *= RT[i];
-      v += data.fixedExpense[i];
-      if (c === 10) {
-        v += data.tables.liability[`$${input.liability.toLocaleString("en-US")}`] ?? 24;
-        v += data.tables.guestMedical[`$${(input.medPay ?? 5000).toLocaleString("en-US")}`] ?? 0;
-      }
-      comps.push(roundCents(v * scale));
-    }
-    const compTotal = roundCents(comps.reduce((a, b) => a + b, 0));
-    const whCharge = chargeLabel(input.whDed, cov);
-    const rrpRate = data.tables.rrp["All Other"]?.[whCharge] ?? 0.11;
-    const reinsRate = data.tables.reinsurance["All Other"]?.[whCharge] ?? 0.07;
-    const units = cov / 1000;
-    const rrp = roundCents(rrpRate * units * scale);
-    const reins = roundCents(reinsRate * units * scale);
-    const residence = roundCents(compTotal + rrp + reins);
-    const fairPlan = roundCents(Math.max(data.surcharges.fairPlanMin, residence * data.surcharges.fairPlanRate));
-    const vff = data.surcharges.volunteerFire;
-    const total = roundCents(residence + fairPlan + vff);
-    const perils: Record<string, number> = {};
-    comps.forEach((v, i) => (perils[`Component ${i + 1}`] = v));
-    return { perils, compTotal, rrp, reins, fairPlan, vff, total, itvPct };
-  }
-
-  const assumedVariables = [
-    "Territory assumed Denton (reference ZIP for the public sample profile)",
-    "Credit-based policy group assumed at the group that reproduces the public good-credit sample",
-    "Protection class / town class assumed 3, masonry veneer; one vehicle in household",
-    "Roof replacement cost, roof condition, dwelling characteristic group, policy class and DAGDA class assumed neutral (1.000)",
-  ];
-  const notes = [
-    "Estimate based on public rate data and sample premiums. Estimate only, not a quote.",
-  ];
-
-  function build(input: CanonicalHomeInput, calc: ReturnType<typeof computeRaw>, mode: CarrierEstimate["mode"], extra: Partial<CarrierEstimate>): CarrierEstimate {
-    return {
-      carrierId: data.carrierId,
-      carrierName: data.carrierName,
-      state: data.state,
-      form: data.form,
-      mode,
-      inputs: { ...input, itvPct: calc.itvPct },
-      perils: calc.perils,
-      sec12ExFee: calc.compTotal,
-      expenseFee: roundCents(calc.rrp + calc.reins),
-      sec12Total: roundCents(calc.compTotal + calc.rrp + calc.reins),
-      endorsements: {},
-      endorsementsTotal: 0,
-      surcharges: { fairPlan: calc.fairPlan, vff: calc.vff, total: roundCents(calc.fairPlan + calc.vff) },
-      total: calc.total,
-      assumedVariables,
-      notes,
-      sources: data.sources,
-      ...extra,
-    };
-  }
-
-  function estimate(input: CanonicalHomeInput, calibration?: CalibrationInput): CarrierEstimate {
-    if (calibration && calibration.mode === "declarations") {
-      const baseUncal = computeRaw(calibration.baselineInput);
-      const scale = baseUncal.total > 0 ? calibration.currentAnnualPremium / baseUncal.total : 1.0;
-      const calc = computeRaw(input, scale);
-      const deltaVsBaseline = roundCents(calc.total - calibration.currentAnnualPremium);
-      const pctVsBaseline =
-        calibration.currentAnnualPremium > 0 ? roundCents((deltaVsBaseline / calibration.currentAnnualPremium) * 100) : 0;
-      return build(input, calc, "calibrated_declarations", {
-        calibrationFactor: Number(scale.toFixed(6)),
-        deltaVsBaseline,
-        pctVsBaseline,
-        assumedVariables: ["Territory, credit group and roof metrics absorbed into declarations calibration scalar"],
-      });
-    }
-    const calc = computeRaw(input);
-    const m = data.uncalibratedRangeMultipliers;
-    return build(input, calc, "uncalibrated_range", {
-      range: { low: roundCents(calc.total * m.low), typical: roundCents(calc.total * m.typical), high: roundCents(calc.total * m.high) },
-    });
-  }
-
-  function windHailSensitivity(input: CanonicalHomeInput, calibration?: CalibrationInput): WindHailPoint[] {
-    const current = estimate(input, calibration).total;
-    return WH_CURVE_DEDUCTIBLES.map((ded) => {
-      const est = estimate({ ...input, whDed: ded }, calibration);
-      return { deductible: ded, total: est.total, deltaVsCurrent: roundCents(est.total - current), availableNotAlwaysOnline: false };
-    });
-  }
-
-  return {
+  return createSharedCarrierPlugin({
     id: data.carrierId,
     name: data.carrierName,
     state: data.state,
@@ -272,7 +136,125 @@ export function createModel08Plugin(data: Model08Data): CarrierPlugin {
     allowedAopDeductibles: ALLOWED_AOP_DEDUCTIBLES,
     allowedWhDeductibles: ALLOWED_WH_DEDUCTIBLES,
     availableNotAlwaysOnlineWh: [],
-    estimate,
-    windHailSensitivity,
-  };
+    whCurveDeductibles: WH_CURVE_DEDUCTIBLES,
+    hasZipTable: true,
+    nativeCredit: true,
+    uncalibratedRangeMultipliers: data.uncalibratedRangeMultipliers,
+    sources: data.sources,
+    assumedVariables: [
+      "Protection class / town class assumed 3, masonry veneer; one vehicle in household",
+      "Roof age, impact-resistant roof credit, and Extended Replacement Cost adjustments estimated from Texas HO-3 benchmarks",
+    ],
+    notes: [
+      "Uses full Texas ZIP-to-territory tables (2,043 ZIPs) and 12-component rating structure.",
+      "Estimate only, not a binding quote.",
+    ],
+    computeRaw(input: CanonicalHomeInput, ctx) {
+      const cov = input.coverageA;
+      const rebuild = input.rebuildCost && input.rebuildCost > 0 ? input.rebuildCost : cov;
+      const itvPct = Math.round((cov / rebuild) * 100);
+      const ratingYear = input.ratingYear ?? 2026;
+      const age = Math.max(0, ratingYear - input.yearBuilt);
+      const roofAgeNum = input.roofAge === "30+" ? 30 : Math.max(0, Math.floor(input.roofAge));
+
+      const zipRec = resolveZipRecord(ctx.location.zip, ctx.location.county);
+      const terr = data.tables.territory[zipRec?.territory ?? d.territory] ?? ONE;
+      const zones = {
+        c6: zipRec?.ded6 ?? "2",
+        c7: zipRec?.ded7 ?? "1",
+        c11: zipRec?.ded11 ?? "5",
+      };
+
+      const aoiTable = data.tables.aoi[d.vehicles] ?? data.tables.aoi["1"];
+      const aoiRes = interpolateVector(aoiTable, cov, { extrapolateUpper: true });
+      const A = aoiRes.value;
+      const P = data.tables.protection[`${d.construction} ${d.townClass}`] ?? ONE;
+      const ageKey = String(Math.min(age, 120));
+      const AG = data.tables.dwellingAge[ageKey] ?? data.tables.dwellingAge["20"] ?? ONE;
+      const group = input.creditProfile === "average" ? d.policyGroupAverage : d.policyGroupGood;
+      const PG = data.tables.policyGroup["0"]?.[String(group)] ?? ONE;
+      const PP = nearestPct(data.tables.personalProperty, input.covCPct);
+      const OS = nearestPct(data.tables.otherStructures, input.otherStructuresPct ?? 10);
+      const ALE = nearestPct(data.tables.livingExpense, input.lossOfUsePct ?? 20);
+      const RT = data.tables.roofType["Asphalt/Fiberglass"] ?? ONE;
+      const dedA = dedVec("1", cov, input.aopDed);
+
+      // Estimated roof-age and impact-resistant roof adjustments on Wind/Hail components (6 & 7)
+      // Normalized to 1.00 at roofAge=10, impactClass=0 so Denton baseline stays aligned.
+      const roofAgeWindHailFactor = 1 + (Math.min(roofAgeNum, 25) - 10) * 0.012;
+      const irWindHailFactor =
+        input.impactClass === 4 ? 0.84 : input.impactClass === 3 ? 0.91 : input.impactClass === 2 ? 0.96 : 1.0;
+
+      const perils: Record<string, number> = {};
+      let compTotal = 0;
+
+      for (let i = 0; i < 12; i++) {
+        const c = i + 1;
+        let v = data.baseRates[i] * terr[i] * data.rateAdjustment[i] * A[i] * P[i];
+        v *= PP[i] * OS[i] * ALE[i] * AG[i] * PG[i];
+        let dv: Vec;
+        if (c === 6) dv = dedVec(zones.c6, cov, input.whDed);
+        else if (c === 7) dv = dedVec(zones.c7, cov, input.whDed);
+        else if (c === 11) dv = dedVec(zones.c11, cov, input.whDed);
+        else dv = dedA;
+        v *= dv[i];
+        if (input.discounts.claimsFree) v *= data.claimFree[i];
+        v *= RT[i];
+        if (c === 6 || c === 7) v *= roofAgeWindHailFactor * irWindHailFactor;
+        if (input.discounts.autoHomeBasic) v *= 0.92;
+        if (input.discounts.loyalty60Mo) v *= 0.97;
+        if (input.discounts.connectedHome && (c === 1 || c === 2 || c === 4 || c === 5)) v *= 0.96;
+        v += data.fixedExpense[i];
+        if (c === 10) {
+          v += data.tables.liability[`$${input.liability.toLocaleString("en-US")}`] ?? 24;
+          v += data.tables.guestMedical[`$${(input.medPay ?? 5000).toLocaleString("en-US")}`] ?? 0;
+        }
+        const rounded = roundCents(v);
+        perils[`Component ${c}`] = rounded;
+        compTotal = roundCents(compTotal + rounded);
+      }
+
+      const whCharge = chargeLabel(input.whDed);
+      const rrpRate = data.tables.rrp["All Other"]?.[whCharge] ?? 0.11;
+      const reinsRate = data.tables.reinsurance["All Other"]?.[whCharge] ?? 0.07;
+      const units = cov / 1000;
+      const rrp = roundCents(rrpRate * units);
+      const reins = roundCents(reinsRate * units);
+      const expenseFee = roundCents(rrp + reins);
+
+      const endorsements: Record<string, number> = {};
+      if (input.endorsements.homeProtector) {
+        endorsements["Extended Replacement Cost (est.)"] = roundCents(compTotal * 0.035);
+      }
+      if (input.endorsements.earthquake) {
+        endorsements["Earthquake (est.)"] = roundCents((cov / 1000) * 0.35);
+      }
+      if (input.endorsements.slab) {
+        endorsements["Foundation / Slab (est.)"] = roundCents(85 * (cov / 350000));
+      }
+      if (input.endorsements.mold) {
+        endorsements["Mold / Fungi (est.)"] = roundCents(65 * (cov / 350000));
+      }
+      if (input.endorsements.technology) {
+        endorsements["Equipment / Tech (est.)"] = 55;
+      }
+      if (input.endorsements.waterDamage) {
+        endorsements["Water Backup (est.)"] = roundCents(95 * (cov / 350000));
+      }
+
+      const endorsementsTotal = Object.values(endorsements).reduce((a, b) => a + b, 0);
+      const residence = roundCents(compTotal + expenseFee + endorsementsTotal);
+      const fairPlan = roundCents(Math.max(data.surcharges.fairPlanMin, residence * data.surcharges.fairPlanRate));
+      const vff = roundCents(data.surcharges.volunteerFire);
+
+      return {
+        perils,
+        expenseFee,
+        endorsements,
+        surcharges: { fairPlan, vff },
+        itvPct,
+        extrapolated: aoiRes.extrapolated,
+      };
+    },
+  });
 }

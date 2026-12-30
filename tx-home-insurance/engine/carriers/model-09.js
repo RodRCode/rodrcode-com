@@ -1,57 +1,84 @@
-import { roundCents } from "../tableOps.js";
-const WH_CURVE_DEDUCTIBLES = ["1%", "$5,000", "2%", "$10,000", "3%", "5%"];
-const ALLOWED_AOP_DEDUCTIBLES = ["$250", "$500", "$1,000", "$2,500", "$5,000", "1%", "2%", "3%", "5%"];
+import { createSharedCarrierPlugin } from "../sharedEngine.js";
+import { getCountyDataset } from "../location.js";
+import { interpolateVectorPairs, parseDeductibleRatio, roundCents } from "../tableOps.js";
+const WH_CURVE_DEDUCTIBLES = ["1%", "2%", "3%", "5%"];
+const ALLOWED_AOP_DEDUCTIBLES = ["$1,000", "$2,500", "$5,000", "1%", "2%", "3%", "5%"];
 const ALLOWED_WH_DEDUCTIBLES = ["1%", "2%", "3%", "5%"];
 const ONE = [1, 1, 1, 1, 1];
-function dedDollars(ded, cov) {
-    const t = ded.trim();
-    if (t.endsWith("%"))
-        return (parseFloat(t) / 100) * cov;
-    return Number(t.replace(/[^0-9.]/g, "")) || 1000;
-}
-function interp(points, x) {
-    const pts = [...points].sort((a, b) => a[0] - b[0]);
-    if (x <= pts[0][0])
-        return pts[0][1];
-    for (let i = 0; i < pts.length - 1; i++) {
-        const [x0, v0] = pts[i];
-        const [x1, v1] = pts[i + 1];
-        if (x >= x0 && x <= x1) {
-            const t = x1 === x0 ? 0 : (x - x0) / (x1 - x0);
-            return v0.map((a, j) => a + t * (v1[j] - a));
-        }
-    }
-    return pts[pts.length - 1][1];
-}
 export function createModel09Plugin(data) {
-    const terr = data.tables.zip[data.defaults.zip] ?? ONE;
-    function aopVec(cov, ded) {
-        const covKeys = Object.keys(data.tables.aopDeductible).map(Number).sort((a, b) => a - b);
-        let key = covKeys[covKeys.length - 1];
-        for (const k of covKeys)
-            if (cov <= k) {
-                key = k;
-                break;
+    function resolveZipVec(zip, county) {
+        if (data.tables.zip[zip])
+            return data.tables.zip[zip];
+        const ds = getCountyDataset();
+        if (ds) {
+            for (const [z, c] of Object.entries(ds.zipToCounty)) {
+                if (c === county && data.tables.zip[z])
+                    return data.tables.zip[z];
             }
-        const row = data.tables.aopDeductible[String(key)];
-        const pts = Object.keys(row).map((k) => [Number(k), row[k]]);
-        const v = [...interp(pts, dedDollars(ded, cov))];
-        // Separate wind/hail deductible selected: wind and hurricane columns are 1.000
-        v[2] = 1;
-        v[4] = 1;
-        return v;
+        }
+        return data.tables.zip[data.defaults.zip] ?? ONE;
     }
-    function whVec(cov, ded) {
-        let pct = ded.trim().endsWith("%") ? parseFloat(ded) : (dedDollars(ded, cov) / cov) * 100;
-        const lookup = (p) => {
-            const table = data.tables.whDeductible[`${p}%`];
+    function aopVec(cov, ded) {
+        const parsed = parseDeductibleRatio(ded, cov);
+        const pct = parsed.ratio * 100;
+        const lookup = (key) => {
+            const table = data.tables.aopDeductible[key];
+            if (!table)
+                return ONE;
             const lims = Object.keys(table).map(Number).sort((a, b) => a - b);
             for (const l of lims)
                 if (cov <= l)
                     return table[String(l)];
             return table[String(lims[lims.length - 1])];
         };
-        const opts = Object.keys(data.tables.whDeductible).map((k) => parseFloat(k)).sort((a, b) => a - b);
+        const opts = Object.keys(data.tables.aopDeductible)
+            .filter((k) => k.endsWith("%"))
+            .map((k) => parseFloat(k))
+            .sort((a, b) => a - b);
+        let v;
+        if (opts.length === 0) {
+            v = ONE;
+        }
+        else if (pct <= opts[0]) {
+            v = [...lookup(`${opts[0]}%`)];
+        }
+        else if (pct >= opts[opts.length - 1]) {
+            v = [...lookup(`${opts[opts.length - 1]}%`)];
+        }
+        else {
+            v = [...lookup(`${opts[0]}%`)];
+            for (let i = 0; i < opts.length - 1; i++) {
+                if (pct >= opts[i] && pct <= opts[i + 1]) {
+                    const a = lookup(`${opts[i]}%`);
+                    const b = lookup(`${opts[i + 1]}%`);
+                    const t = (pct - opts[i]) / (opts[i + 1] - opts[i]);
+                    v = a.map((x, j) => x + t * (b[j] - x));
+                    break;
+                }
+            }
+        }
+        v[2] = 1;
+        v[4] = 1;
+        return v;
+    }
+    function whVec(cov, ded) {
+        const parsed = parseDeductibleRatio(ded, cov);
+        const pct = parsed.ratio * 100;
+        const lookup = (p) => {
+            const table = data.tables.whDeductible[`${p}%`];
+            if (!table)
+                return ONE;
+            const lims = Object.keys(table).map(Number).sort((a, b) => a - b);
+            for (const l of lims)
+                if (cov <= l)
+                    return table[String(l)];
+            return table[String(lims[lims.length - 1])];
+        };
+        const opts = Object.keys(data.tables.whDeductible)
+            .map((k) => parseFloat(k))
+            .sort((a, b) => a - b);
+        if (opts.length === 0)
+            return ONE;
         if (pct <= opts[0])
             return lookup(opts[0]);
         if (pct >= opts[opts.length - 1])
@@ -66,94 +93,7 @@ export function createModel09Plugin(data) {
         }
         return lookup(opts[0]);
     }
-    function computeRaw(input, scale = 1.0) {
-        const cov = input.coverageA;
-        const rebuild = input.rebuildCost && input.rebuildCost > 0 ? input.rebuildCost : cov;
-        const itvPct = Math.round((cov / rebuild) * 100);
-        const age = Math.max(0, (input.ratingYear ?? 2026) - input.yearBuilt);
-        const roofAge = input.roofAge === "30+" ? 31 : Math.max(0, Math.floor(input.roofAge));
-        const steps = [
-            terr,
-            interp(data.tables.aoi, cov),
-            aopVec(cov, input.aopDed),
-            whVec(cov, input.whDed),
-            data.tables.dwellingAge[String(Math.min(age, 115))] ?? ONE,
-            data.tables.roofAge[roofAge >= 31 ? "31+" : String(roofAge)] ?? ONE,
-            data.tables.liability[String(input.liability)] ?? ONE,
-            data.tables.uwGroup[String(data.defaults.uwGroup)] ?? ONE,
-        ];
-        if (input.discounts.claimsFree)
-            steps.push(...Object.values(data.claimsZero));
-        const perils = {};
-        let sum = 0;
-        for (let i = 0; i < 5; i++) {
-            let v = data.baseRates[i];
-            for (const s of steps)
-                v = roundCents(v * (s[i] ?? 1));
-            perils[data.perils[i]] = roundCents(v * scale);
-            sum += v;
-        }
-        const mult = Math.round(sum);
-        const total = roundCents(mult * scale);
-        return { perils, mult: roundCents(mult * scale), total, itvPct };
-    }
-    const assumedVariables = [
-        "Territory assumed Denton (reference ZIP for the public sample profile)",
-        "Underwriting group assumed at the best group, matching the public good-credit sample",
-        "Protection class 4, masonry veneer, square footage, insured age/marital status and discounts assumed neutral",
-        "Policy fixed expense fee and inspection fee excluded to match the public sample premium",
-    ];
-    const notes = [
-        "Estimate based on public rate data and sample premiums. Estimate only, not a quote.",
-    ];
-    function make(input, calc, mode, extra) {
-        return {
-            carrierId: data.carrierId,
-            carrierName: data.carrierName,
-            state: data.state,
-            form: data.form,
-            mode,
-            inputs: { ...input, itvPct: calc.itvPct },
-            perils: calc.perils,
-            sec12ExFee: calc.mult,
-            expenseFee: 0,
-            sec12Total: calc.mult,
-            endorsements: {},
-            endorsementsTotal: 0,
-            surcharges: { fairPlan: 0, vff: 0, total: 0 },
-            total: calc.total,
-            assumedVariables,
-            notes,
-            sources: data.sources,
-            ...extra,
-        };
-    }
-    function estimate(input, calibration) {
-        if (calibration && calibration.mode === "declarations") {
-            const baseUncal = computeRaw(calibration.baselineInput);
-            const scale = baseUncal.total > 0 ? calibration.currentAnnualPremium / baseUncal.total : 1;
-            const calc = computeRaw(input, scale);
-            return make(input, calc, "calibrated_declarations", {
-                calibrationFactor: Number(scale.toFixed(6)),
-                deltaVsBaseline: roundCents(calc.total - calibration.currentAnnualPremium),
-                pctVsBaseline: calibration.currentAnnualPremium > 0 ? roundCents(((calc.total - calibration.currentAnnualPremium) / calibration.currentAnnualPremium) * 100) : 0,
-                assumedVariables: ["Territory, underwriting group and fees absorbed into declarations calibration scalar"],
-            });
-        }
-        const calc = computeRaw(input);
-        const m = data.uncalibratedRangeMultipliers;
-        return make(input, calc, "uncalibrated_range", {
-            range: { low: roundCents(calc.total * m.low), typical: calc.total, high: roundCents(calc.total * m.high) },
-        });
-    }
-    function windHailSensitivity(input, calibration) {
-        const current = estimate(input, calibration).total;
-        return WH_CURVE_DEDUCTIBLES.map((ded) => {
-            const est = estimate({ ...input, whDed: ded }, calibration);
-            return { deductible: ded, total: est.total, deltaVsCurrent: roundCents(est.total - current), availableNotAlwaysOnline: false };
-        });
-    }
-    return {
+    return createSharedCarrierPlugin({
         id: data.carrierId,
         name: data.carrierName,
         state: data.state,
@@ -162,7 +102,84 @@ export function createModel09Plugin(data) {
         allowedAopDeductibles: ALLOWED_AOP_DEDUCTIBLES,
         allowedWhDeductibles: ALLOWED_WH_DEDUCTIBLES,
         availableNotAlwaysOnlineWh: [],
-        estimate,
-        windHailSensitivity,
-    };
+        whCurveDeductibles: WH_CURVE_DEDUCTIBLES,
+        hasZipTable: true,
+        uncalibratedRangeMultipliers: data.uncalibratedRangeMultipliers,
+        sources: data.sources,
+        assumedVariables: [
+            "Underwriting group assumed standard good-credit baseline unless calibrated",
+            "Impact-resistant roof credit and Extended Replacement Cost estimated from Texas HO-3 benchmarks",
+        ],
+        notes: [
+            "Uses full Texas ZIP-level territory table (2,697 ZIPs) and 5-peril rating structure. Amounts above $1M are extrapolated.",
+            "Estimate only, not a binding quote.",
+        ],
+        computeRaw(input, ctx) {
+            const cov = input.coverageA;
+            const rebuild = input.rebuildCost && input.rebuildCost > 0 ? input.rebuildCost : cov;
+            const itvPct = Math.round((cov / rebuild) * 100);
+            const ratingYear = input.ratingYear ?? 2026;
+            const homeAge = Math.max(0, ratingYear - input.yearBuilt);
+            const roofAge = input.roofAge === "30+" ? 31 : Math.max(0, Math.floor(input.roofAge));
+            const terr = resolveZipVec(ctx.location.zip, ctx.location.county);
+            const aoiRes = interpolateVectorPairs(data.tables.aoi, cov, { extrapolateUpper: true });
+            const steps = [
+                terr,
+                aoiRes.value,
+                aopVec(cov, input.aopDed),
+                whVec(cov, input.whDed),
+                data.tables.dwellingAge[String(Math.min(homeAge, 115))] ?? ONE,
+                data.tables.roofAge[roofAge >= 31 ? "31+" : String(roofAge)] ?? ONE,
+                data.tables.liability[String(input.liability)] ?? ONE,
+                data.tables.uwGroup[String(data.defaults.uwGroup)] ?? ONE,
+            ];
+            if (input.discounts.claimsFree)
+                steps.push(...Object.values(data.claimsZero));
+            const irWindFactor = input.impactClass === 4 ? 0.85 : input.impactClass === 3 ? 0.92 : input.impactClass === 2 ? 0.96 : 1.0;
+            const perils = {};
+            let sum = 0;
+            for (let i = 0; i < 5; i++) {
+                let v = data.baseRates[i];
+                for (const s of steps)
+                    v = roundCents(v * (s[i] ?? 1));
+                if (i === 2 || i === 4)
+                    v = roundCents(v * irWindFactor);
+                if (input.discounts.autoHomeBasic)
+                    v = roundCents(v * 0.92);
+                if (input.discounts.loyalty60Mo)
+                    v = roundCents(v * 0.97);
+                if (input.discounts.connectedHome && (i === 0 || i === 1))
+                    v = roundCents(v * 0.96);
+                perils[data.perils[i]] = v;
+                sum = roundCents(sum + v);
+            }
+            const endorsements = {};
+            if (input.endorsements.homeProtector) {
+                endorsements["Extended Replacement Cost (est.)"] = roundCents(sum * 0.035);
+            }
+            if (input.endorsements.earthquake) {
+                endorsements["Earthquake (est.)"] = roundCents((cov / 1000) * 0.35);
+            }
+            if (input.endorsements.slab) {
+                endorsements["Foundation / Slab (est.)"] = roundCents(85 * (cov / 350000));
+            }
+            if (input.endorsements.mold) {
+                endorsements["Mold / Fungi (est.)"] = roundCents(65 * (cov / 350000));
+            }
+            if (input.endorsements.technology) {
+                endorsements["Equipment / Tech (est.)"] = 55;
+            }
+            if (input.endorsements.waterDamage) {
+                endorsements["Water Backup (est.)"] = roundCents(95 * (cov / 350000));
+            }
+            return {
+                perils,
+                expenseFee: 0,
+                endorsements,
+                surcharges: { fairPlan: 0, vff: 0 },
+                itvPct,
+                extrapolated: aoiRes.extrapolated,
+            };
+        },
+    });
 }

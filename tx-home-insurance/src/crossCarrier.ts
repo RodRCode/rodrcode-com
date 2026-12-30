@@ -1,284 +1,171 @@
 import type {
   CalibrationInput,
   CanonicalHomeInput,
-  CarrierEstimate,
   CarrierPlugin,
   ConfidenceLevel,
   CreditProfile,
+  CrossCarrierComparison,
+  CrossCarrierRow,
   EstimateSourceType,
-  SourceCitation,
+  FormFilterMode,
   HelpInsureDataset,
   HelpInsurePolicy,
 } from "./types.js";
-import type { CarrierRegistry } from "./registry.js";
+import { classifyForm, matchesFormFilter } from "./forms.js";
+import { resolveLocationForCarrier } from "./location.js";
 import { roundCents } from "./tableOps.js";
-import {
-  applyCreditMultiplier,
-  creditMultiplierFor,
-} from "./creditAdjust.js";
 
-const DEFAULT_ANCHOR_INSURER = "LIBERTY MUTUAL PERSONAL INSURANCE COMPANY";
-
-export interface CrossCarrierRow {
-  rank: number;
-  insurer: string;
-  policyForm: string;
-  carrierId: string | null;
-  sourceType: EstimateSourceType;
-  confidence: ConfidenceLevel;
-  confidenceReason: string;
-  annualEstimate: number;
-  range: {
-    low: number;
-    typical: number;
-    high: number;
-  };
-  deltaVsAnchor: number;
-  pctVsAnchor: number;
-  relativityToAnchor: number;
-  sampleGoodCredit: number;
-  sampleAvgCredit: number;
-  amBest: string | null;
-  complaintIndex: number | null;
-  eligibilityNote: string | null;
-  isMilitaryOnly: boolean;
-  sources: SourceCitation[];
+function findMatchingHelpInsurePolicy(
+  plugin: CarrierPlugin,
+  helpInsure: HelpInsureDataset
+): HelpInsurePolicy | null {
+  const names = (plugin.helpInsureNames ?? []).map((n) => n.toUpperCase());
+  for (const p of helpInsure.policies) {
+    if (names.includes(p.insurer.toUpperCase())) return p;
+  }
+  return null;
 }
 
-export interface CrossCarrierOptions {
-  calibrationByCarrier?: Record<string, CalibrationInput>;
-  anchorCarrierId?: string;
+export function compareAcrossCarriers(params: {
+  input: CanonicalHomeInput;
+  anchorPlugin: CarrierPlugin;
+  allPlugins: readonly CarrierPlugin[];
+  helpInsure: HelpInsureDataset;
+  calibration?: CalibrationInput;
   creditProfile?: CreditProfile;
-  includeMilitaryOnly?: boolean;
-}
+  formFilter?: FormFilterMode;
+}): CrossCarrierComparison {
+  const {
+    input,
+    anchorPlugin,
+    allPlugins,
+    helpInsure,
+    calibration,
+    creditProfile = input.creditProfile ?? "good",
+    formFilter = "ho3-equivalent",
+  } = params;
 
-export interface CrossCarrierResult {
-  anchorCarrierId: string;
-  anchorCarrierName: string;
-  anchorEstimate: CarrierEstimate;
-  creditProfile: CreditProfile;
-  sampleEffectiveDate: string;
-  sampleProfileLabel: string;
-  rows: CrossCarrierRow[];
-}
+  const evalInput: CanonicalHomeInput = { ...input, creditProfile };
+  const isCalibrated = Boolean(calibration);
+  const anchorEst = anchorPlugin.estimate(evalInput, calibration);
+  const anchorFormGroup = anchorEst.formGroup ?? classifyForm(anchorPlugin.form);
+  const anchorLoc = anchorEst.location ?? resolveLocationForCarrier(evalInput, anchorPlugin.id, false);
 
-export function getEligibilityInfo(insurer: string, plugin?: CarrierPlugin): {
-  note: string | null;
-  isMilitaryOnly: boolean;
-} {
-  const upper = insurer.toUpperCase();
-  if (
-    upper.includes("USAA") ||
-    upper.includes("UNITED SERVICES AUTOMOBILE") ||
-    upper.includes("GARRISON PROPERTY")
-  ) {
-    return {
-      note: plugin?.eligibilityNote ?? "Eligibility requirements apply",
-      isMilitaryOnly: true,
-    };
-  }
-  if (upper.includes("TEXAS FARM BUREAU")) {
-    return { note: "Texas Farm Bureau membership required", isMilitaryOnly: false };
-  }
-  if (upper.includes("PRIVILEGE UNDERWRITERS") || upper.includes("CHUBB LLOYDS")) {
-    return { note: "High-value homes (eligibility varies)", isMilitaryOnly: false };
-  }
-  return { note: plugin?.eligibilityNote ?? null, isMilitaryOnly: false };
-}
+  const detailedRows: CrossCarrierRow[] = [];
+  const estimatedRows: CrossCarrierRow[] = [];
+  const coveredNames = new Set<string>();
+  let excludedByFormCount = 0;
 
-export function findAnchorSamplePolicy(
-  helpInsure: HelpInsureDataset,
-  anchorPlugin: CarrierPlugin
-): HelpInsurePolicy {
-  const names = (anchorPlugin.helpInsureNames ?? [DEFAULT_ANCHOR_INSURER]).map((n) =>
-    n.toUpperCase()
-  );
-  const exact = helpInsure.policies.find((p) => names.includes(p.insurer.toUpperCase()));
-  if (exact) return exact;
-  const fallback = helpInsure.policies.find((p) =>
-    p.insurer.toUpperCase().includes("LIBERTY MUTUAL")
-  );
-  if (!fallback) {
-    throw new Error("Could not find anchor policy in HelpInsure dataset");
-  }
-  return fallback;
-}
+  for (const plugin of allPlugins) {
+    const isSelected = plugin.id === anchorPlugin.id;
+    const est = isSelected ? anchorEst : plugin.estimate(evalInput);
+    const formGroup = est.formGroup ?? classifyForm(plugin.form);
+    const hiPolicy = findMatchingHelpInsurePolicy(plugin, helpInsure);
 
-export function estimateAcrossCarriers(
-  input: CanonicalHomeInput,
-  registry: CarrierRegistry,
-  helpInsure: HelpInsureDataset,
-  options: CrossCarrierOptions = {}
-): CrossCarrierResult {
-  const creditProfile: CreditProfile = options.creditProfile ?? "good";
-  const includeMilitaryOnly = options.includeMilitaryOnly ?? true;
-  const plugins = registry.list();
-  if (plugins.length === 0) {
-    throw new Error("CarrierRegistry must contain at least one CarrierPlugin");
-  }
+    for (const n of plugin.helpInsureNames ?? []) coveredNames.add(n.toUpperCase());
 
-  const anchorPlugin =
-    (options.anchorCarrierId ? registry.get(options.anchorCarrierId) : undefined) ?? plugins[0];
-  const anchorCalibration = options.calibrationByCarrier?.[anchorPlugin.id];
-  const rawAnchorEstimate = anchorPlugin.estimate(input, anchorCalibration);
-  // Approximate credit adjustment for full-data models (skipped when calibrated).
-  const anchorCreditMult = creditMultiplierFor(anchorPlugin, helpInsure, plugins, creditProfile);
-  const anchorEstimate = applyCreditMultiplier(rawAnchorEstimate, anchorCreditMult);
-  const anchorSample = findAnchorSamplePolicy(helpInsure, anchorPlugin);
-
-  // Map HelpInsure insurer names (uppercase) -> registered CarrierPlugin
-  const pluginByInsurer = new Map<string, CarrierPlugin>();
-  for (const p of plugins) {
-    for (const hiName of p.helpInsureNames ?? []) {
-      pluginByInsurer.set(hiName.toUpperCase(), p);
+    if (!isSelected && !matchesFormFilter(formGroup, anchorFormGroup, formFilter)) {
+      excludedByFormCount++;
+      continue;
     }
-  }
 
-  const anchorSampleGood = anchorSample.goodCreditRate;
-  const anchorSampleAvg = anchorSample.avgCreditRate;
+    const sourceType: EstimateSourceType = plugin.isEstimated ? "estimated-model" : "detailed-model";
+    const isMilitaryOnly = Boolean(plugin.eligibilityNote && /eligib|military|veteran/i.test(plugin.eligibilityNote));
+    const extrapolated = Boolean(est.extrapolated);
 
-  const rawRows: Omit<CrossCarrierRow, "rank">[] = [];
-
-  for (const policy of helpInsure.policies) {
-    const matchedPlugin = pluginByInsurer.get(policy.insurer.toUpperCase());
-    const elig = getEligibilityInfo(policy.insurer, matchedPlugin);
-    if (!includeMilitaryOnly && elig.isMilitaryOnly) continue;
-
-    if (matchedPlugin) {
-      const pluginInput = matchedPlugin.isEstimated ? { ...input, creditProfile } : input;
-      const rawEst =
-        matchedPlugin.id === anchorPlugin.id && !matchedPlugin.isEstimated
-          ? rawAnchorEstimate
-          : matchedPlugin.estimate(pluginInput, options.calibrationByCarrier?.[matchedPlugin.id]);
-      const est = applyCreditMultiplier(
-        rawEst,
-        creditMultiplierFor(matchedPlugin, helpInsure, plugins, creditProfile)
-      );
-
-      const isCalibrated = est.mode !== "uncalibrated_range";
-      const isEst = Boolean(matchedPlugin.isEstimated);
-      const sourceType: EstimateSourceType = isEst ? "estimated-model" : "detailed-model";
-      const confidence: ConfidenceLevel = isEst
-        ? isCalibrated
-          ? "Medium"
-          : "Low"
-        : isCalibrated
-          ? "High"
-          : "Medium";
-      const confidenceReason = isEst
-        ? isCalibrated
-          ? "Estimated carrier model calibrated to your declarations"
-          : "Estimated carrier model calibrated to state sample rates using available tables and representative Texas rating curves"
-        : isCalibrated
-          ? "Carrier model engine calibrated to your declarations"
-          : "Carrier model engine (uncalibrated range; territory & credit tier assumed)";
-
-      const range = est.range ?? {
-        low: roundCents(est.total * 0.98),
-        typical: est.total,
-        high: roundCents(est.total * 1.02),
-      };
-
-      const deltaVsAnchor = roundCents(est.total - anchorEstimate.total);
-      const pctVsAnchor =
-        anchorEstimate.total > 0 ? roundCents((deltaVsAnchor / anchorEstimate.total) * 100) : 0;
-
-      rawRows.push({
-        insurer: policy.insurer,
-        policyForm: matchedPlugin.form,
-        carrierId: matchedPlugin.id,
-        sourceType,
-        confidence,
-        confidenceReason,
-        annualEstimate: est.total,
-        range,
-        deltaVsAnchor,
-        pctVsAnchor,
-        relativityToAnchor:
-          anchorEstimate.total > 0 ? Number((est.total / anchorEstimate.total).toFixed(4)) : 1,
-        sampleGoodCredit: policy.goodCreditRate,
-        sampleAvgCredit: policy.avgCreditRate,
-        amBest: policy.amBest,
-        complaintIndex: policy.complaintIndex,
-        eligibilityNote: elig.note,
-        isMilitaryOnly: elig.isMilitaryOnly,
-        sources: est.sources,
-      });
+    let confidence: ConfidenceLevel;
+    let confidenceReason: string;
+    if (plugin.isEstimated) {
+      confidence = "Low";
+      confidenceReason = extrapolated
+        ? "Rough market estimate extrapolated above $1.5M — treat as a wide range"
+        : "Rough market estimate calibrated to Texas public sample rates — treat as a range";
+    } else if (extrapolated) {
+      confidence = "Low";
+      confidenceReason = "Detailed rate model extrapolated beyond published table limits";
+    } else if (isSelected && isCalibrated) {
+      confidence = "High";
+      confidenceReason = "Detailed rate model calibrated to your current annual premium";
     } else {
-      const relGood = policy.goodCreditRate / anchorSampleGood;
-      const relAvg = policy.avgCreditRate / anchorSampleAvg;
-      const rel = creditProfile === "average" ? relAvg : relGood;
-      const relMin = Math.min(relGood, relAvg);
-      const relMax = Math.max(relGood, relAvg);
+      confidence = "Medium";
+      confidenceReason =
+        est.location?.basis === "zip-table"
+          ? "Detailed rate model with Texas ZIP-level territory tables"
+          : "Detailed rate model with Texas county sample relativities";
+    }
 
-      // Sample-based rows scale from the unadjusted anchor, as before, so their
-      // existing credit handling is unchanged.
-      const annualEstimate = roundCents(rawAnchorEstimate.total * rel);
-      const isCalibrated = rawAnchorEstimate.mode !== "uncalibrated_range";
+    const range = est.range ?? {
+      low: roundCents(est.total * (isSelected && isCalibrated ? 0.98 : 0.9)),
+      typical: est.total,
+      high: roundCents(est.total * (isSelected && isCalibrated ? 1.02 : 1.1)),
+    };
 
-      const range = isCalibrated
-        ? {
-            low: roundCents(rawAnchorEstimate.total * Math.min(relMin, rel * 0.88)),
-            typical: annualEstimate,
-            high: roundCents(rawAnchorEstimate.total * Math.max(relMax, rel * 1.12)),
-          }
-        : {
-            low: roundCents(
-              (rawAnchorEstimate.range?.low ?? rawAnchorEstimate.total * 0.72) *
-                Math.min(relMin, rel * 0.9)
-            ),
-            typical: annualEstimate,
-            high: roundCents(
-              (rawAnchorEstimate.range?.high ?? rawAnchorEstimate.total * 1.38) *
-                Math.max(relMax, rel * 1.1)
-            ),
-          };
+    // Never compute savings/delta percentages for estimated models (prevents misleading claims from rough guesses)
+    const allowDelta = !plugin.isEstimated;
+    const deltaVsSelected = allowDelta ? roundCents(est.total - anchorEst.total) : null;
+    const pctVsSelected =
+      allowDelta && anchorEst.total > 0 ? roundCents(((est.total - anchorEst.total) / anchorEst.total) * 100) : null;
 
-      const deltaVsAnchor = roundCents(annualEstimate - anchorEstimate.total);
-      const pctVsAnchor =
-        anchorEstimate.total > 0 ? roundCents((deltaVsAnchor / anchorEstimate.total) * 100) : 0;
+    const sampleRateAt350k = hiPolicy
+      ? creditProfile === "average"
+        ? hiPolicy.avgCreditRate
+        : hiPolicy.goodCreditRate
+      : null;
 
-      const confidenceReason = isCalibrated
-        ? "TDI HelpInsure sample-rate relativity scaled from your calibrated anchor; actual carrier curves vary"
-        : "TDI HelpInsure sample-rate relativity on an uncalibrated $350k-profile anchor";
+    const row: CrossCarrierRow = {
+      rank: 0,
+      insurer: plugin.name,
+      carrierId: plugin.id,
+      policyForm: plugin.form,
+      formGroup,
+      sourceType,
+      confidence,
+      confidenceReason,
+      locationBasis: est.location?.basis ?? plugin.locationBasis ?? "county-sample",
+      extrapolated,
+      estimatedAnnual: est.total,
+      range,
+      deltaVsSelected,
+      pctVsSelected,
+      amBest: hiPolicy?.amBest ?? null,
+      complaintIndex: hiPolicy?.complaintIndex ?? null,
+      sampleRateAt350k,
+      eligibilityNote: plugin.eligibilityNote ?? null,
+      isSelected,
+      isMilitaryOnly,
+    };
 
-      rawRows.push({
-        insurer: policy.insurer,
-        policyForm: policy.policyForm,
-        carrierId: null,
-        sourceType: "sample-based",
-        confidence: "Low",
-        confidenceReason,
-        annualEstimate,
-        range,
-        deltaVsAnchor,
-        pctVsAnchor,
-        relativityToAnchor: Number(rel.toFixed(4)),
-        sampleGoodCredit: policy.goodCreditRate,
-        sampleAvgCredit: policy.avgCreditRate,
-        amBest: policy.amBest,
-        complaintIndex: policy.complaintIndex,
-        eligibilityNote: elig.note,
-        isMilitaryOnly: elig.isMilitaryOnly,
-        sources: [],
-      });
+    if (plugin.isEstimated) {
+      estimatedRows.push(row);
+    } else {
+      detailedRows.push(row);
     }
   }
 
-  rawRows.sort((a, b) => a.annualEstimate - b.annualEstimate || a.insurer.localeCompare(b.insurer));
+  detailedRows.sort((a, b) => a.estimatedAnnual - b.estimatedAnnual || a.insurer.localeCompare(b.insurer));
+  estimatedRows.sort((a, b) => a.estimatedAnnual - b.estimatedAnnual || a.insurer.localeCompare(b.insurer));
 
-  const rows: CrossCarrierRow[] = rawRows.map((row, idx) => ({
-    rank: idx + 1,
-    ...row,
-  }));
+  detailedRows.forEach((r, i) => (r.rank = i + 1));
+  estimatedRows.forEach((r, i) => (r.rank = i + 1));
+
+  // Combined rows list places Detailed Rate Models first, followed by Rough Market Estimates
+  const rows = [...detailedRows, ...estimatedRows];
 
   return {
     anchorCarrierId: anchorPlugin.id,
     anchorCarrierName: anchorPlugin.name,
-    anchorEstimate,
+    anchorEstimate: anchorEst.total,
+    anchorFormGroup,
+    formFilter,
     creditProfile,
-    sampleEffectiveDate: helpInsure.rateEffectiveDate,
-    sampleProfileLabel: `${helpInsure.profile.county}, ${helpInsure.profile.construction}, $${helpInsure.profile.replacementCost.toLocaleString("en-US")} replacement cost`,
+    county: anchorLoc.county,
+    zip: anchorLoc.zip,
+    isCalibrated,
     rows,
+    detailedRows,
+    estimatedRows,
+    excludedByFormCount,
   };
 }
+
+export const estimateAcrossCarriers = compareAcrossCarriers;

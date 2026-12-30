@@ -1,12 +1,6 @@
-import type {
-  CalibrationInput,
-  CanonicalHomeInput,
-  CarrierEstimate,
-  CarrierPlugin,
-  SourceCitation,
-  WindHailPoint,
-} from "../types.js";
-import { roundCents } from "../tableOps.js";
+import type { CanonicalHomeInput, CarrierPlugin, SourceCitation } from "../types.js";
+import { createSharedCarrierPlugin } from "../sharedEngine.js";
+import { interpolateCurve, interpolateNumber, parseDeductibleRatio, roundCents } from "../tableOps.js";
 
 export interface Model02Data {
   carrierId: string;
@@ -22,19 +16,21 @@ export interface Model02Data {
   defaultConstruction: string;
   defaultLrf: Record<string, number>;
   baseRates: Record<string, number>;
-  fixedDeductibleAddon: number;
+  fixedDeductibleAddon: {
+    baseThreshold: number;
+    ratePer1000Over: number;
+  };
   surcharges: {
     fairPlanRate: number;
     vffRate: number;
   };
   estimatedUnchangedOptionalCharges: {
-    medPayOver1k: Record<string, number>;
-    optionIdHomeProtectorPctOfBasic: number;
     earthquakeRatePer1kCovA: number;
     slabAt400k: number;
     moldAt400k: number;
-    waterBackupAt400k: number;
     technologyFlat: number;
+    waterBackupAt400k: number;
+    optionIdHomeProtectorPctOfBasic: number;
   };
   uncalibratedRangeMultipliers: {
     low: number;
@@ -50,43 +46,16 @@ export interface Model02Data {
     homeAgeAdjustments: Record<string, Record<string, number>>;
     impactRoof: Record<string, Record<string, { Wind: number; Hail: number }>>;
     covBAdjustments: Record<string, number>;
-    itvUnder80: [number, number, number][];
-    personalLiabilityFactors: Record<string, number>;
+    itvUnder80: number;
     aopDeductibleCurve: Record<string, [number, number][]>;
+    personalLiabilityFactors: Record<string, number>;
     whDeductibleCurve: Record<string, [number, number][]>;
   };
 }
 
 const WH_CURVE_DEDUCTIBLES = ["1%", "$5,000", "2%", "$10,000", "3%", "5%"];
-const ALLOWED_AOP_DEDUCTIBLES = ["1%", "2%", "3%", "5%", "$5,000", "$10,000"];
+const ALLOWED_AOP_DEDUCTIBLES = ["$1,000", "$2,500", "$5,000", "$10,000", "1%", "2%", "3%", "5%"];
 const ALLOWED_WH_DEDUCTIBLES = ["1%", "2%", "3%", "5%", "$5,000", "$10,000"];
-
-function interpolateCurve(points: [number, number][], x: number): number {
-  if (points.length === 0) return 1.0;
-  if (x <= points[0][0]) return points[0][1];
-  const last = points[points.length - 1];
-  if (x >= last[0]) return last[1];
-  for (let i = 0; i < points.length - 1; i++) {
-    const [x0, y0] = points[i];
-    const [x1, y1] = points[i + 1];
-    if (x >= x0 && x <= x1) {
-      if (x1 === x0) return y0;
-      return y0 + ((x - x0) / (x1 - x0)) * (y1 - y0);
-    }
-  }
-  return last[1];
-}
-
-function parseDeductible(ded: string, coverageA: number): { dollars: number; ratio: number; isFixed: boolean } {
-  const trimmed = ded.trim();
-  if (trimmed.endsWith("%")) {
-    const pct = parseFloat(trimmed.slice(0, -1)) / 100;
-    const dollars = Math.max(1000, Math.round(pct * coverageA));
-    return { dollars, ratio: coverageA > 0 ? dollars / coverageA : pct, isFixed: false };
-  }
-  const dollars = Math.max(500, Number(trimmed.replace(/[^0-9.]/g, "")) || 1000);
-  return { dollars, ratio: coverageA > 0 ? dollars / coverageA : 0.01, isFixed: true };
-}
 
 function getSfHomeAgeKey(yearBuilt: number, ratingYear: number): string {
   const age = Math.max(0, ratingYear - yearBuilt);
@@ -102,275 +71,8 @@ function getSfRoofAgeKey(roofAge: number | "30+"): string {
 export function createModel02Plugin(data: Model02Data): CarrierPlugin {
   const aopSet = new Set(data.aopDeductiblePerils);
   const whSet = new Set(data.windHailPerils);
-  const construction = data.tables.constructionFactors[data.defaultConstruction] ?? data.tables.constructionFactors["Frame"];
 
-  function computeRawPerils(input: CanonicalHomeInput, scale = 1.0): {
-    perils: Record<string, number>;
-    sec12Total: number;
-    endorsements: Record<string, number>;
-    endorsementsTotal: number;
-    fairPlan: number;
-    vff: number;
-    total: number;
-    itvPct: number;
-  } {
-    const rebuildCost = input.rebuildCost ?? input.coverageA;
-    const itvRatio = rebuildCost > 0 ? input.coverageA / rebuildCost : 1.0;
-    const itvPct = Math.round(itvRatio * 100);
-    const ratedCovA = itvRatio < 0.80 ? Math.round(rebuildCost * 0.80) : input.coverageA;
-
-    const ratingYear = input.ratingYear ?? 2026;
-    const homeAgeKey = getSfHomeAgeKey(input.yearBuilt, ratingYear);
-    const roofAgeKey = getSfRoofAgeKey(input.roofAge);
-    const claimKey = input.discounts.claimsFree ? "0" : "1";
-
-    const aopParsed = parseDeductible(input.aopDed, input.coverageA);
-    const whParsed = parseDeductible(input.whDed, input.coverageA);
-
-    let itvAdj = 0;
-    if (itvRatio < 0.80) {
-      for (const [lo, hi, adj] of data.tables.itvUnder80) {
-        if (itvRatio >= lo && itvRatio < hi) {
-          itvAdj = adj;
-          break;
-        }
-      }
-    }
-
-    const covBAdj = data.tables.covBAdjustments[String(input.covCPct)] ?? 0;
-
-    const perils: Record<string, number> = {};
-    for (const peril of data.perils) {
-      const base = data.baseRates[peril] ?? 0;
-      const lrf = data.defaultLrf[peril] ?? 1.0;
-      const constF = construction[peril] ?? 1.0;
-      const amtF = interpolateCurve(data.tables.riskAmountFactors[peril] ?? [], ratedCovA);
-
-      let prem = base * lrf * constF * amtF * scale;
-
-      // Sequential Basic Premium Adjustments (public TX rate tables p. 80)
-      // 1. Claim Record Rating (p. 80)
-      const clmAdj = data.tables.claimRecord[claimKey]?.[peril] ?? 0;
-      prem = prem * (1 + clmAdj);
-
-      // 2. Home/Auto Discount (p. 84)
-      if (input.discounts.autoHomeBasic) {
-        prem = prem * (1 + (data.tables.homeAutoDiscount[peril] ?? 0));
-      }
-
-      // 3. Loyal Customer Discount (p. 85-86, 60-71 mo tier when loyalty60Mo checked)
-      if (input.discounts.loyalty60Mo) {
-        prem = prem * (1 + (data.tables.loyalCustomer["60-71"]?.[peril] ?? 0));
-      }
-
-      // 4. Utilities Rating Plan / Home Age (p. 90-91)
-      const ageAdj = data.tables.homeAgeAdjustments[homeAgeKey]?.[peril] ?? 0;
-      prem = prem * (1 + ageAdj);
-
-      // 5. Impact-Resistant Roof (p. 93-95, Exhibit 5: Wind & Hail only)
-      if ((peril === "Wind" || peril === "Hail") && (input.impactClass === 3 || input.impactClass === 4)) {
-        const roofEntry = data.tables.impactRoof[String(input.impactClass)]?.[roofAgeKey];
-        if (roofEntry) {
-          prem = prem * (1 + roofEntry[peril]);
-        }
-      }
-
-      // 6. Insurance to Replacement Cost (< 80% ITV, p. 106)
-      if (itvAdj !== 0) {
-        prem = prem * (1 + itvAdj);
-      }
-
-      // 7. Personal Property / Coverage B % (p. 132)
-      if (covBAdj !== 0) {
-        prem = prem * (1 + covBAdj);
-      }
-
-      // 8. Personal Liability Optional Limits (public TX rate tables p. 37; unchanged in public TX rate tables)
-      if (peril === "SectionII") {
-        const liabF = data.tables.personalLiabilityFactors[String(input.liability)] ?? 1.0;
-        prem = prem * liabF;
-      }
-
-      // 9. Deductibles (AOP: public TX rate tables p. 138-139; Wind/Hail/Hurricane: public TX rate tables pp. 38-39)
-      if (aopSet.has(peril)) {
-        let dedF = interpolateCurve(data.tables.aopDeductibleCurve[peril] ?? [], aopParsed.ratio);
-        if (aopParsed.isFixed && peril !== "SectionII") {
-          dedF += data.fixedDeductibleAddon;
-        }
-        prem = prem * dedF;
-      } else if (whSet.has(peril)) {
-        const dedF = interpolateCurve(data.tables.whDeductibleCurve[peril] ?? [], whParsed.ratio);
-        prem = prem * dedF;
-      }
-
-      perils[peril] = roundCents(prem);
-    }
-
-    const sec12Total = roundCents(Object.values(perils).reduce((a, b) => a + b, 0));
-
-    // Optional Coverages (unchanged manual pages not reprinted in public TX rate tables — clearly flagged in assumedVariables)
-    const opt = data.estimatedUnchangedOptionalCharges;
-    const endorsements: Record<string, number> = {};
-
-    const medCharge = opt.medPayOver1k[String(input.medPay ?? 5000)] ?? 0;
-    if (medCharge > 0) {
-      endorsements["MedPay Over $1k (est.)"] = roundCents(medCharge * scale);
-    }
-
-    if (input.endorsements.homeProtector) {
-      endorsements["Option ID / Increased Dwelling (est.)"] = roundCents(
-        sec12Total * opt.optionIdHomeProtectorPctOfBasic
-      );
-    }
-    if (input.endorsements.earthquake) {
-      endorsements["Earthquake (est.)"] = roundCents((input.coverageA / 1000) * opt.earthquakeRatePer1kCovA * scale);
-    }
-    if (input.endorsements.slab) {
-      endorsements["Foundation / Slab (est.)"] = roundCents(opt.slabAt400k * (input.coverageA / 400000) * scale);
-    }
-    if (input.endorsements.mold) {
-      endorsements["Fungus / Mold (est.)"] = roundCents(opt.moldAt400k * (input.coverageA / 400000) * scale);
-    }
-    if (input.endorsements.waterDamage) {
-      endorsements["Back-Up of Sewer or Drain (est.)"] = roundCents(
-        opt.waterBackupAt400k * (input.coverageA / 400000) * scale
-      );
-    }
-    if (input.endorsements.technology) {
-      endorsements["Cyber / Technology (est.)"] = roundCents(opt.technologyFlat * scale);
-    }
-
-    const endorsementsTotal = roundCents(Object.values(endorsements).reduce((a, b) => a + b, 0));
-    const subtotal = roundCents(sec12Total + endorsementsTotal);
-    const fairPlan = roundCents(subtotal * data.surcharges.fairPlanRate);
-    const vff = roundCents(subtotal * data.surcharges.vffRate);
-    const total = roundCents(subtotal + fairPlan + vff);
-
-    return { perils, sec12Total, endorsements, endorsementsTotal, fairPlan, vff, total, itvPct };
-  }
-
-  function estimate(input: CanonicalHomeInput, calibration?: CalibrationInput): CarrierEstimate {
-    const assumedVariables: string[] = [
-      "Location Rating Factor (LRF = 1.000 statewide neutral; actual LRF varies by 0.01° lat/lon grid in public TX rate tables)",
-      "Customer Rating Index (CRI) / credit score tier (proprietary under TX Ins. Code § 2251.107)",
-      "Construction assumed Masonry Veneer (brick veneer); standard architectural composition roof",
-    ];
-    const notes: string[] = [
-      "Estimate based on public rate data and sample premiums. Estimate only, not a quote.",
-    ];
-
-    if (input.whDed.startsWith("$")) {
-      assumedVariables.push(
-        "Fixed-dollar Wind/Hail deductible interpolated on State Farm's listed 1%-5% Wind/Hail/Hurricane curves (public TX rate tables pp. 38-39)"
-      );
-    }
-    if ((input.medPay ?? 5000) > 1000) {
-      assumedVariables.push(
-        "Higher Medical Payments above $1,000 baseline (unchanged manual page; estimated flat charge)"
-      );
-    }
-    if (
-      input.endorsements.homeProtector ||
-      input.endorsements.earthquake ||
-      input.endorsements.slab ||
-      input.endorsements.mold ||
-      input.endorsements.waterDamage ||
-      input.endorsements.technology
-    ) {
-      assumedVariables.push(
-        "Selected optional endorsements not revised in public TX rate tables (estimated pending companion base-manual model)"
-      );
-    }
-
-    if (calibration && calibration.mode === "declarations") {
-      const baseUncal = computeRawPerils(calibration.baselineInput, 1.0);
-      const scale = baseUncal.total > 0 ? calibration.currentAnnualPremium / baseUncal.total : 1.0;
-      const calc = computeRawPerils(input, scale);
-      const deltaVsBaseline = roundCents(calc.total - calibration.currentAnnualPremium);
-      const pctVsBaseline =
-        calibration.currentAnnualPremium > 0
-          ? roundCents((deltaVsBaseline / calibration.currentAnnualPremium) * 100)
-          : 0;
-
-      return {
-        carrierId: data.carrierId,
-        carrierName: data.carrierName,
-        state: data.state,
-        form: data.form,
-        mode: "calibrated_declarations",
-        inputs: { ...input, itvPct: calc.itvPct },
-        perils: calc.perils,
-        sec12ExFee: calc.sec12Total,
-        expenseFee: 0,
-        sec12Total: calc.sec12Total,
-        endorsements: calc.endorsements,
-        endorsementsTotal: calc.endorsementsTotal,
-        surcharges: {
-          fairPlan: calc.fairPlan,
-          vff: calc.vff,
-          total: roundCents(calc.fairPlan + calc.vff),
-        },
-        total: calc.total,
-        calibrationFactor: Number(scale.toFixed(6)),
-        deltaVsBaseline,
-        pctVsBaseline,
-        assumedVariables: [
-          "Territory LRF and CRI credit tier absorbed into declarations calibration scalar",
-          ...(input.whDed.startsWith("$")
-            ? ["Fixed-dollar Wind/Hail deductible interpolated on listed 1%-5% Wind/Hail curves (public TX rate tables)"]
-            : []),
-        ],
-        notes,
-        sources: data.sources,
-      };
-    }
-
-    const calc = computeRawPerils(input, 1.0);
-    const mult = data.uncalibratedRangeMultipliers;
-    return {
-      carrierId: data.carrierId,
-      carrierName: data.carrierName,
-      state: data.state,
-      form: data.form,
-      mode: "uncalibrated_range",
-      inputs: { ...input, itvPct: calc.itvPct },
-      perils: calc.perils,
-      sec12ExFee: calc.sec12Total,
-      expenseFee: 0,
-      sec12Total: calc.sec12Total,
-      endorsements: calc.endorsements,
-      endorsementsTotal: calc.endorsementsTotal,
-      surcharges: {
-        fairPlan: calc.fairPlan,
-        vff: calc.vff,
-        total: roundCents(calc.fairPlan + calc.vff),
-      },
-      total: calc.total,
-      range: {
-        low: roundCents(calc.total * mult.low),
-        typical: roundCents(calc.total * mult.typical),
-        high: roundCents(calc.total * mult.high),
-      },
-      assumedVariables,
-      notes,
-      sources: data.sources,
-    };
-  }
-
-  function windHailSensitivity(input: CanonicalHomeInput, calibration?: CalibrationInput): WindHailPoint[] {
-    const current = estimate(input, calibration).total;
-    return WH_CURVE_DEDUCTIBLES.map((ded) => {
-      const est = estimate({ ...input, whDed: ded }, calibration);
-      return {
-        deductible: ded,
-        total: est.total,
-        deltaVsCurrent: roundCents(est.total - current),
-        availableNotAlwaysOnline: (ded === "$5,000" || ded === "$10,000") && input.coverageA <= 500000,
-      };
-    });
-  }
-
-  return {
+  return createSharedCarrierPlugin({
     id: data.carrierId,
     name: data.carrierName,
     state: data.state,
@@ -379,7 +81,126 @@ export function createModel02Plugin(data: Model02Data): CarrierPlugin {
     allowedAopDeductibles: ALLOWED_AOP_DEDUCTIBLES,
     allowedWhDeductibles: ALLOWED_WH_DEDUCTIBLES,
     availableNotAlwaysOnlineWh: [],
-    estimate,
-    windHailSensitivity,
-  };
+    whCurveDeductibles: WH_CURVE_DEDUCTIBLES,
+    // Raw baseRates use neutral LRF=1.0 statewide (including coastal Hurricane);
+    // 0.885 aligns uncalibrated Denton County to inland North TX sample rates.
+    dentonAlignmentFactor: 0.885,
+    uncalibratedRangeMultipliers: data.uncalibratedRangeMultipliers,
+    sources: data.sources,
+    assumedVariables: [
+      "Construction assumed Brick Veneer / Masonry",
+      "Standard (non-impact-resistant) roofs are rated via Home Age rather than a separate roof-age table; Class 3/4 impact-resistant roof credits vary by roof age",
+    ],
+    notes: [
+      "Uses HW-2143 policy form (HO-3 equivalent). New-home discounts are unusually large (50%+ for homes under 10 years old), which matches Texas sample rates.",
+      "Estimate only, not a binding quote.",
+    ],
+    computeRaw(input: CanonicalHomeInput) {
+      const ratingYear = input.ratingYear ?? 2026;
+      const rebuildCost = input.rebuildCost ?? input.coverageA;
+      const itvRatio = rebuildCost > 0 ? input.coverageA / rebuildCost : 1.0;
+      const itvPct = Math.round(itvRatio * 100);
+      const ratedCovA = itvRatio < 0.8 ? Math.round(rebuildCost * 0.8) : input.coverageA;
+
+      const homeAgeKey = getSfHomeAgeKey(input.yearBuilt, ratingYear);
+      const roofAgeKey = getSfRoofAgeKey(input.roofAge);
+      const aopParsed = parseDeductibleRatio(input.aopDed, input.coverageA);
+      const whParsed = parseDeductibleRatio(input.whDed, input.coverageA);
+
+      const perils: Record<string, number> = {};
+      let anyExtrapolated = false;
+
+      for (const peril of data.perils) {
+        const base = data.baseRates[peril] ?? 0;
+        const lrf = data.defaultLrf[peril] ?? 1.0;
+        const constF = data.tables.constructionFactors[data.defaultConstruction]?.[peril] ?? 1.0;
+        const riskCurve = data.tables.riskAmountFactors[peril] ?? [];
+        const amtRes = interpolateCurve(riskCurve, ratedCovA, { extrapolateUpper: true });
+        if (amtRes.extrapolated) anyExtrapolated = true;
+
+        let prem = base * lrf * constF * amtRes.value;
+
+        const ageAdj = data.tables.homeAgeAdjustments[homeAgeKey]?.[peril] ?? 0;
+        prem *= 1 + ageAdj;
+
+        if ((peril === "Wind" || peril === "Hail") && (input.impactClass === 3 || input.impactClass === 4)) {
+          const roofEntry = data.tables.impactRoof[String(input.impactClass)]?.[roofAgeKey];
+          if (roofEntry) {
+            prem *= 1 + roofEntry[peril];
+          }
+        }
+
+        const claimKey = input.discounts.claimsFree ? "0" : "1";
+        const claimAdj = data.tables.claimRecord[claimKey]?.[peril] ?? 0;
+        prem *= 1 + claimAdj;
+
+        if (input.discounts.autoHomeBasic) {
+          prem *= 1 + (data.tables.homeAutoDiscount[peril] ?? 0);
+        }
+        if (input.discounts.loyalty60Mo) {
+          const loyRow = data.tables.loyalCustomer["60-71"];
+          prem *= 1 + (loyRow?.[peril] ?? 0);
+        }
+        if (input.discounts.connectedHome && (peril === "FireExclWildfire" || peril === "Crime" || peril === "WaterNonWeather")) {
+          prem *= 0.96;
+        }
+
+        if (peril !== "SectionII") {
+          const covBAdj = data.tables.covBAdjustments[String(input.covCPct)] ?? 0;
+          prem *= 1 + covBAdj;
+        }
+
+        if (peril === "SectionII") {
+          const liabF = data.tables.personalLiabilityFactors[String(input.liability)] ?? 1.0;
+          prem *= liabF;
+        } else if (whSet.has(peril)) {
+          const curve = data.tables.whDeductibleCurve[peril];
+          if (curve) prem *= interpolateCurve(curve, whParsed.ratio).value;
+        } else if (aopSet.has(peril)) {
+          const curve = data.tables.aopDeductibleCurve[peril];
+          if (curve) prem *= interpolateCurve(curve, aopParsed.ratio).value;
+        }
+
+        perils[peril] = roundCents(prem);
+      }
+
+      const sec1Sum = Object.entries(perils)
+        .filter(([k]) => k !== "SectionII")
+        .reduce((a, [, v]) => a + v, 0);
+
+      const endorsements: Record<string, number> = {};
+      const opt = data.estimatedUnchangedOptionalCharges;
+      if (input.endorsements.homeProtector) {
+        endorsements["Extended Replacement Cost"] = roundCents(sec1Sum * opt.optionIdHomeProtectorPctOfBasic);
+      }
+      if (input.endorsements.earthquake) {
+        endorsements["Earthquake (est.)"] = roundCents((input.coverageA / 1000) * opt.earthquakeRatePer1kCovA);
+      }
+      if (input.endorsements.slab) {
+        endorsements["Foundation / Slab (est.)"] = roundCents(opt.slabAt400k * (input.coverageA / 400000));
+      }
+      if (input.endorsements.mold) {
+        endorsements["Fungus / Mold (est.)"] = roundCents(opt.moldAt400k * (input.coverageA / 400000));
+      }
+      if (input.endorsements.technology) {
+        endorsements["Equipment / Tech (est.)"] = roundCents(opt.technologyFlat);
+      }
+      if (input.endorsements.waterDamage) {
+        endorsements["Water Backup (est.)"] = roundCents(opt.waterBackupAt400k * (input.coverageA / 400000));
+      }
+
+      const subTotal = Object.values(perils).reduce((a, b) => a + b, 0) + Object.values(endorsements).reduce((a, b) => a + b, 0);
+      const fairPlan = roundCents(subTotal * (data.surcharges.fairPlanRate ?? 0));
+      const vff = roundCents(subTotal * (data.surcharges.vffRate ?? 0));
+
+      return {
+        perils,
+        expenseFee: 0,
+        endorsements,
+        surcharges: { fairPlan, vff },
+        itvPct,
+        extrapolated: anyExtrapolated,
+      };
+    },
+  });
 }
