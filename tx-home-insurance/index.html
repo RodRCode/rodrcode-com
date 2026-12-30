@@ -53,18 +53,27 @@
         <div class="privacy-pills">
           <span class="pill">100% client-side</span>
           <span class="pill">No personal info collected</span>
-          <span class="pill">Carrier models live</span>
+          <span class="pill">Estimates only &middot; Not a quote</span>
           <span class="pill">29 TX insurers compared</span>
         </div>
         <nav class="jump-nav" aria-label="Estimator sections">
           <a class="jump-link" href="#cross-carrier">Compare Across Insurers</a>
           <a class="jump-link" href="#best-deal">Find the Best Deal</a>
           <a class="jump-link" href="#market-comparison">TDI Sample Rates</a>
-          <a class="jump-link" href="#methodology">Sources &amp; Roadmap</a>
+          <a class="jump-link" href="#methodology">Methodology &amp; Sources</a>
         </nav>
       </aside>
 
       <div class="mode-bar">
+        <div class="carrier-picker" style="display:flex;align-items:center;gap:0.5rem;">
+          <label for="active-carrier" style="font-size:0.85rem;font-weight:600;">Carrier:</label>
+          <select id="active-carrier" aria-label="Select carrier for detailed estimate">
+            <option value="model-01" selected>Liberty Mutual (LMPIC / Peerless)</option>
+            <option value="model-02">State Farm Lloyds</option>
+            <option value="model-03">Travelers (Quantum Home 2.0)</option>
+            <option value="model-04">USAA</option>
+          </select>
+        </div>
         <div class="segmented" role="group" aria-label="Estimation mode">
           <button type="button" class="seg-btn" id="mode-range-btn" aria-pressed="true">Estimate Range</button>
           <button type="button" class="seg-btn" id="mode-cal-btn" aria-pressed="false">Calibrate from Declarations</button>
@@ -75,7 +84,7 @@
       <section class="cal-box" id="calibration-panel" aria-labelledby="cal-heading" hidden>
         <h2 id="cal-heading">Calibrate from Your Declarations Page</h2>
         <p class="hint">
-          Because the carrier's 3,929 territory Rating Areas and private credit tiers are not published by ZIP code, enter your current annual carrier premium below while the form reflects your current policy, then lock your baseline. Every slider change afterward projects your what-if savings or cost.
+          Because carrier territory factors and private credit tiers vary by address and applicant, enter your current annual premium below while the form reflects your current policy, then lock your baseline. Every slider change afterward projects your what-if savings or cost.
         </p>
         <div class="cal-row">
           <div class="field">
@@ -250,7 +259,7 @@
               </label>
             </div>
 
-            <h3 class="section-subhead">Available Discounts</h3>
+            <h3 class="section-subhead">Common Policy Discounts</h3>
             <div class="check-grid" role="group" aria-label="Discounts">
               <label class="check-item">
                 <input type="checkbox" id="disc-claims" checked />
@@ -258,11 +267,11 @@
               </label>
               <label class="check-item">
                 <input type="checkbox" id="disc-loyalty" />
-                <span>Loyalty 60+ mo (-3%)<span class="sub">5+ years with the carrier</span></span>
+                <span>Loyalty 60+ mo<span class="sub">5+ years with carrier</span></span>
               </label>
               <label class="check-item">
                 <input type="checkbox" id="disc-bank" />
-                <span>Multi-Product: Bank (-2%)<span class="sub">Carrier banking product</span></span>
+                <span>Multi-Product: Bank<span class="sub">Banking bundle</span></span>
               </label>
               <label class="check-item">
                 <input type="checkbox" id="disc-auto" />
@@ -283,7 +292,7 @@
         <!-- Right column: Live Results -->
         <div class="results-col">
           <section class="panel result-hero" aria-labelledby="res-heading" aria-live="polite">
-            <div class="kpi-label" id="res-heading">Texas Homeowners · Estimated Annual Premium</div>
+            <div class="kpi-label" id="res-heading">Your Estimate · Estimated Annual Premium</div>
             <div class="kpi-value" id="kpi-main">—</div>
             <p class="kpi-sub" id="kpi-sub">Loading model tables…</p>
             <ul class="notes-list" id="res-notes"></ul>
@@ -295,7 +304,7 @@
               <svg id="wh-chart" class="wh-svg" viewBox="0 0 520 236" role="img" aria-label="Estimated annual premium by wind and hail deductible"></svg>
             </div>
             <p class="chart-caption">
-              Ordered by dollar deductible at your Coverage A. *Options marked with an asterisk are listed in carrier rules but may require calling the selected carrier to quote.
+              Ordered by dollar deductible at your Coverage A. *Some deductible options may require calling the insurer to quote.
             </p>
           </section>
 
@@ -320,7 +329,7 @@
       <section class="section" id="cross-carrier" aria-labelledby="cc-heading">
         <h2 id="cc-heading">Your Coverage Across Texas Insurers</h2>
         <p class="section-lede" id="cc-lede">
-          Automatically projects your current coverage and deductibles across all 29 insurers in the TDI HelpInsure dataset. Carriers with a full carrier model plugin are badged <strong>Detailed model</strong>; all others scale your selected carrier estimate using TDI HelpInsure sample-rate relativities (<strong>sample-based</strong>, lower confidence).
+          Automatically projects your current coverage and deductibles across all 29 insurers in the TDI HelpInsure dataset. Each carrier shows a neutral confidence label (<strong>High</strong>, <strong>Medium</strong>, or <strong>Low</strong>) based on whether estimates are calibrated to your declarations, modeled directly for Texas profiles, or scaled relative to a reference carrier.
         </p>
         <div class="panel">
           <div class="market-controls">
@@ -339,21 +348,15 @@
           <div class="chart-wrap">
             <svg id="cc-chart" class="cc-svg" viewBox="0 0 640 320" role="img" aria-label="Estimated annual premium across Texas insurers"></svg>
           </div>
-          <div class="cc-legend">
-            <span><span class="legend-dot detail"></span>Detailed model engine (public data tables)</span>
-            <span><span class="legend-dot rel"></span>sample-based estimate (HelpInsure sample ratio)</span>
-          </div>
-
           <div class="table-scroll">
             <table class="data-table">
               <thead>
                 <tr>
                   <th>#</th>
                   <th>Insurer &amp; Form</th>
-                  <th>Source</th>
                   <th>Confidence</th>
                   <th class="num">Est. Annual</th>
-                  <th class="num">vs. selected carrier</th>
+                  <th class="num">vs. Selected</th>
                   <th class="num">AM Best / CI</th>
                 </tr>
               </thead>
@@ -487,7 +490,6 @@
             <div class="deal-summary-bar" id="bd-summary" aria-live="polite">
               Calculating best options…
             </div>
-            <div id="bd-detail-wrap"></div>
             <div class="deal-cards" id="bd-cards"></div>
             <p class="chart-caption">
               Estimates from public rate data and TDI HelpInsure sample data—not insurance quotes, offers, or referrals. Confirm exact deductible availability, endorsement terms, and eligibility directly with each insurer.
@@ -533,10 +535,27 @@
         </div>
       </section>
 
+      <!-- Methodology & Sources -->
       <section class="section" id="methodology" aria-labelledby="meth-heading">
-<h2 id="meth-heading">Methodology &amp; Public Sources</h2>
-<div class="panel"><p class="hint">Estimates are computed client-side from public rate data and TDI/OPIC HelpInsure sample rates. These are estimates only, not insurance quotes.</p></div>
-</section>
+        <h2 id="meth-heading">Methodology &amp; Public Sources</h2>
+        <div class="panel">
+          <h3>How the Estimator Works</h3>
+          <p class="hint">
+            Estimates are computed client-side from public Texas rate data for several carriers plus TDI/OPIC HelpInsure sample rates (effective 2025-06-01). Per-peril multiplicative models evaluate Coverage A, deductibles, roof age and impact class, endorsements, and common discounts; additional insurers in the 29-carrier comparison are scaled using TDI HelpInsure sample-rate relativities relative to a reference carrier.
+          </p>
+          <p class="hint">
+            <strong>Confidence levels:</strong>
+            <strong>High</strong> — calibrated to your own entered declarations premium (which absorbs parcel-level territory and credit factors);
+            <strong>Medium</strong> — modeled directly from public Texas rate tables with neutral territory/credit ranges;
+            <strong>Low</strong> — scaled from TDI HelpInsure sample-rate relativities relative to a reference carrier.
+          </p>
+          <p class="chart-caption">
+            Public lookup portals:
+            <a href="https://www.helpinsure.com/" rel="noopener noreferrer">TDI HelpInsure</a> ·
+            <a href="https://www.tdi.texas.gov/reports/pc/documents/pcalr2025.pdf" rel="noopener noreferrer">TDI 2025 Market Conditions Report (PDF)</a>.
+          </p>
+        </div>
+      </section>
     </div>
   </main>
 
