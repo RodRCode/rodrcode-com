@@ -867,3 +867,8 @@ main input[type="checkbox"] {
   height: 18px;
   flex-shrink: 0;
 }
+
+.check-item.check-unavailable {
+  opacity: 0.6;
+  cursor: default;
+}
