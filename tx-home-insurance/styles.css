@@ -897,3 +897,125 @@ input[aria-invalid="true"] {
   color: var(--est-muted);
   line-height: 1.5;
 }
+
+/* Plain-language pass: explainer buttons, clickable wind & hail choices */
+.info-wrap {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 0.3rem;
+}
+
+.info-btn {
+  appearance: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  border: 1px solid var(--est-accent);
+  background: var(--est-surface);
+  color: var(--est-accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+
+.info-btn:focus-visible {
+  outline: 2px solid var(--est-accent);
+  outline-offset: 2px;
+}
+
+.info-pop {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  width: min(18rem, 78vw);
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--est-border);
+  background: var(--est-surface);
+  color: var(--est-text);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+  font-size: 0.85rem;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.info-pop[hidden] {
+  display: none;
+}
+
+button.wh-cell {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+button.wh-cell:hover {
+  border-color: var(--est-accent);
+}
+
+button.wh-cell:focus-visible {
+  outline: 2px solid var(--est-accent);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.glossary-heading {
+  margin-top: 1.5rem;
+}
+
+.glossary {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.25rem 1.25rem;
+  margin: 0.5rem 0 0;
+}
+
+.glossary dt {
+  font-weight: 700;
+  margin-top: 0.6rem;
+}
+
+.glossary dd {
+  margin: 0;
+  color: var(--est-muted);
+}
+
+@media (min-width: 820px) {
+  .glossary {
+    grid-template-columns: minmax(12rem, 18rem) 1fr;
+  }
+  .glossary dt {
+    margin-top: 0.4rem;
+  }
+  .glossary dd {
+    margin-top: 0.4rem;
+  }
+}
+
+.btn-row > .btn {
+  max-width: 100%;
+}
+
+.pill {
+  white-space: normal;
+  max-width: 100%;
+}

@@ -146,7 +146,7 @@ test("Browser v2 E2E: Simple/Advanced, inputs-first mobile, 254 counties, valida
       const t0 = Date.now();
       const iv = setInterval(() => {
         const pill = document.getElementById("compare-loading-pill");
-        if (pill && pill.textContent.includes("28 models ready")) { clearInterval(iv); resolve(true); }
+        if (pill && pill.textContent.includes("28 insurers ready")) { clearInterval(iv); resolve(true); }
         else if (Date.now() - t0 > 15000) { clearInterval(iv); reject(new Error("Timed out waiting for models: " + pill?.textContent)); }
       }, 100);
     })`);
@@ -227,7 +227,7 @@ test("Browser v2 E2E: Simple/Advanced, inputs-first mobile, 254 counties, valida
     // 5. Reset Floor in Lowest Estimated Prices never drops to $50k
     const floorCheck = await chrome.evalJs(`(() => {
       document.getElementById("btn-low-reset").click();
-      return Number(document.getElementById("low-min-cov").value);
+      return Number(document.getElementById("low-min-cov").value.replace(/,/g, ""));
     })()`);
     assert.ok(floorCheck >= 170000, `Reset Floor must enforce >=50% floor, got $${floorCheck}`);
 

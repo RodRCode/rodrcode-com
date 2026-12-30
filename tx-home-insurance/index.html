@@ -46,7 +46,7 @@
         <div>
           <p class="eyebrow">Texas · All 254 Counties · 100% In-Browser</p>
           <h1>Texas Homeowners Insurance Estimator</h1>
-          <p class="hero-sub">See what drives your homeowners premium, plus a rough market range for homes like yours. Nothing leaves your browser.</p>
+          <p class="hero-sub">See what changes your homeowners insurance price, plus a rough price range for homes like yours. Nothing leaves your browser.</p>
         </div>
         <div class="view-toggle" role="group" aria-label="Estimator detail mode">
           <button type="button" id="btn-view-simple" class="view-btn" data-set-view="simple" aria-pressed="true">Simple</button>
@@ -54,7 +54,7 @@
         </div>
       </div>
       <div class="disclaimer-strip" role="note">
-        <strong>Estimates only — not a quote, not insurance or legal advice.</strong> Actual premiums depend on underwriting, claims history, roof condition, and insurer rules, and rates change frequently.
+        <strong>Estimates only — not a quote, not insurance or legal advice.</strong> Actual prices depend on the insurer's review of your home, your claims history, roof condition, and each insurer's rules, and prices change often.
       </div>
     </section>
 
@@ -85,17 +85,17 @@
 
           <!-- Dwelling Value -->
           <div class="field field-wide">
-            <label for="input-cov-a">Dwelling Coverage (Coverage A)</label>
+            <label for="input-cov-a">Dwelling coverage (cost to rebuild your home)</label><span class="info-wrap"><button type="button" class="info-btn" data-info="dwelling" aria-expanded="false" aria-controls="info-dwelling" aria-label="What does dwelling coverage mean?">?</button><span class="info-pop" id="info-dwelling" role="note" hidden></span></span>
             <div class="input-prefix-wrap">
               <span class="prefix" aria-hidden="true">$</span>
-              <input id="input-cov-a" name="coverageA" type="number" min="50000" max="5000000" step="5000" value="350000" aria-describedby="err-cov-a help-cov-a" />
+              <input id="input-cov-a" name="coverageA" type="text" inputmode="numeric" data-money="1" autocomplete="off" min="50000" max="5000000" step="5000" value="350,000" aria-describedby="err-cov-a help-cov-a" />
             </div>
             <div class="preset-row" role="group" aria-label="Quick dwelling coverage presets">
-              <button type="button" class="chip-btn" data-cov-preset="250000">$250k</button>
-              <button type="button" class="chip-btn" data-cov-preset="350000">$350k</button>
-              <button type="button" class="chip-btn" data-cov-preset="500000">$500k</button>
-              <button type="button" class="chip-btn" data-cov-preset="750000">$750k</button>
-              <button type="button" class="chip-btn" data-cov-preset="1000000">$1M</button>
+              <button type="button" class="chip-btn" data-cov-preset="250000">$250,000</button>
+              <button type="button" class="chip-btn" data-cov-preset="350000">$350,000</button>
+              <button type="button" class="chip-btn" data-cov-preset="500000">$500,000</button>
+              <button type="button" class="chip-btn" data-cov-preset="750000">$750,000</button>
+              <button type="button" class="chip-btn" data-cov-preset="1000000">$1,000,000</button>
             </div>
             <p class="field-error" id="err-cov-a" role="alert" aria-live="polite"></p>
             <p class="field-help" id="help-cov-a">Estimated cost to rebuild your home ($50,000 – $5,000,000).</p>
@@ -117,87 +117,87 @@
 
           <!-- Impact Resistant Roof -->
           <div class="field">
-            <label for="input-impact-class">Roof Impact Rating</label>
+            <label for="input-impact-class">Is your roof impact-resistant?</label><span class="info-wrap"><button type="button" class="info-btn" data-info="roof" aria-expanded="false" aria-controls="info-roof" aria-label="What does an impact-resistant roof mean?">?</button><span class="info-pop" id="info-roof" role="note" hidden></span></span>
             <select id="input-impact-class" name="impactClass" class="modern-select">
-              <option value="0" selected>Standard Shingle (Class 0)</option>
-              <option value="1">Impact Resistant — Class 1</option>
-              <option value="2">Impact Resistant — Class 2</option>
-              <option value="3">Impact Resistant — Class 3</option>
-              <option value="4">Impact Resistant — Class 4 (UL 2218)</option>
+              <option value="0" selected>No, standard roof</option>
+              <option value="1">Yes, basic impact resistance</option>
+              <option value="2">Yes, moderate impact resistance</option>
+              <option value="3">Yes, strong impact resistance</option>
+              <option value="4">Yes, highest impact resistance</option>
             </select>
           </div>
 
           <!-- Deductibles -->
           <div class="field">
-            <label for="input-aop-ded">All Other Perils (AOP) Deductible</label>
+            <label for="input-aop-ded">Deductible for most claims (fire, theft, water)</label><span class="info-wrap"><button type="button" class="info-btn" data-info="deductible" aria-expanded="false" aria-controls="info-deductible" aria-label="What does a deductible mean?">?</button><span class="info-pop" id="info-deductible" role="note" hidden></span></span>
             <select id="input-aop-ded" name="aopDed" class="modern-select">
               <option value="$1,000">$1,000</option>
               <option value="$2,500">$2,500</option>
               <option value="$5,000">$5,000</option>
               <option value="$10,000">$10,000</option>
-              <option value="1%" selected>1% of Dwelling</option>
-              <option value="2%">2% of Dwelling</option>
-              <option value="3%">3% of Dwelling</option>
-              <option value="5%">5% of Dwelling</option>
+              <option value="1%" selected>1% of dwelling coverage</option>
+              <option value="2%">2% of dwelling coverage</option>
+              <option value="3%">3% of dwelling coverage</option>
+              <option value="5%">5% of dwelling coverage</option>
             </select>
           </div>
 
           <div class="field">
-            <label for="input-wh-ded">Wind / Hail Deductible</label>
+            <label for="input-wh-ded">Wind &amp; hail deductible</label><span class="info-wrap"><button type="button" class="info-btn" data-info="windhail" aria-expanded="false" aria-controls="info-windhail" aria-label="What does the wind and hail deductible mean?">?</button><span class="info-pop" id="info-windhail" role="note" hidden></span></span>
             <select id="input-wh-ded" name="whDed" class="modern-select">
-              <option value="1%" selected>1% of Dwelling</option>
+              <option value="1%" selected>1% of dwelling coverage</option>
               <option value="$5,000">$5,000</option>
-              <option value="2%">2% of Dwelling</option>
+              <option value="2%">2% of dwelling coverage</option>
               <option value="$10,000">$10,000</option>
-              <option value="3%">3% of Dwelling</option>
-              <option value="5%">5% of Dwelling</option>
+              <option value="3%">3% of dwelling coverage</option>
+              <option value="5%">5% of dwelling coverage</option>
             </select>
           </div>
 
           <!-- Credit Tier -->
           <div class="field">
-            <label for="input-credit">Credit Level</label>
+            <label for="input-credit">Credit level</label><span class="info-wrap"><button type="button" class="info-btn" data-info="credit" aria-expanded="false" aria-controls="info-credit" aria-label="What does credit level mean?">?</button><span class="info-pop" id="info-credit" role="note" hidden></span></span>
             <select id="input-credit" name="creditProfile" class="modern-select" aria-describedby="help-credit">
               <option value="good" selected>Good Credit (Default)</option>
               <option value="average">Average Credit</option>
             </select>
-            <p class="field-help" id="help-credit">Adjusts uncalibrated estimates across all 29 insurers using Texas sample-rate ratios. Ignored when calibrated to your own premium.</p>
+            <p class="field-help" id="help-credit">Insurers often charge more when credit is average. If you enter your current premium below, we use your real price instead.</p>
           </div>
 
           <!-- Insurer Selector -->
           <div class="field field-wide">
-            <label for="input-carrier">Primary Insurer to Inspect</label>
+            <label for="input-carrier">Insurer to look at in detail</label>
             <select id="input-carrier" name="carrierId" class="modern-select" aria-describedby="help-carrier"></select>
-            <p class="field-help" id="help-carrier">Detailed Rate Models use full rate tables. Rough Market Estimates use public Texas sample rates and market curves.</p>
+            <p class="field-help" id="help-carrier">Some insurers have detailed price estimates. Others only have a rough estimate, shown as a price range.</p>
           </div>
         </div>
 
         <!-- ADVANCED-ONLY CONTROLS -->
         <div class="advanced-only adv-section">
-          <h3 class="sub-heading">Coverage Limits, Endorsements &amp; Discounts</h3>
+          <h3 class="sub-heading">Coverage amounts, add-ons &amp; discounts</h3>
           <div class="input-grid">
             <div class="field">
-              <label for="input-rebuild">Estimated Rebuild Cost</label>
+              <label for="input-rebuild">Estimated rebuild cost</label>
               <div class="input-prefix-wrap">
                 <span class="prefix" aria-hidden="true">$</span>
-                <input id="input-rebuild" name="rebuildCost" type="number" min="50000" max="5000000" step="5000" value="350000" aria-describedby="err-rebuild" />
+                <input id="input-rebuild" name="rebuildCost" type="text" inputmode="numeric" data-money="1" autocomplete="off" min="50000" max="5000000" step="5000" value="350,000" aria-describedby="err-rebuild" />
               </div>
               <p class="field-error" id="err-rebuild" role="alert" aria-live="polite"></p>
             </div>
 
             <div class="field">
-              <label for="input-cov-c">Personal Property (Cov C)</label>
+              <label for="input-cov-c">Personal belongings coverage</label><span class="info-wrap"><button type="button" class="info-btn" data-info="belongings" aria-expanded="false" aria-controls="info-belongings" aria-label="What does personal belongings coverage mean?">?</button><span class="info-pop" id="info-belongings" role="note" hidden></span></span>
               <select id="input-cov-c" name="covCPct" class="modern-select">
-                <option value="25">25% of Dwelling</option>
-                <option value="35">35% of Dwelling</option>
-                <option value="50" selected>50% of Dwelling (Standard)</option>
-                <option value="75">75% of Dwelling</option>
-                <option value="100">100% of Dwelling</option>
+                <option value="25">25% of dwelling coverage</option>
+                <option value="35">35% of dwelling coverage</option>
+                <option value="50" selected>50% of dwelling coverage (standard)</option>
+                <option value="75">75% of dwelling coverage</option>
+                <option value="100">100% of dwelling coverage</option>
               </select>
             </div>
 
             <div class="field">
-              <label for="input-liability">Personal Liability (Cov E)</label>
+              <label for="input-liability">Liability (if someone gets hurt or you damage their property)</label><span class="info-wrap"><button type="button" class="info-btn" data-info="liability" aria-expanded="false" aria-controls="info-liability" aria-label="What does liability coverage mean?">?</button><span class="info-pop" id="info-liability" role="note" hidden></span></span>
               <select id="input-liability" name="liability" class="modern-select">
                 <option value="300000" selected>$300,000</option>
                 <option value="500000">$500,000</option>
@@ -206,7 +206,7 @@
             </div>
 
             <div class="field">
-              <label for="input-medpay">Medical Payments (Cov F)</label>
+              <label for="input-medpay">Guest medical bills</label><span class="info-wrap"><button type="button" class="info-btn" data-info="medpay" aria-expanded="false" aria-controls="info-medpay" aria-label="What does guest medical bills coverage mean?">?</button><span class="info-pop" id="info-medpay" role="note" hidden></span></span>
               <select id="input-medpay" name="medPay" class="modern-select">
                 <option value="1000">$1,000</option>
                 <option value="5000" selected>$5,000</option>
@@ -217,7 +217,7 @@
 
           <div class="check-groups">
             <fieldset class="check-group">
-              <legend>Optional Endorsements</legend>
+              <legend>Optional add-ons</legend><span class="info-wrap"><button type="button" class="info-btn" data-info="addons" aria-expanded="false" aria-controls="info-addons" aria-label="What does an add-on mean?">?</button><span class="info-pop" id="info-addons" role="note" hidden></span></span>
               <label class="check-item"><input type="checkbox" id="end-homeProtector" /> Extended Replacement Cost</label>
               <label class="check-item"><input type="checkbox" id="end-waterDamage" /> Water Backup / Seepage</label>
               <label class="check-item"><input type="checkbox" id="end-slab" /> Foundation / Slab</label>
@@ -241,16 +241,16 @@
         <div class="cal-box">
           <div class="cal-head">
             <div>
-              <h3 class="sub-heading">Optional: Calibrate to Your Current Annual Premium</h3>
-              <p class="field-help">Have a renewal notice for your selected insurer? Enter your current annual premium ($300 – $100,000) to anchor what-if changes to your real policy.</p>
+              <h3 class="sub-heading">Optional: Use your current yearly premium</h3><span class="info-wrap"><button type="button" class="info-btn" data-info="current" aria-expanded="false" aria-controls="info-current" aria-label="What does using your current premium mean?">?</button><span class="info-pop" id="info-current" role="note" hidden></span></span>
+              <p class="field-help">Have a renewal notice from the insurer selected above? Enter what you pay per year ($300 – $100,000) and we'll base that insurer's estimate on your real price.</p>
             </div>
           </div>
           <div class="cal-row">
             <div class="input-prefix-wrap cal-input-wrap">
               <span class="prefix" aria-hidden="true">$</span>
-              <input id="input-cal-premium" type="number" min="300" max="100000" step="10" placeholder="e.g. 4200" aria-label="Current annual premium for calibration" aria-describedby="err-cal" />
+              <input id="input-cal-premium" type="text" inputmode="numeric" data-money="1" autocomplete="off" min="300" max="100000" step="10" placeholder="e.g. 4,200" aria-label="Your current yearly premium" aria-describedby="err-cal" />
             </div>
-            <button type="button" id="btn-apply-cal" class="btn btn-primary">Apply Calibration</button>
+            <button type="button" id="btn-apply-cal" class="btn btn-primary">Use my premium</button>
             <button type="button" id="btn-clear-cal" class="btn btn-secondary">Clear</button>
           </div>
           <p class="field-error" id="err-cal" role="alert" aria-live="polite"></p>
@@ -263,7 +263,7 @@
     <section class="est-card results-card" aria-labelledby="results-heading">
       <div class="card-head">
         <div>
-          <h2 id="results-heading">2. Estimated Premium &amp; Key Drivers</h2>
+          <h2 id="results-heading">2. Your Estimated Price &amp; What Changes It</h2>
           <p class="card-sub" id="result-subtitle">Loading estimator...</p>
         </div>
         <div class="badge-row" id="result-badges"></div>
@@ -280,19 +280,19 @@
         </div>
         <div class="summary-side">
           <div class="stat-item">
-            <span class="stat-label">Location Basis</span>
+            <span class="stat-label">Location</span>
             <span class="stat-val" id="stat-location">—</span>
           </div>
           <div class="stat-item">
-            <span class="stat-label">Policy Form</span>
+            <span class="stat-label">Policy type</span><span class="info-wrap"><button type="button" class="info-btn" data-info="policytype" aria-expanded="false" aria-controls="info-policytype" aria-label="What does policy type mean?">?</button><span class="info-pop" id="info-policytype" role="note" hidden></span></span>
             <span class="stat-val" id="stat-form">—</span>
           </div>
           <div class="stat-item">
-            <span class="stat-label">Confidence</span>
+            <span class="stat-label">How reliable</span><span class="info-wrap"><button type="button" class="info-btn" data-info="reliability" aria-expanded="false" aria-controls="info-reliability" aria-label="What does the reliability rating mean?">?</button><span class="info-pop" id="info-reliability" role="note" hidden></span></span>
             <span class="stat-val" id="stat-confidence">—</span>
           </div>
           <div class="stat-item">
-            <span class="stat-label">Calibration</span>
+            <span class="stat-label">Your current premium</span>
             <span class="stat-val" id="stat-calibration">Uncalibrated</span>
           </div>
         </div>
@@ -300,18 +300,20 @@
 
       <!-- Wind/Hail Deductible Sensitivity -->
       <div class="sub-panel">
-        <h3 class="sub-heading">How Wind / Hail Deductible Changes This Estimate</h3>
-        <div id="wh-sensitivity-grid" class="wh-grid" aria-live="polite"></div>
+        <h3 class="sub-heading" id="wh-heading">What changes your price: wind &amp; hail deductible</h3><span class="info-wrap"><button type="button" class="info-btn" data-info="windhail2" aria-expanded="false" aria-controls="info-windhail2" aria-label="What does the wind and hail deductible mean?">?</button><span class="info-pop" id="info-windhail2" role="note" hidden></span></span>
+        <p class="field-help" id="wh-help">Tap an amount to choose that wind &amp; hail deductible. Your estimate, the comparison, and the lowest-price list all update.</p>
+        <div id="wh-sensitivity-grid" class="wh-grid" role="group" aria-labelledby="wh-heading"></div>
+        <p id="wh-live" class="sr-only" aria-live="polite"></p>
       </div>
 
       <!-- Advanced: Peril Breakdown & Assumptions -->
       <div class="advanced-only sub-panel">
-        <h3 class="sub-heading">Estimated Peril &amp; Component Breakdown</h3>
+        <h3 class="sub-heading">Price breakdown by type of damage</h3>
         <div id="peril-breakdown" class="peril-list"></div>
       </div>
 
       <details class="assumptions-details">
-        <summary>Assumptions &amp; model notes for this insurer</summary>
+        <summary>What we assumed for this insurer</summary>
         <ul id="assumptions-list" class="clean-list"></ul>
         <ul id="notes-list" class="clean-list"></ul>
       </details>
@@ -322,18 +324,18 @@
       <div class="card-head">
         <div>
           <h2 id="compare-heading">3. Market Range Across Texas Insurers</h2>
-          <p class="card-sub">Detailed Rate Models and Rough Market Estimates are kept strictly separate. Rough estimates are shown as ranges only.</p>
+          <p class="card-sub">Insurers with detailed estimates and insurers with only rough estimates are listed separately. Rough estimates are shown as a price range.</p>
         </div>
         <span id="compare-loading-pill" class="pill pill-neutral">Loading...</span>
       </div>
 
       <div class="filter-bar">
         <div class="filter-field">
-          <label for="compare-form-filter">Policy Form Comparison</label>
+          <label for="compare-form-filter">Which policy types to compare</label><span class="info-wrap"><button type="button" class="info-btn" data-info="policytype2" aria-expanded="false" aria-controls="info-policytype2" aria-label="What does policy type mean?">?</button><span class="info-pop" id="info-policytype2" role="note" hidden></span></span>
           <select id="compare-form-filter" class="modern-select">
-            <option value="ho3-equivalent" selected>HO-3 &amp; Equivalents (Recommended)</option>
-            <option value="same">Exact Same Form Only</option>
-            <option value="all">All Policy Forms (Labeled)</option>
+            <option value="ho3-equivalent" selected>Compare similar policies only (recommended)</option>
+            <option value="same">Only policies of the same type as the selected insurer</option>
+            <option value="all">Show all policy types</option>
           </select>
         </div>
         <div class="filter-field">
@@ -341,22 +343,22 @@
           <input id="compare-search" type="search" placeholder="Search insurers..." autocomplete="off" />
         </div>
         <label class="check-item filter-check">
-          <input type="checkbox" id="compare-include-elig" checked /> Include eligibility-restricted insurers
+          <input type="checkbox" id="compare-include-elig" checked /> Include insurers with membership or eligibility rules
         </label>
       </div>
       <p class="field-help" id="compare-filter-summary"></p>
 
       <div id="compare-empty-state" class="empty-state hidden" role="status">
-        <p><strong>No insurers match your current search or policy form filter.</strong></p>
-        <p>Try clearing your search text or switching Policy Form Comparison to "All Policy Forms".</p>
+        <p><strong>No insurers match your current search or policy type filter.</strong></p>
+        <p>Try clearing your search text or choosing "Show all policy types".</p>
         <button type="button" id="btn-reset-compare-filters" class="btn btn-secondary">Reset Filters</button>
       </div>
 
       <!-- Group A: Detailed Rate Models -->
       <div id="detailed-group" class="compare-group">
         <div class="group-header">
-          <h3>Detailed Rate Models <span class="count-badge" id="detailed-count">0</span></h3>
-          <p class="group-sub">Built from multi-factor Texas rate tables (ZIP-level territory tables for Encompass &amp; Integon; county sample relativities for others).</p>
+          <h3>Detailed estimates <span class="count-badge" id="detailed-count">0</span></h3>
+          <p class="group-sub">Built from each insurer's detailed Texas price tables. More reliable than the rough estimates.</p>
         </div>
         <div id="detailed-results" class="results-responsive"></div>
       </div>
@@ -364,8 +366,8 @@
       <!-- Group B: Rough Market Estimates -->
       <div id="estimated-group" class="compare-group">
         <div class="group-header">
-          <h3>Rough Market Estimates (Ranges Only) <span class="count-badge" id="estimated-count">0</span></h3>
-          <p class="group-sub">Low confidence. Calibrated to Texas public sample rates and market curves. Shown as ranges — never used to claim savings percentages.</p>
+          <h3>Rough estimates (shown as a range) <span class="count-badge" id="estimated-count">0</span></h3>
+          <p class="group-sub">Less reliable. Based on public Texas sample prices. Shown as a range, and never used to claim savings.</p>
         </div>
         <div id="estimated-results" class="results-responsive"></div>
       </div>
@@ -376,7 +378,7 @@
       <div class="card-head">
         <div>
           <h2 id="lowest-heading">4. Lowest Estimated Prices for Coverage Like Yours</h2>
-          <p class="card-sub">Automatically synced with your inputs above. Enforces a dwelling coverage floor so it never suggests underinsuring your home.</p>
+          <p class="card-sub">Follows your answers above automatically. It never suggests less dwelling coverage than your home needs.</p>
         </div>
         <span id="lowest-floor-pill" class="pill pill-neutral">Floor: $175,000</span>
       </div>
@@ -384,22 +386,22 @@
       <div class="lowest-controls">
         <div class="input-grid">
           <div class="field">
-            <label for="low-min-cov">Minimum Dwelling Coverage</label>
+            <label for="low-min-cov">Lowest dwelling coverage to consider</label>
             <div class="input-prefix-wrap">
               <span class="prefix" aria-hidden="true">$</span>
-              <input id="low-min-cov" type="number" min="100000" max="5000000" step="10000" value="350000" />
+              <input id="low-min-cov" type="text" inputmode="numeric" data-money="1" autocomplete="off" min="100000" max="5000000" step="10000" value="350,000" />
             </div>
           </div>
           <div class="field">
-            <label for="low-max-aop">Max AOP Deductible ($)</label>
-            <input id="low-max-aop" type="number" min="500" max="50000" step="500" value="3500" />
+            <label for="low-max-aop">Highest deductible for most claims ($)</label><span class="info-wrap"><button type="button" class="info-btn" data-info="deductible2" aria-expanded="false" aria-controls="info-deductible2" aria-label="What does a deductible mean?">?</button><span class="info-pop" id="info-deductible2" role="note" hidden></span></span>
+            <input id="low-max-aop" type="text" inputmode="numeric" data-money="1" autocomplete="off" min="500" max="50000" step="500" value="3,500" />
           </div>
           <div class="field">
-            <label for="low-max-wh">Max Wind / Hail Deductible ($)</label>
-            <input id="low-max-wh" type="number" min="1000" max="100000" step="500" value="7000" />
+            <label for="low-max-wh">Highest wind &amp; hail deductible ($)</label>
+            <input id="low-max-wh" type="text" inputmode="numeric" data-money="1" autocomplete="off" min="1000" max="100000" step="500" value="7,000" />
           </div>
           <div class="field">
-            <label for="low-min-liab">Minimum Liability</label>
+            <label for="low-min-liab">Lowest liability coverage</label>
             <select id="low-min-liab" class="modern-select">
               <option value="300000" selected>$300,000</option>
               <option value="500000">$500,000</option>
@@ -411,7 +413,7 @@
         <div class="btn-row">
           <button type="button" id="btn-low-sync" class="btn btn-primary">Sync with Above</button>
           <button type="button" id="btn-low-typical" class="btn btn-secondary">Typical TX Home</button>
-          <button type="button" id="btn-low-reset" class="btn btn-secondary">Reset Floor</button>
+          <button type="button" id="btn-low-reset" class="btn btn-secondary">Widest choices</button>
         </div>
         <p class="field-help" id="low-sync-status">Synced automatically with your home inputs above.</p>
       </div>
@@ -421,27 +423,47 @@
 
     <!-- STEP 5: METHODOLOGY & DISCLAIMERS -->
     <section class="est-card method-card" aria-labelledby="method-heading">
-      <h2 id="method-heading">Methodology, Confidence Levels &amp; Disclaimers</h2>
+      <h2 id="method-heading">How These Estimates Work</h2>
       <div class="method-grid">
         <div>
-          <h3>Confidence Levels</h3>
+          <h3>How reliable is an estimate?</h3>
           <ul class="clean-list">
-            <li><strong>High:</strong> Detailed rate model calibrated to your own current annual premium, within published coverage breakpoints.</li>
-            <li><strong>Medium:</strong> Uncalibrated detailed rate model using public Texas rate tables and county/ZIP location factors.</li>
-            <li><strong>Low:</strong> Rough market estimate built from public Texas sample rates and market rating curves, OR a detailed model extrapolated beyond its highest table breakpoint. Always shown as a range.</li>
+            <li><strong>High:</strong> A detailed estimate for an insurer, adjusted to match the yearly premium you entered.</li>
+            <li><strong>Medium:</strong> A detailed estimate for an insurer, based on that insurer's Texas price tables and your county or ZIP code.</li>
+            <li><strong>Low:</strong> A rough estimate based on public Texas sample prices, or a detailed estimate for a very expensive home beyond the insurer's usual price tables. Always shown as a range.</li>
           </ul>
         </div>
         <div>
-          <h3>Location &amp; Policy Forms</h3>
+          <h3>Location &amp; policy types</h3>
           <ul class="clean-list">
-            <li><strong>All 254 Texas Counties:</strong> Encompass (2,043 ZIPs) and Integon (2,697 ZIPs) use direct ZIP-level territory tables. All other insurers scale across Texas counties using public Texas county sample relativities.</li>
-            <li><strong>Like-for-Like Forms:</strong> Different policy forms (HO-3, HO-5, HV-3, HO-A, HO-B, HO-C) cover different perils. Comparisons filter to HO-3 &amp; equivalents by default and label every insurer's form.</li>
-            <li><strong>Credit Level:</strong> Good vs. Average credit adjusts uncalibrated estimates for all 29 insurers using public Texas sample-rate ratios.</li>
+            <li><strong>All 254 Texas counties:</strong> For Encompass and Integon, prices use that insurer's own price area for your ZIP code. For other insurers, prices are adjusted using typical public sample prices for your county, so treat the location effect as approximate.</li>
+            <li><strong>Comparing similar policies:</strong> Some policies cover more kinds of damage than others, so comparing them side by side can be misleading. By default we compare only similar policies, and every insurer shows its policy type in plain words.</li>
+            <li><strong>Credit level:</strong> Choosing Good or Average credit adjusts estimates for all 28 insurers using the difference seen in public Texas sample prices. If you enter your current premium, that insurer's estimate uses your real price instead.</li>
           </ul>
         </div>
       </div>
+
+      <h2 id="glossary-heading" class="glossary-heading">What these terms mean</h2>
+      <dl class="glossary" id="glossary">
+        <dt>Premium</dt><dd>The price you pay for insurance, usually shown per year.</dd>
+        <dt>Dwelling coverage (cost to rebuild your home)</dt><dd>Pays to repair or rebuild the house itself. It should match what it would cost to rebuild, not the home's sale price or the land. Insurance paperwork often calls this "Coverage A".</dd>
+        <dt>Deductible</dt><dd>The amount you pay yourself on a claim before insurance pays the rest. A higher deductible usually means a lower price.</dd>
+        <dt>Deductible for most claims (fire, theft, water)</dt><dd>The deductible for claims other than wind and hail, such as fire, theft, or a burst pipe. Insurance paperwork often calls this the "All Other Perils" or "AOP" deductible.</dd>
+        <dt>Wind &amp; hail deductible</dt><dd>The deductible for damage from windstorms or hail. In Texas it is often a percentage of your dwelling coverage, so 1% of $350,000 is $3,500.</dd>
+        <dt>Personal belongings coverage</dt><dd>Pays for your furniture, clothes, electronics, and other belongings. It is often set as a percentage of dwelling coverage. Paperwork may call this "Coverage C" or "personal property".</dd>
+        <dt>Liability (if someone gets hurt)</dt><dd>Helps pay if you are responsible for someone getting hurt or for damage to their property, including legal costs. Paperwork may call this "Coverage E".</dd>
+        <dt>Guest medical bills</dt><dd>Pays small medical bills if a guest is hurt at your home, regardless of fault. Paperwork may call this "Coverage F" or "medical payments".</dd>
+        <dt>Add-on</dt><dd>Optional extra coverage you can add to a policy, such as water backup or foundation coverage. Insurers may call these "endorsements".</dd>
+        <dt>Extended replacement cost</dt><dd>An add-on that pays extra, above your dwelling coverage, if rebuilding costs more than expected.</dd>
+        <dt>Impact-resistant roof</dt><dd>A roof built to resist hail damage. Insurers often give a discount for one. Roof ratings run from basic to highest resistance.</dd>
+        <dt>Policy type</dt><dd>The kind of homeowners policy. <strong>Standard</strong> covers most risks unless the policy excludes them. <strong>Broader</strong> covers more, including some things standard policies leave out. <strong>Broad</strong> covers a listed set of risks. <strong>Basic</strong> covers only the risks it names. <strong>High-value home</strong> policies are for expensive homes. For readers who want the industry names: Standard is often called HO-3, Broader HO-5, Broad HO-B, Basic HO-A, and high-value policies HV-3 or HO-C.</dd>
+        <dt>Credit level</dt><dd>Many Texas insurers use credit-based insurance scores when setting prices. This tool offers a simple Good or Average choice.</dd>
+        <dt>Using your current premium</dt><dd>If you enter what you pay now, we adjust that insurer's estimate to match your real price, then show how changes would move it. This is sometimes called "calibration".</dd>
+        <dt>How reliable</dt><dd>High, Medium, or Low shows how much to trust an estimate. See "How reliable is an estimate?" above.</dd>
+        <dt>Financial strength rating</dt><dd>A grade from A.M. Best, a company that rates how well an insurer can pay claims. A+ is stronger than A or B.</dd>
+      </dl>
       <p class="legal-footer">
-        <strong>Important Notice:</strong> This tool is an independent educational estimator published by RodRCode LLC (<a href="mailto:contact@rodrcode.com">contact@rodrcode.com</a>). It is not an insurance company, agent, or broker, does not provide quotes or insurance advice, and is not affiliated with any listed insurer. Rates change frequently, and real underwriting depends on claims history, roof condition, construction details, credit-based insurance scores, and insurer-specific rules. Always obtain official quotes from licensed insurers or agents before making coverage decisions.
+        <strong>Important Notice:</strong> This tool is an independent educational estimator published by RodRCode LLC (<a href="mailto:contact@rodrcode.com">contact@rodrcode.com</a>). It is not an insurance company, agent, or broker, does not provide quotes or insurance advice, and is not affiliated with any listed insurer. Prices change frequently, and real prices depend on the insurer's review of your home, your claims history, roof condition, construction details, credit-based insurance scores, and insurer-specific rules. Always obtain official quotes from licensed insurers or agents before making coverage decisions.
       </p>
     </section>
   </main>
