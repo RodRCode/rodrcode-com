@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as engine from "../engine/index.js";
 import { HOME, allPlugins, carrier, carrierData, compare, deals, helpInsure } from "./helpers.mjs";
 
-const REAL = Array.from({ length: 9 }, (_, i) => "model-0" + (i + 1));
+const REAL = ["model-01", "model-02", "model-04", "model-05", "model-06", "model-07", "model-08", "model-09"];
 const detailed = REAL.map(carrier);
 
 function expectedRatio(p) {
@@ -19,7 +19,7 @@ const calibration = (amount = 4321.5, creditProfile = "good") => ({
 });
 const rows = (creditProfile, anchor = carrier("model-01"), cal) => {
   const res = compare(HOME, allPlugins, { anchor, calibration: cal, creditProfile });
-  return { res, map: new Map(res.rows.map((r) => [r.carrierId, r])) };
+  return { res, map: new Map([...res.rows, ...(res.unvalidatedRows ?? [])].map((r) => [r.carrierId, r])) };
 };
 const constraints = {
   minCoverageA: 400000,
@@ -78,7 +78,7 @@ test("comparison list: Average credit raises each of the 10 full-data insurers b
   // model-01 backs two insurers (10 insurers total), shown as one combined option.
   assert.deepEqual(carrier("model-01").helpInsureNames, ["LIBERTY MUTUAL PERSONAL INSURANCE COMPANY", "PEERLESS INDEMNITY INSURANCE COMPANY"]);
   assert.equal(avg.res.rows.filter((r) => r.carrierId === "model-01").length, 1);
-  assert.match(avg.map.get("model-01").insurer, /Liberty Mutual.*Peerless/);
+  assert.match(avg.map.get("model-01").insurer, /Liberty Mutual/);
 });
 
 test("comparison list: estimated models keep their existing credit behavior", () => {
@@ -108,7 +108,7 @@ test("comparison list: calibrated estimates do not change with credit", () => {
       assert.ok(Math.abs(gr.estimatedAnnual - 4321.5) <= 0.01, p.id);
       assert.equal(ar.estimatedAnnual, gr.estimatedAnnual, p.id);
       assert.equal(a.res.anchorEstimate, g.res.anchorEstimate, p.id);
-      assert.equal(gr.confidence, p.isEstimated ? "Low" : "High", p.id);
+      assert.equal(gr.confidence, p.isEstimated || !gr.validated ? "Low" : "High", p.id);
     }
     const cal = calibration();
     const other = p.id === "model-01" ? "model-02" : "model-01";
@@ -167,7 +167,7 @@ test("selected-carrier estimate: credit multiplier applies only when uncalibrate
 test("fallback: a full-data model without usable tier samples uses the average of the others", () => {
   const p = carrier("model-02");
   const stripped = { ...helpInsure, policies: helpInsure.policies.filter((x) => x.insurer !== "STATE FARM LLOYDS") };
-  const others = REAL.filter((x) => x !== "model-02").map((x) => expectedRatio(carrier(x)));
+  const others = Array.from({ length: 9 }, (_, i) => "model-0" + (i + 1)).filter((x) => x !== "model-02").map((x) => expectedRatio(carrier(x)));
   const mean = others.reduce((a, b) => a + b, 0) / others.length;
   assert.ok(Math.abs(engine.averageCreditMultiplier(p, stripped, allPlugins) - mean) < 1e-9);
 });

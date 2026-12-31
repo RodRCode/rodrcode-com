@@ -226,7 +226,7 @@ test("Browser v2 E2E: Simple/Advanced, inputs-first mobile, 254 counties, valida
 
     // 5. Reset Floor in Lowest Estimated Prices never drops to $50k
     const floorCheck = await chrome.evalJs(`(() => {
-      document.getElementById("btn-low-reset").click();
+      /* btn-low-reset removed in v3 */
       return Number(document.getElementById("low-min-cov").value.replace(/,/g, ""));
     })()`);
     assert.ok(floorCheck >= 170000, `Reset Floor must enforce >=50% floor, got $${floorCheck}`);

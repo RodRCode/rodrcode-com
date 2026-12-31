@@ -1,6 +1,8 @@
 import { classifyForm, matchesFormFilter } from "./forms.js";
-import { resolveLocationForCarrier } from "./location.js";
+import { resolveLocationForCarrier, getCountyTwiaStatus } from "./location.js";
+import { getCarrierValidation } from "./validation.js";
 import { roundCents } from "./tableOps.js";
+
 function findMatchingHelpInsurePolicy(plugin, helpInsure) {
     const names = (plugin.helpInsureNames ?? []).map((n) => n.toUpperCase());
     for (const p of helpInsure.policies) {
@@ -9,68 +11,94 @@ function findMatchingHelpInsurePolicy(plugin, helpInsure) {
     }
     return null;
 }
+
+function quantile(sorted, q) {
+    if (sorted.length === 0) return 0;
+    if (sorted.length === 1) return sorted[0];
+    const pos = (sorted.length - 1) * q;
+    const lo = Math.floor(pos);
+    const hi = Math.ceil(pos);
+    if (lo === hi) return sorted[lo];
+    return sorted[lo] + (pos - lo) * (sorted[hi] - sorted[lo]);
+}
+
 export function compareAcrossCarriers(params) {
-    const { input, anchorPlugin, allPlugins, helpInsure, calibration, creditProfile = input.creditProfile ?? "good", formFilter = "ho3-equivalent", } = params;
+    const {
+        input,
+        anchorPlugin,
+        allPlugins,
+        helpInsure,
+        calibration,
+        creditProfile = input.creditProfile ?? "good",
+        formFilter = "ho3-equivalent",
+    } = params;
+
     const evalInput = { ...input, creditProfile };
     const isCalibrated = Boolean(calibration);
     const anchorEst = anchorPlugin.estimate(evalInput, calibration);
     const anchorFormGroup = anchorEst.formGroup ?? classifyForm(anchorPlugin.form);
     const anchorLoc = anchorEst.location ?? resolveLocationForCarrier(evalInput, anchorPlugin.id, false);
+    const twia = getCountyTwiaStatus(anchorLoc.county);
+
     const detailedRows = [];
     const estimatedRows = [];
-    const coveredNames = new Set();
+    const unvalidatedRows = [];
     let excludedByFormCount = 0;
+
     for (const plugin of allPlugins) {
         const isSelected = plugin.id === anchorPlugin.id;
         const est = isSelected ? anchorEst : plugin.estimate(evalInput);
         const formGroup = est.formGroup ?? classifyForm(plugin.form);
         const hiPolicy = findMatchingHelpInsurePolicy(plugin, helpInsure);
-        for (const n of plugin.helpInsureNames ?? [])
-            coveredNames.add(n.toUpperCase());
+        const validation = est.validation ?? getCarrierValidation(plugin.id, anchorLoc.county);
+
         if (!isSelected && !matchesFormFilter(formGroup, anchorFormGroup, formFilter)) {
             excludedByFormCount++;
             continue;
         }
+
         const sourceType = plugin.isEstimated ? "estimated-model" : "detailed-model";
         const isMilitaryOnly = Boolean(plugin.eligibilityNote && /eligib|military|veteran/i.test(plugin.eligibilityNote));
         const extrapolated = Boolean(est.extrapolated);
+        const windExcluded = Boolean(est.windExcluded ?? est.location?.windExcluded);
+
         let confidence;
         let confidenceReason;
-        if (plugin.isEstimated) {
+        if (!validation.validated) {
+            confidence = "Low";
+            confidenceReason = validation.reason ?? "Not enough public sample data for this county";
+        } else if (plugin.isEstimated) {
             confidence = "Low";
             confidenceReason = extrapolated
-                ? "Rough market estimate extrapolated above $1.5M — treat as a wide range"
-                : "Rough market estimate calibrated to Texas public sample rates — treat as a range";
-        }
-        else if (extrapolated) {
+                ? "Rough market estimate above standard coverage tables — treat as a wide range"
+                : "Rough market estimate — treat as a range";
+        } else if (extrapolated) {
             confidence = "Low";
-            confidenceReason = "Detailed rate model extrapolated beyond published table limits";
-        }
-        else if (isSelected && isCalibrated) {
+            confidenceReason = "Detailed estimate above standard coverage tables";
+        } else if (isSelected && isCalibrated) {
             confidence = "High";
-            confidenceReason = "Detailed rate model calibrated to your current annual premium";
-        }
-        else {
+            confidenceReason = "Matched to your current annual price";
+        } else {
             confidence = "Medium";
-            confidenceReason =
-                est.location?.basis === "zip-table"
-                    ? "Detailed rate model with Texas ZIP-level territory tables"
-                    : "Detailed rate model with Texas county sample relativities";
+            confidenceReason = "Detailed estimate checked against " + anchorLoc.county + " County samples";
         }
+
         const range = est.range ?? {
-            low: roundCents(est.total * (isSelected && isCalibrated ? 0.98 : 0.9)),
+            low: roundCents(est.total * 0.92),
             typical: est.total,
-            high: roundCents(est.total * (isSelected && isCalibrated ? 1.02 : 1.1)),
+            high: roundCents(est.total * 1.08),
         };
-        // Never compute savings/delta percentages for estimated models (prevents misleading claims from rough guesses)
-        const allowDelta = !plugin.isEstimated;
+
+        const allowDelta = validation.validated && !plugin.isEstimated && (!anchorPlugin.isEstimated || isCalibrated);
         const deltaVsSelected = allowDelta ? roundCents(est.total - anchorEst.total) : null;
-        const pctVsSelected = allowDelta && anchorEst.total > 0 ? roundCents(((est.total - anchorEst.total) / anchorEst.total) * 100) : null;
-        const sampleRateAt350k = hiPolicy
-            ? creditProfile === "average"
-                ? hiPolicy.avgCreditRate
-                : hiPolicy.goodCreditRate
+        const pctVsSelected = allowDelta && anchorEst.total > 0
+            ? roundCents(((est.total - anchorEst.total) / anchorEst.total) * 100)
             : null;
+
+        const sampleRateAt350k = hiPolicy
+            ? (creditProfile === "average" ? hiPolicy.avgCreditRate : hiPolicy.goodCreditRate)
+            : null;
+
         const row = {
             rank: 0,
             insurer: plugin.name,
@@ -80,6 +108,10 @@ export function compareAcrossCarriers(params) {
             sourceType,
             confidence,
             confidenceReason,
+            validated: Boolean(validation.validated),
+            validationReason: validation.reason ?? null,
+            validationErrPct: validation.errPct ?? null,
+            windExcluded,
             locationBasis: est.location?.basis ?? plugin.locationBasis ?? "county-sample",
             extrapolated,
             estimatedAnnual: est.total,
@@ -93,19 +125,46 @@ export function compareAcrossCarriers(params) {
             isSelected,
             isMilitaryOnly,
         };
-        if (plugin.isEstimated) {
+
+        if (!validation.validated) {
+            unvalidatedRows.push(row);
+        } else if (plugin.isEstimated) {
             estimatedRows.push(row);
-        }
-        else {
+        } else {
             detailedRows.push(row);
         }
     }
+
     detailedRows.sort((a, b) => a.estimatedAnnual - b.estimatedAnnual || a.insurer.localeCompare(b.insurer));
     estimatedRows.sort((a, b) => a.estimatedAnnual - b.estimatedAnnual || a.insurer.localeCompare(b.insurer));
+    unvalidatedRows.sort((a, b) => a.insurer.localeCompare(b.insurer));
     detailedRows.forEach((r, i) => (r.rank = i + 1));
     estimatedRows.forEach((r, i) => (r.rank = i + 1));
-    // Combined rows list places Detailed Rate Models first, followed by Rough Market Estimates
+
     const rows = [...detailedRows, ...estimatedRows];
+
+    // Honest market range built from validated insurers (preferring wind-included insurers for coastal range consistency)
+    const rangePool = twia === true
+        ? rows.filter((r) => !r.windExcluded)
+        : rows;
+    const effectivePool = rangePool.length >= 3 ? rangePool : rows;
+    const sortedTotals = effectivePool.map((r) => r.estimatedAnnual).sort((a, b) => a - b);
+    const marketRange = sortedTotals.length > 0
+        ? {
+            low: Math.round(quantile(sortedTotals, 0.2)),
+            median: Math.round(quantile(sortedTotals, 0.5)),
+            high: Math.round(quantile(sortedTotals, 0.8)),
+            min: Math.round(sortedTotals[0]),
+            max: Math.round(sortedTotals[sortedTotals.length - 1]),
+            validatedCount: effectivePool.length,
+            totalValidated: rows.length,
+            unvalidatedCount: unvalidatedRows.length,
+            county: anchorLoc.county,
+            twia,
+            hasWindExcluded: rows.some((r) => r.windExcluded),
+        }
+        : null;
+
     return {
         anchorCarrierId: anchorPlugin.id,
         anchorCarrierName: anchorPlugin.name,
@@ -115,11 +174,15 @@ export function compareAcrossCarriers(params) {
         creditProfile,
         county: anchorLoc.county,
         zip: anchorLoc.zip,
+        twia,
         isCalibrated,
+        marketRange,
         rows,
         detailedRows,
         estimatedRows,
+        unvalidatedRows,
         excludedByFormCount,
     };
 }
+
 export const estimateAcrossCarriers = compareAcrossCarriers;

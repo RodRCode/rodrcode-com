@@ -1,8 +1,8 @@
 {
   "carrierId": "model-01",
-  "carrierName": "Liberty Mutual (LMPIC / Peerless)",
+  "carrierName": "Liberty Mutual",
   "state": "TX",
-  "form": "HO-3 (TX H3 / FMHO 2506)",
+  "form": "HO-3",
   "algorithm": "per_peril_multiplicative_14_peril",
   "effectiveDates": {
     "baseManual": "2020-02-17",

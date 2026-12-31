@@ -1298,3 +1298,289 @@ input.combo-input[type="search"]::-webkit-search-cancel-button {
 .group-shared-details {
   gap: 0.25rem 0.75rem;
 }
+
+
+/* ================= V3: Mobile Polish, Tap Targets, Market Range, TWIA, Stale State ================= */
+html, body {
+  overflow-x: clip;
+}
+
+.disclaimer-compact {
+  margin: 0.5rem 0 0;
+  padding: 0.45rem 0.75rem;
+  border-radius: 8px;
+  background: var(--est-surface-alt);
+  border: 1px solid var(--est-border);
+  font-size: 0.84rem;
+  line-height: 1.35;
+  color: var(--est-muted);
+}
+.disclaimer-compact a {
+  color: var(--est-accent);
+  font-weight: 600;
+  margin-left: 0.35rem;
+}
+
+.disclaimer-footer {
+  font-size: 0.86rem;
+  color: var(--est-muted);
+  line-height: 1.55;
+}
+.disclaimer-footer h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.96rem;
+  color: var(--est-text);
+}
+.disclaimer-footer p {
+  margin: 0 0 0.5rem;
+}
+.disclaimer-footer p:last-child {
+  margin-bottom: 0;
+}
+
+/* Stale results banner & dimming when any input is invalid */
+.stale-banner {
+  margin: 0 0 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  border: 1.5px solid #c2410c;
+  background: #fff7ed;
+  color: #7c2d12;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+@media (prefers-color-scheme: dark) {
+  .stale-banner {
+    background: #3b1806;
+    border-color: #ea580c;
+    color: #fed7aa;
+  }
+}
+.results-stale {
+  opacity: 0.42;
+  transition: opacity 0.15s ease;
+}
+
+/* Market range lead card */
+.market-card h2 {
+  font-size: clamp(1.2rem, 3.2vw, 1.55rem);
+  line-height: 1.25;
+}
+
+/* TWIA Coastal Windstorm Banner */
+.twia-banner {
+  margin: 0.75rem 0 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  border: 1px solid #0369a1;
+  background: #f0f9ff;
+  color: #0c4a6e;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+.twia-banner strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.92rem;
+}
+.twia-banner p {
+  margin: 0;
+}
+@media (prefers-color-scheme: dark) {
+  .twia-banner {
+    background: #082f49;
+    border-color: #38bdf8;
+    color: #e0f2fe;
+  }
+}
+
+/* What Drives Your Price grid */
+.drivers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.65rem;
+  margin-top: 0.5rem;
+}
+.driver-item {
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--est-border);
+  background: var(--est-surface-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.driver-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--est-text);
+}
+.driver-effect {
+  font-size: 0.98rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.driver-effect.is-lower {
+  color: #15803d;
+}
+.driver-effect.is-higher {
+  color: #b45309;
+}
+@media (prefers-color-scheme: dark) {
+  .driver-effect.is-lower { color: #4ade80; }
+  .driver-effect.is-higher { color: #fbbf24; }
+}
+.driver-detail {
+  font-size: 0.78rem;
+  color: var(--est-muted);
+}
+
+/* Unvalidated collapsed section */
+.unvalidated-details {
+  margin-top: 1.1rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  border: 1px dashed var(--est-border);
+  background: var(--est-surface-alt);
+}
+.unvalidated-details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.92rem;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.unvalidated-details .group-sub {
+  margin: 0.4rem 0 0.75rem;
+}
+
+.pill-wind {
+  background: #e0f2fe;
+  color: #075985;
+  border: 1px solid #7dd3fc;
+}
+@media (prefers-color-scheme: dark) {
+  .pill-wind {
+    background: #0c4a6e;
+    color: #bae6fd;
+    border-color: #0284c7;
+  }
+}
+
+/* Fix mobile "?" explainer text wrapping & viewport containment (Finding #3) */
+.info-wrap {
+  white-space: normal;
+}
+.info-pop {
+  white-space: normal;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+  max-width: min(290px, calc(100vw - 2rem));
+  width: max-content;
+  box-sizing: border-box;
+  line-height: 1.45;
+  z-index: 120;
+}
+
+/* Accessible 44x44 tap targets (Finding #7) */
+.info-btn {
+  position: relative;
+  isolation: isolate;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -11px -6px -11px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+.info-btn::before {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid var(--est-border);
+  background: var(--est-surface-alt);
+  z-index: -1;
+}
+.info-btn:hover::before,
+.info-btn:focus-visible::before,
+.info-btn[aria-expanded="true"]::before {
+  border-color: var(--est-accent);
+  background: var(--est-accent-soft);
+}
+
+.check-label {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  cursor: pointer;
+}
+.check-label input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+}
+.chip-btn,
+.view-btn,
+.section-toggle,
+.combo-option,
+.wh-pill {
+  min-height: 44px;
+}
+
+@media (max-width: 640px) {
+  .est-main {
+    padding-top: 0.65rem;
+  }
+  .est-hero {
+    margin-bottom: 0.65rem;
+    padding: 0.65rem 0.75rem;
+  }
+  .est-hero .eyebrow {
+    font-size: 0.7rem;
+    margin-bottom: 0.15rem;
+  }
+  .est-hero h1 {
+    font-size: 1.25rem;
+    line-height: 1.2;
+    margin-bottom: 0.2rem;
+  }
+  .est-hero .hero-sub {
+    display: none;
+  }
+  .est-hero-top {
+    gap: 0.5rem;
+  }
+  .est-card {
+    padding: 0.9rem 0.85rem;
+    margin-bottom: 0.85rem;
+  }
+  .card-head {
+    margin-bottom: 0.65rem;
+  }
+  .info-wrap .info-pop:not([hidden]),
+  .label-row .info-pop:not([hidden]),
+  .info-pop:not([hidden]) {
+    position: fixed;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    top: auto;
+    width: auto;
+    max-width: calc(100vw - 1.5rem);
+    padding: 0.85rem 1rem;
+    font-size: 0.9rem;
+    z-index: 300;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+  }
+}

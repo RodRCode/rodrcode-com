@@ -9,12 +9,13 @@
   "isEstimated": true,
   "modelBasis": "Published Texas broad-form peril structure with representative H3 deductible, roof, and AOI curves calibrated to state sample rates",
   "sampleRates": {
-    "good": 7778,
-    "average": 9761
+    "goodCredit350k": 8429,
+    "avgCredit350k": 10935,
+    "effectiveDate": "2026-12-30"
   },
   "creditFactors": {
     "good": 1,
-    "average": 1.25495
+    "average": 1.2973
   },
   "perilShares": {
     "windHail": 0.64,
@@ -23,7 +24,7 @@
     "theftOther": 0.1,
     "liability": 0.02
   },
-  "baseAnnual": 7658.71,
+  "baseAnnual": 8310.8,
   "expenseFee": 110,
   "surcharges": {
     "fairPlanRate": 0.00099,

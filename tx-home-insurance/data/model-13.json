@@ -9,12 +9,13 @@
   "isEstimated": true,
   "modelBasis": "Published Texas HV-3 rating structure with representative deductible and age curves calibrated to state sample rates",
   "sampleRates": {
-    "good": 3361,
-    "average": 4532
+    "goodCredit350k": 3408,
+    "avgCredit350k": 4601,
+    "effectiveDate": "2026-12-30"
   },
   "creditFactors": {
     "good": 1,
-    "average": 1.348408
+    "average": 1.3501
   },
   "perilShares": {
     "windHail": 0.5,
@@ -23,7 +24,7 @@
     "theftOther": 0.09,
     "liability": 0.07
   },
-  "baseAnnual": 3246.08,
+  "baseAnnual": 3294.87,
   "expenseFee": 110,
   "surcharges": {
     "fairPlanRate": 0.00099,

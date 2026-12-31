@@ -1,35 +1,40 @@
 import { classifyForm, matchesFormFilter } from "./forms.js";
 import { resolveLocationForCarrier } from "./location.js";
+import { getCarrierValidation } from "./validation.js";
 import { parseDeductibleRatio, roundCents } from "./tableOps.js";
+
 const DEFAULT_AOP_OPTIONS = ["$1,000", "$2,500", "$5,000", "1%", "2%"];
 const DEFAULT_WH_OPTIONS = ["1%", "2%", "3%", "5%"];
 const COV_C_OPTIONS = [25, 35, 50, 75, 100];
 const LIABILITY_OPTIONS = [300000, 500000, 1000000];
+
 export function deductibleToDollars(ded, covA) {
     return parseDeductibleRatio(ded, covA).dollars;
 }
+
 function deductibleDollars(ded, covA) {
     return parseDeductibleRatio(ded, covA).dollars;
 }
-function buildTradeoffs(current, rec, callOnlyWh, eligibilityNote, sourceType) {
+
+function buildTradeoffs(current, rec, callOnlyWh, eligibilityNote, sourceType, windExcluded) {
     const notes = [];
-    if (rec.coverageA < current.coverageA) {
-        notes.push(`Lowers dwelling coverage to $${rec.coverageA.toLocaleString("en-US")}`);
-    }
     if (rec.aopDed !== current.aopDed) {
-        notes.push(`AOP deductible: ${rec.aopDed}`);
+        notes.push("Deductible for most claims: " + rec.aopDed);
     }
     if (rec.whDed !== current.whDed) {
-        notes.push(`Wind/Hail deductible: ${rec.whDed}`);
+        notes.push("Wind & hail deductible: " + rec.whDed);
     }
     if (rec.covCPct !== current.covCPct) {
-        notes.push(`Personal property: ${rec.covCPct}%`);
+        notes.push("Personal belongings: " + rec.covCPct + "%");
     }
     if (rec.liability !== current.liability) {
-        notes.push(`Liability: $${(rec.liability / 1000).toFixed(0)}k`);
+        notes.push("Personal liability: $" + rec.liability.toLocaleString("en-US"));
+    }
+    if (windExcluded) {
+        notes.push("Likely excludes wind & hail (windstorm pool separate)");
     }
     if (callOnlyWh) {
-        notes.push("Wind/Hail deductible may require calling the insurer");
+        notes.push("Wind & hail deductible may require calling the insurer");
     }
     if (eligibilityNote) {
         notes.push(eligibilityNote);
@@ -38,98 +43,129 @@ function buildTradeoffs(current, rec, callOnlyWh, eligibilityNote, sourceType) {
         notes.push("Rough market range — verify with an official quote");
     }
     if (notes.length === 0) {
-        notes.push("Matches your current coverage limits and deductibles");
+        notes.push("Matches your exact coverage and deductibles");
     }
     return notes;
 }
+
 export function findBestDeals(params) {
-    const { currentInput, anchorPlugin, allPlugins, helpInsure, calibration, constraints = {}, } = params;
+    const {
+        currentInput,
+        anchorPlugin,
+        allPlugins,
+        helpInsure,
+        calibration,
+        constraints = {},
+    } = params;
+
     const creditProfile = constraints.creditProfile ?? currentInput.creditProfile ?? "good";
     const formFilter = constraints.formFilter ?? "ho3-equivalent";
     const includeMilitaryOnly = constraints.includeMilitaryOnly ?? true;
     const includeCallOnly = constraints.includeCallOnlyDeductibles ?? false;
     const includeEstimated = constraints.includeEstimated ?? true;
     const topN = constraints.topN ?? 12;
+
     const evalCurrent = { ...currentInput, creditProfile };
     const currentEst = anchorPlugin.estimate(evalCurrent, calibration);
     const anchorFormGroup = currentEst.formGroup ?? classifyForm(anchorPlugin.form);
     const loc = currentEst.location ?? resolveLocationForCarrier(evalCurrent, anchorPlugin.id, false);
-    // Enforce a sensible dwelling coverage floor so clearing inputs can never suggest a $50k policy
-    const safeFloor = Math.max(100000, Math.round((currentInput.coverageA * 0.5) / 10000) * 10000);
+
+    // Like-for-like guarantee: NEVER drop dwelling coverage below user's coverage,
+    // NEVER suggest higher deductibles than user chose, NEVER lower liability.
+    const safeFloor = Math.max(100000, currentInput.coverageA);
     const minCovA = Math.max(safeFloor, constraints.minCoverageA ?? currentInput.coverageA);
-    const targetCovA = Math.min(currentInput.coverageA, Math.max(minCovA, safeFloor));
-    const candidateCovA = constraints.minCoverageA ? Math.max(safeFloor, constraints.minCoverageA) : Math.max(safeFloor, currentInput.coverageA);
-    const maxAopDollars = constraints.maxAopDedDollars ?? deductibleDollars(currentInput.aopDed, candidateCovA);
-    const maxWhDollars = constraints.maxWhDedDollars ?? deductibleDollars(currentInput.whDed, candidateCovA);
-    const minLiability = constraints.minLiability ?? currentInput.liability;
-    const minCovCPct = constraints.minCovCPct ?? currentInput.covCPct;
+    const targetCovA = Math.max(currentInput.coverageA, minCovA);
+    const candidateCovA = targetCovA;
+
+    const currentAopDollars = deductibleDollars(currentInput.aopDed, candidateCovA);
+    const currentWhDollars = deductibleDollars(currentInput.whDed, candidateCovA);
+    const reqMaxAop = constraints.maxAopDollars ?? constraints.maxAopDedDollars;
+    const maxAopDollars = Math.min(currentAopDollars, reqMaxAop ?? currentAopDollars);
+    const reqMaxWh = constraints.maxWhDollars ?? constraints.maxWhDedDollars;
+    const maxWhDollars = Math.min(currentWhDollars, reqMaxWh ?? currentWhDollars);
+
+    const minCovC = Math.max(currentInput.covCPct, constraints.minCovCPct ?? currentInput.covCPct);
+    const minLiability = Math.max(currentInput.liability, constraints.minLiability ?? currentInput.liability);
+    const validCovC = COV_C_OPTIONS.find((c) => c >= minCovC) ?? currentInput.covCPct;
+    const validLiab = LIABILITY_OPTIONS.find((l) => l >= minLiability) ?? currentInput.liability;
+
     const reqEnd = constraints.requiredEndorsements ?? {};
     const candidateEndorsements = {
-        homeProtector: reqEnd.homeProtector ?? currentInput.endorsements.homeProtector,
-        earthquake: reqEnd.earthquake ?? currentInput.endorsements.earthquake,
-        slab: reqEnd.slab ?? currentInput.endorsements.slab,
-        mold: reqEnd.mold ?? currentInput.endorsements.mold,
-        technology: reqEnd.technology ?? currentInput.endorsements.technology,
-        waterDamage: reqEnd.waterDamage ?? currentInput.endorsements.waterDamage,
+        ...currentInput.endorsements,
+        homeProtector: (constraints.requireHomeProtector || reqEnd.homeProtector) ? true : currentInput.endorsements.homeProtector,
+        waterDamage: (constraints.requireWaterDamage || reqEnd.waterDamage) ? true : currentInput.endorsements.waterDamage,
+        slab: (constraints.requireSlab || reqEnd.slab) ? true : currentInput.endorsements.slab,
+        mold: reqEnd.mold ? true : currentInput.endorsements.mold,
+        earthquake: reqEnd.earthquake ? true : currentInput.endorsements.earthquake,
+        technology: reqEnd.technology ? true : currentInput.endorsements.technology,
     };
-    const validLiab = LIABILITY_OPTIONS.find((l) => l >= minLiability) ?? currentInput.liability;
-    const validCovC = COV_C_OPTIONS.find((c) => c >= minCovCPct) ?? currentInput.covCPct;
+
     const detailedOptions = [];
     const estimatedOptions = [];
     let candidatesEvaluated = 0;
+
     for (const plugin of allPlugins) {
         if (plugin.isEstimated && !includeEstimated)
             continue;
+        const validation = getCarrierValidation(plugin.id, loc.county);
+        if (!validation.validated)
+            continue;
+
         const isMilitaryOnly = Boolean(plugin.eligibilityNote && /eligib|military|veteran/i.test(plugin.eligibilityNote));
         if (isMilitaryOnly && !includeMilitaryOnly)
             continue;
         const pFormGroup = plugin.formGroup ?? classifyForm(plugin.form);
         if (!matchesFormFilter(pFormGroup, anchorFormGroup, formFilter))
             continue;
-        const aopList = (plugin.allowedAopDeductibles ?? DEFAULT_AOP_OPTIONS).filter((d) => deductibleDollars(d, candidateCovA) <= maxAopDollars + 1);
+
+        // Like-for-like deductible matching: exact match first, otherwise the closest allowed deductible <= user's deductible
+        const allowedAop = plugin.allowedAopDeductibles ?? DEFAULT_AOP_OPTIONS;
+        const aopEligible = allowedAop
+            .map((d) => ({ d, dollars: deductibleDollars(d, candidateCovA) }))
+            .filter((x) => x.dollars <= maxAopDollars + 1)
+            .sort((a, b) => b.dollars - a.dollars); // closest to user's deductible without exceeding it
+
         const whCallOnly = new Set(plugin.availableNotAlwaysOnlineWh ?? []);
-        const whList = (plugin.allowedWhDeductibles ?? DEFAULT_WH_OPTIONS).filter((d) => {
-            if (!includeCallOnly && whCallOnly.has(d))
-                return false;
-            return deductibleDollars(d, candidateCovA) <= maxWhDollars + 1;
-        });
-        const aopCandidates = aopList.length > 0 ? aopList : [currentInput.aopDed];
-        const whCandidates = whList.length > 0 ? whList : [currentInput.whDed];
-        let bestEst = null;
-        let bestInput = evalCurrent;
-        for (const aopDed of aopCandidates) {
-            for (const whDed of whCandidates) {
-                const cand = {
-                    ...evalCurrent,
-                    coverageA: Math.max(targetCovA, candidateCovA),
-                    rebuildCost: evalCurrent.rebuildCost ?? Math.max(targetCovA, candidateCovA),
-                    covCPct: validCovC,
-                    liability: validLiab,
-                    aopDed,
-                    whDed,
-                    endorsements: candidateEndorsements,
-                };
-                const cal = plugin.id === anchorPlugin.id ? calibration : undefined;
-                const est = plugin.estimate(cand, cal);
-                candidatesEvaluated++;
-                if (!bestEst || est.total < bestEst.total) {
-                    bestEst = est;
-                    bestInput = cand;
-                }
-            }
-        }
-        if (!bestEst)
+        const allowedWh = (plugin.allowedWhDeductibles ?? DEFAULT_WH_OPTIONS).filter(
+            (d) => includeCallOnly || !whCallOnly.has(d)
+        );
+        const whEligible = allowedWh
+            .map((d) => ({ d, dollars: deductibleDollars(d, candidateCovA) }))
+            .filter((x) => x.dollars <= maxWhDollars + 1)
+            .sort((a, b) => b.dollars - a.dollars);
+
+        // If carrier has no deductible <= user's max, skip it rather than silently raising their deductible
+        if (aopEligible.length === 0 || whEligible.length === 0)
             continue;
+
+        const chosenAop = aopEligible[0].d;
+        const chosenWh = whEligible[0].d;
+
+        const cand = {
+            ...evalCurrent,
+            coverageA: candidateCovA,
+            rebuildCost: Math.max(evalCurrent.rebuildCost ?? candidateCovA, candidateCovA),
+            covCPct: validCovC,
+            liability: validLiab,
+            aopDed: chosenAop,
+            whDed: chosenWh,
+            endorsements: candidateEndorsements,
+        };
+        const cal = plugin.id === anchorPlugin.id ? calibration : undefined;
+        const bestEst = plugin.estimate(cand, cal);
+        candidatesEvaluated++;
+
         const names = (plugin.helpInsureNames ?? []).map((n) => n.toUpperCase());
         const hiPolicy = helpInsure.policies.find((p) => names.includes(p.insurer.toUpperCase())) ?? null;
         const sourceType = plugin.isEstimated ? "estimated-model" : "detailed-model";
-        const callOnlyDeductible = whCallOnly.has(bestInput.whDed);
-        // Never compute savings claims for estimated models; only for calibrated or detailed-vs-detailed comparisons
+        const callOnlyDeductible = whCallOnly.has(chosenWh);
+        const windExcluded = Boolean(bestEst.windExcluded ?? bestEst.location?.windExcluded);
         const allowComparisonDelta = !plugin.isEstimated && (!anchorPlugin.isEstimated || Boolean(calibration));
         const savingsVsCurrent = allowComparisonDelta ? roundCents(currentEst.total - bestEst.total) : null;
         const savingsPct = allowComparisonDelta && currentEst.total > 0
             ? roundCents(((currentEst.total - bestEst.total) / currentEst.total) * 100)
             : null;
+
         const opt = {
             rank: 0,
             insurer: plugin.name,
@@ -139,21 +175,22 @@ export function findBestDeals(params) {
             sourceType,
             confidence: bestEst.confidence ?? (plugin.isEstimated ? "Low" : "Medium"),
             confidenceReason: plugin.isEstimated
-                ? "Rough market range calibrated to Texas public sample rates"
+                ? "Rough market range"
                 : bestEst.mode !== "uncalibrated_range"
-                    ? "Detailed rate model calibrated to your current premium"
-                    : "Detailed rate model with Texas location relativities",
+                    ? "Matched to your current price"
+                    : "Detailed estimate checked against " + loc.county + " County samples",
             locationBasis: bestEst.location?.basis ?? plugin.locationBasis ?? "county-sample",
+            windExcluded,
             estimatedAnnual: bestEst.total,
             range: bestEst.range ?? {
-                low: roundCents(bestEst.total * 0.9),
+                low: roundCents(bestEst.total * 0.92),
                 typical: bestEst.total,
-                high: roundCents(bestEst.total * 1.1),
+                high: roundCents(bestEst.total * 1.08),
             },
             savingsVsCurrent,
             savingsPct,
-            recommendedInput: bestInput,
-            tradeoffs: buildTradeoffs(evalCurrent, bestInput, callOnlyDeductible, plugin.eligibilityNote ?? null, sourceType),
+            recommendedInput: cand,
+            tradeoffs: buildTradeoffs(evalCurrent, cand, callOnlyDeductible, plugin.eligibilityNote ?? null, sourceType, windExcluded),
             eligibilityNote: plugin.eligibilityNote ?? null,
             isMilitaryOnly,
             callOnlyDeductible,
@@ -162,15 +199,16 @@ export function findBestDeals(params) {
         };
         if (plugin.isEstimated) {
             estimatedOptions.push(opt);
-        }
-        else {
+        } else {
             detailedOptions.push(opt);
         }
     }
+
     detailedOptions.sort((a, b) => a.estimatedAnnual - b.estimatedAnnual || a.insurer.localeCompare(b.insurer));
     estimatedOptions.sort((a, b) => a.estimatedAnnual - b.estimatedAnnual || a.insurer.localeCompare(b.insurer));
     detailedOptions.forEach((o, i) => (o.rank = i + 1));
     estimatedOptions.forEach((o, i) => (o.rank = i + 1));
+
     const options = [...detailedOptions, ...estimatedOptions].slice(0, topN);
     return {
         currentEstimate: currentEst.total,

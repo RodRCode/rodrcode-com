@@ -7,8 +7,10 @@ export const loadData = (name) => JSON.parse(fs.readFileSync(path.join(root, "da
 export const manifest = loadData("manifest.json");
 export const counties = loadData("tx-counties.json");
 export const helpInsure = loadData("helpinsure-sample-rates.json");
+export const validationStatus = loadData("validation-status.json");
 export const sharedTables = loadData("model-04-tables.json");
 engine.setCountyDataset(counties);
+engine.setValidationDataset(validationStatus);
 
 export function carrierData(id) {
   const data = loadData(id + ".json");

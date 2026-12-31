@@ -9,12 +9,13 @@
   "isEstimated": true,
   "modelBasis": "Texas HO-B peril weighting with representative rating curves calibrated to state sample rates",
   "sampleRates": {
-    "good": 5810,
-    "average": 6496
+    "goodCredit350k": 5696,
+    "avgCredit350k": 6785,
+    "effectiveDate": "2026-12-30"
   },
   "creditFactors": {
     "good": 1,
-    "average": 1.118072
+    "average": 1.1912
   },
   "perilShares": {
     "windHail": 0.44,
@@ -23,7 +24,7 @@
     "theftOther": 0.1,
     "liability": 0.05
   },
-  "baseAnnual": 5707.66,
+  "baseAnnual": 5595.47,
   "expenseFee": 95,
   "surcharges": {
     "fairPlanRate": 0.00099,

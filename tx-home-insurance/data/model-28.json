@@ -9,8 +9,9 @@
   "isEstimated": true,
   "modelBasis": "Representative Texas HO-3 rating curves calibrated to state sample rates",
   "sampleRates": {
-    "good": 10529,
-    "average": 10529
+    "goodCredit350k": 10391,
+    "avgCredit350k": 10391,
+    "effectiveDate": "2026-12-30"
   },
   "creditFactors": {
     "good": 1,
@@ -23,7 +24,7 @@
     "theftOther": 0.1,
     "liability": 0.06
   },
-  "baseAnnual": 10406.99,
+  "baseAnnual": 10270.81,
   "expenseFee": 110,
   "surcharges": {
     "fairPlanRate": 0.00099,

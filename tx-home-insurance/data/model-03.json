@@ -1,8 +1,8 @@
 {
   "carrierId": "model-03",
-  "carrierName": "Travelers (Quantum Home 2.0)",
+  "carrierName": "Travelers",
   "state": "TX",
-  "form": "HO-3 (Quantum Home 2.0, Form 632/633)",
+  "form": "HO-3",
   "algorithm": "per_peril_multiplicative_12_peril",
   "effectiveDates": {
     "baseAndResidence": "2024-08-18",

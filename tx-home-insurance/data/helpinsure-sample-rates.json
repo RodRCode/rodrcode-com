@@ -1,7 +1,7 @@
 {
   "source": "Texas Department of Insurance (TDI) & Office of Public Insurance Counsel (OPIC) via HelpInsure.com",
   "sourceUrl": "https://www.helpinsure.com/residential.html",
-  "retrievedDate": "2026-12-29",
+  "retrievedDate": "2026-12-30",
   "rateEffectiveDate": "2025-06-01",
   "profile": {
     "county": "Denton County, TX",
@@ -20,8 +20,8 @@
       "policyForm": "HO-3 HO 3 - Special Form",
       "amBest": "A+",
       "complaintIndex": 0.74,
-      "goodCreditRate": 2385,
-      "avgCreditRate": 2573,
+      "goodCreditRate": 1682,
+      "avgCreditRate": 1888,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -30,8 +30,8 @@
       "policyForm": "HO-3 HO 3 - Special Form",
       "amBest": "A",
       "complaintIndex": 0.46,
-      "goodCreditRate": 2760,
-      "avgCreditRate": 2777,
+      "goodCreditRate": 2176,
+      "avgCreditRate": 2219,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -40,8 +40,8 @@
       "policyForm": "HO 00 03 ISO HO 3 - Special Form",
       "amBest": "A+",
       "complaintIndex": 1.26,
-      "goodCreditRate": 2770,
-      "avgCreditRate": 3417,
+      "goodCreditRate": 4142,
+      "avgCreditRate": 5932,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -50,8 +50,8 @@
       "policyForm": "HV-3 High Value HO Policy",
       "amBest": "A",
       "complaintIndex": 1.97,
-      "goodCreditRate": 3361,
-      "avgCreditRate": 4532,
+      "goodCreditRate": 3408,
+      "avgCreditRate": 4601,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -60,8 +60,8 @@
       "policyForm": "HO-3 HO 3 - Special Form",
       "amBest": "A+",
       "complaintIndex": 1.04,
-      "goodCreditRate": 3659,
-      "avgCreditRate": 3780,
+      "goodCreditRate": 2737,
+      "avgCreditRate": 2855,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -70,8 +70,8 @@
       "policyForm": "HO 00 03 ISO HO 3 - Special Form",
       "amBest": "A+",
       "complaintIndex": 8.17,
-      "goodCreditRate": 3781,
-      "avgCreditRate": 3899,
+      "goodCreditRate": 4649,
+      "avgCreditRate": 4795,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -80,8 +80,8 @@
       "policyForm": "HO-A",
       "amBest": "A",
       "complaintIndex": 0.39,
-      "goodCreditRate": 3968,
-      "avgCreditRate": 5396,
+      "goodCreditRate": 3638,
+      "avgCreditRate": 4938,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -90,8 +90,8 @@
       "policyForm": "HO-3 HO 3 - Special Form",
       "amBest": "A+",
       "complaintIndex": 0.51,
-      "goodCreditRate": 4150,
-      "avgCreditRate": 4933,
+      "goodCreditRate": 4896,
+      "avgCreditRate": 5662,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -100,8 +100,8 @@
       "policyForm": "HO-3RTX Special Form",
       "amBest": "A++",
       "complaintIndex": 0.87,
-      "goodCreditRate": 4177,
-      "avgCreditRate": 4841,
+      "goodCreditRate": 4876,
+      "avgCreditRate": 5658,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -110,8 +110,8 @@
       "policyForm": "HO-3RTX Special Form",
       "amBest": "A++",
       "complaintIndex": 0.69,
-      "goodCreditRate": 4196,
-      "avgCreditRate": 4881,
+      "goodCreditRate": 4898,
+      "avgCreditRate": 5705,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -120,8 +120,8 @@
       "policyForm": "HO-3RTX Special Form",
       "amBest": "A++",
       "complaintIndex": 1.13,
-      "goodCreditRate": 4232,
-      "avgCreditRate": 4886,
+      "goodCreditRate": 4941,
+      "avgCreditRate": 5711,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -130,8 +130,8 @@
       "policyForm": "HO-3RTX Special Form",
       "amBest": null,
       "complaintIndex": 1.28,
-      "goodCreditRate": 4337,
-      "avgCreditRate": 5017,
+      "goodCreditRate": 5064,
+      "avgCreditRate": 5864,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -140,8 +140,8 @@
       "policyForm": "HO-3 HO 3 - Special Form",
       "amBest": "A+",
       "complaintIndex": 4.99,
-      "goodCreditRate": 4472,
-      "avgCreditRate": 5056,
+      "goodCreditRate": 5139,
+      "avgCreditRate": 5847,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -150,8 +150,8 @@
       "policyForm": "HO-3 HO 3 - Special Form",
       "amBest": "A+",
       "complaintIndex": 1.89,
-      "goodCreditRate": 4568,
-      "avgCreditRate": 5767,
+      "goodCreditRate": 5410,
+      "avgCreditRate": 6922,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -160,8 +160,8 @@
       "policyForm": "HO-3 HO 3 - Special Form",
       "amBest": "A+",
       "complaintIndex": 0,
-      "goodCreditRate": 4712,
-      "avgCreditRate": 5670,
+      "goodCreditRate": 5292,
+      "avgCreditRate": 6460,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -170,8 +170,8 @@
       "policyForm": "HW-2143",
       "amBest": "A",
       "complaintIndex": 1.34,
-      "goodCreditRate": 5163,
-      "avgCreditRate": 5851,
+      "goodCreditRate": 5050,
+      "avgCreditRate": 5723,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -180,8 +180,8 @@
       "policyForm": "HO 00 03 ISO HO 3 - Special Form",
       "amBest": "A",
       "complaintIndex": null,
-      "goodCreditRate": 5761,
-      "avgCreditRate": 6552,
+      "goodCreditRate": 5968,
+      "avgCreditRate": 7011,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -190,8 +190,8 @@
       "policyForm": "HO-A Amended (Liberty)",
       "amBest": "A",
       "complaintIndex": 3.3,
-      "goodCreditRate": 5761,
-      "avgCreditRate": 6552,
+      "goodCreditRate": 5968,
+      "avgCreditRate": 7011,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -200,8 +200,8 @@
       "policyForm": "HO-3 HO 3 - Special Form",
       "amBest": "A",
       "complaintIndex": 1.14,
-      "goodCreditRate": 5807,
-      "avgCreditRate": 7094,
+      "goodCreditRate": 6540,
+      "avgCreditRate": 7999,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -210,8 +210,8 @@
       "policyForm": "HO-3 HO 3 - Special Form",
       "amBest": "A",
       "complaintIndex": 1.74,
-      "goodCreditRate": 5810,
-      "avgCreditRate": 6496,
+      "goodCreditRate": 5696,
+      "avgCreditRate": 6785,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -220,8 +220,8 @@
       "policyForm": "HO-B",
       "amBest": "A",
       "complaintIndex": null,
-      "goodCreditRate": 5810,
-      "avgCreditRate": 6496,
+      "goodCreditRate": 5696,
+      "avgCreditRate": 6785,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -230,8 +230,8 @@
       "policyForm": "56-8041 Farmers Flex Personal Home Polic",
       "amBest": "A",
       "complaintIndex": 0.57,
-      "goodCreditRate": 5988,
-      "avgCreditRate": 6943,
+      "goodCreditRate": 4233,
+      "avgCreditRate": 5359,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -240,8 +240,8 @@
       "policyForm": "HO-3 HO 3 - Special Form",
       "amBest": "A",
       "complaintIndex": 1.53,
-      "goodCreditRate": 6191,
-      "avgCreditRate": 6907,
+      "goodCreditRate": 7839,
+      "avgCreditRate": 8963,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -250,8 +250,8 @@
       "policyForm": "HO-A+",
       "amBest": "A+",
       "complaintIndex": 0.41,
-      "goodCreditRate": 6230,
-      "avgCreditRate": 7713,
+      "goodCreditRate": 5457,
+      "avgCreditRate": 6719,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -260,8 +260,8 @@
       "policyForm": "HO-C",
       "amBest": "A++",
       "complaintIndex": 0.75,
-      "goodCreditRate": 7155,
-      "avgCreditRate": 7740,
+      "goodCreditRate": 8877,
+      "avgCreditRate": 9521,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -270,8 +270,8 @@
       "policyForm": "HOM-7020 EP Homeowners Broad Form",
       "amBest": "A",
       "complaintIndex": 2.36,
-      "goodCreditRate": 7778,
-      "avgCreditRate": 9761,
+      "goodCreditRate": 8429,
+      "avgCreditRate": 10935,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -290,8 +290,8 @@
       "policyForm": "HO 00 05 ISO HO 5 - Comprehensive Form",
       "amBest": "A+",
       "complaintIndex": 0,
-      "goodCreditRate": 8114,
-      "avgCreditRate": 8747,
+      "goodCreditRate": 9294,
+      "avgCreditRate": 10058,
       "effectiveDate": "2025-06-01"
     },
     {
@@ -300,8 +300,8 @@
       "policyForm": "HO-3 HO 3 - Special Form",
       "amBest": "A",
       "complaintIndex": 4.01,
-      "goodCreditRate": 10529,
-      "avgCreditRate": 10529,
+      "goodCreditRate": 10391,
+      "avgCreditRate": 10391,
       "effectiveDate": "2025-06-01"
     }
   ]

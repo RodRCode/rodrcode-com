@@ -54,7 +54,7 @@ test("ZIP entry selects its county and changes prices, including between ZIP cod
   await b.set("input-zip", "77550");
   assert.equal(await b.value("input-county"), "Galveston");
   await b.set("input-county", "Travis");
-  assert.equal(await b.value("input-zip"), "", "Changing to another county clears a stale ZIP");
+  assert.equal(await b.value("input-zip"), "78660", "Changing to another county auto-fills its most populous ZIP");
 
   for (const id of ["model-08", "model-09"]) {
     await b.set("input-carrier", id);
@@ -66,7 +66,7 @@ test("ZIP entry selects its county and changes prices, including between ZIP cod
     assert.equal(await b.value("input-county"), "Denton");
     const second = await b.text("summary-headline-value");
     assert.notEqual(first, second, id);
-    assert.match(await b.text("location-basis-pill"), /ZIP code pricing/);
+    assert.match(await b.text("location-basis-pill"), /County · ZIP/);
   }
 });
 
@@ -153,7 +153,7 @@ test("A search with no matches shows an empty state and restores results", optio
     assert.equal(await b.value("compare-search"), "");
     assert.equal(await b.visible("compare-empty-state"), false);
     assert.equal(await b.visible("detailed-group"), true);
-    assert.equal(Number(await b.text("detailed-count")) + Number(await b.text("estimated-count")), 28);
+    assert.equal(Number(await b.text("detailed-count")) + Number(await b.text("estimated-count")), 27);
   }
   assert.deepEqual(await b.ev("window.__csp"), []);
   assert.deepEqual(b.errors, []);
@@ -175,7 +175,7 @@ test("Lowest-price search never drops below the coverage floor at the engine lev
     for (const minCoverageA of [undefined, 0, 50000]) {
       const input = { ...HOME, coverageA, rebuildCost: coverageA };
       const res = deals(input, allPlugins, { minCoverageA, maxAopDedDollars: 100000, maxWhDedDollars: 100000 });
-      const floor = Math.max(100000, Math.round((coverageA * 0.5) / 10000) * 10000);
+      const floor = Math.max(100000, coverageA);
       assert.equal(res.coverageFloorApplied, floor);
       const found = [...res.detailedOptions, ...res.estimatedOptions];
       assert.ok(found.length > 0);

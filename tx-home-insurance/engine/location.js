@@ -1,16 +1,39 @@
 let globalCountyData = null;
+
 export function setCountyDataset(data) {
     globalCountyData = data;
 }
+
 export function getCountyDataset() {
     return globalCountyData;
 }
+
 export function resolveCountyFromZip(zip, data = globalCountyData) {
     if (!zip || !data)
         return null;
     const clean = zip.trim().slice(0, 5);
     return Object.hasOwn(data.zipToCounty, clean) ? data.zipToCounty[clean] : null;
 }
+
+export function getDefaultZipForCounty(county, data = globalCountyData) {
+    if (!county || !data || !Object.hasOwn(data.counties, county))
+        return "75068";
+    return data.counties[county].z ?? "75068";
+}
+
+export function getCountyTwiaStatus(county, data = globalCountyData) {
+    if (!county || !data || !Object.hasOwn(data.counties, county))
+        return false;
+    return data.counties[county].twia ?? false;
+}
+
+export function isCarrierWindExcludedInCounty(county, carrierId, data = globalCountyData) {
+    if (!county || !data || !Object.hasOwn(data.counties, county))
+        return false;
+    const we = data.counties[county].we;
+    return Array.isArray(we) && we.includes(carrierId);
+}
+
 export function resolveLocationForCarrier(input, carrierId, hasZipTable, data = globalCountyData) {
     const defaultCounty = data?.baselineCounty ?? "Denton";
     const cleanZip = input.zip ? input.zip.trim().slice(0, 5) : "";
@@ -18,14 +41,21 @@ export function resolveLocationForCarrier(input, carrierId, hasZipTable, data = 
     const requestedCounty = input.county && data && Object.hasOwn(data.counties, input.county) ? input.county : undefined;
     const county = requestedCounty ?? zipCounty ?? defaultCounty;
     const entry = data && Object.hasOwn(data.counties, county) ? data.counties[county] : undefined;
-    const resolvedZip = cleanZip && /^\d{5}$/.test(cleanZip) ? cleanZip : (entry?.z ?? "76177");
+    const resolvedZip = cleanZip && /^\d{5}$/.test(cleanZip) ? cleanZip : (entry?.z ?? "75068");
+    const twia = entry?.twia ?? false;
+    const windExcluded = Array.isArray(entry?.we) && entry.we.includes(carrierId);
+
     if (hasZipTable) {
+        const zipCalFactor = entry?.zc && Object.hasOwn(entry.zc, carrierId) ? entry.zc[carrierId] : 1.0;
         return {
             county,
             zip: resolvedZip,
             basis: "zip-table",
-            factor: 1.0,
-            note: "ZIP-level territory table (" + county + " County, ZIP " + resolvedZip + ")",
+            factor: zipCalFactor > 0 ? zipCalFactor : 1.0,
+            benchZip: entry?.bz ?? null,
+            twia,
+            windExcluded,
+            note: county + " County (ZIP " + resolvedZip + ")",
         };
     }
     if (entry) {
@@ -36,7 +66,9 @@ export function resolveLocationForCarrier(input, carrierId, hasZipTable, data = 
                 zip: resolvedZip,
                 basis: "county-sample",
                 factor: carrierFactor,
-                note: "County sample relativity (" + county + " County vs. Denton baseline: " + carrierFactor.toFixed(2) + "x)",
+                twia,
+                windExcluded,
+                note: county + " County",
             };
         }
         return {
@@ -44,7 +76,9 @@ export function resolveLocationForCarrier(input, carrierId, hasZipTable, data = 
             zip: resolvedZip,
             basis: "regional-estimate",
             factor: entry.m,
-            note: "County median relativity (" + county + " County vs. Denton baseline: " + entry.m.toFixed(2) + "x)",
+            twia,
+            windExcluded,
+            note: county + " County (area estimate)",
         };
     }
     return {
@@ -52,6 +86,8 @@ export function resolveLocationForCarrier(input, carrierId, hasZipTable, data = 
         zip: resolvedZip,
         basis: "regional-estimate",
         factor: 1.0,
-        note: "Default North Texas baseline (" + county + " County)",
+        twia: false,
+        windExcluded: false,
+        note: county + " County",
     };
 }

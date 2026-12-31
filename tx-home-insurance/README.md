@@ -1,39 +1,30 @@
 # Texas Homeowners Insurance Estimator
 
-A static, browser-only Texas homeowners insurance estimator covering all 254 Texas counties and 29 insurers. All calculations run locally in your browser; no personal details are sent to any server.
+Client-side, browser-only Texas homeowners insurance estimator covering all 254 Texas counties and 28 insurers.
 
-## Layout
+## Architecture
 
-- `index.html`, `styles.css`, `app.js`, `view-init.js` — Static front end (strict CSP, no inline scripts or styles).
-- `src/` — Shared TypeScript rating engine and carrier model adapters.
-- `engine/` — Compiled ES modules output from `src/` (`tsc`).
-- `data/` — Carrier model tables (`model-01.json`–`model-28.json`), county/ZIP lookup (`tx-counties.json`), and public Texas sample benchmarks (`helpinsure-sample-rates.json`).
-- `tests/` — Unit, validation, and headless browser end-to-end tests.
+- `engine/` — **Single source of truth** for the shared rating engine and carrier model adapters (plain ES modules, no build step required for GitHub Pages).
+- `data/` — Carrier rate models (`model-01.json` through `model-28.json`), shared lookup tables, `tx-counties.json` (254 counties with Census 2024 ACS 5-Year most-populous ZCTA defaults and TWIA coastal metadata), `validation-status.json` (generated runtime validation status), and `manifest.json`.
+- `index.html`, `app.js`, `styles.css`, `view-init.js` — Static browser UI with strict Content-Security-Policy (`style-src-attr 'none'`, no inline scripts or styles).
+- `scripts/build-validation.mjs` — Regenerates `data/validation-status.json` across all 28 models and 254 counties.
+- `tests/` — Automated unit, 254-county accuracy harness, and Playwright browser tests.
 
-## Local preview
-
-Serve the repository root with any static HTTP server and open `/tx-home-insurance/`:
+## Running Tests
 
 ```bash
-python3 -m http.server 8080
-```
-
-## Build and test
-
-Rebuild `engine/` after editing `src/`:
-
-```bash
-cd tx-home-insurance
-tsc
-```
-
-Run the test suite (Node 20+):
-
-```bash
-cd tx-home-insurance
 node --test tests/*.test.mjs
 ```
 
-## Privacy & storage
+## Updating Validation Status
 
-The only browser storage used is `localStorage` key `rodrcode_tx_ho_view_v1`, which remembers your Simple/Advanced view preference. Home details start fresh on each visit and never leave your device.
+After changing any model or county data, regenerate runtime validation status and re-run tests:
+
+```bash
+node scripts/build-validation.mjs
+node --test tests/*.test.mjs
+```
+
+## Privacy & Security
+
+All calculations run 100% locally in the visitor's browser. No entered home details, ZIP codes, or current premiums are transmitted to any server.

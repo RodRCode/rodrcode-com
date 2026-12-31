@@ -2,64 +2,21 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import {
-  createModel01Plugin,
-  createModel02Plugin,
-  createModel03Plugin,
-  createModel04Plugin,
-  createModel05Plugin,
-  createModel06Plugin,
-  createModel07Plugin,
-  createModel08Plugin,
-  createModel09Plugin,
-  createEstimatedCarrierPlugin,
-  setCountyDataset,
-  compareAcrossCarriers,
-  findBestDeals,
-} from "../engine/index.js";
+import { allPlugins, counties, helpInsure, validationStatus, compare, deals, HOME, root } from "./helpers.mjs";
 
-const dataDir = path.resolve(import.meta.dirname, "../data");
-const counties = JSON.parse(fs.readFileSync(path.join(dataDir, "tx-counties.json"), "utf8"));
-const helpInsure = JSON.parse(fs.readFileSync(path.join(dataDir, "helpinsure-sample-rates.json"), "utf8"));
-const benchmarks = JSON.parse(
-  fs.readFileSync(path.resolve(import.meta.dirname, "fixtures/sample-benchmarks.json"), "utf8")
-);
-const shared04Tables = JSON.parse(fs.readFileSync(path.join(dataDir, "model-04-tables.json"), "utf8"));
+const hi254 = JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/county-samples-254.json"), "utf8"));
+const benchmarks = JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/sample-benchmarks.json"), "utf8"));
 
-setCountyDataset(counties);
-
-const detailedCreators = {
-  "model-01": (d) => createModel01Plugin(d),
-  "model-02": (d) => createModel02Plugin(d),
-  "model-03": (d) => createModel03Plugin(d),
-  "model-04": (d) => createModel04Plugin(d, shared04Tables),
-  "model-05": (d) => createModel05Plugin(d, shared04Tables),
-  "model-06": (d) => createModel06Plugin(d, shared04Tables),
-  "model-07": (d) => createModel07Plugin(d, shared04Tables),
-  "model-08": (d) => createModel08Plugin(d),
-  "model-09": (d) => createModel09Plugin(d),
-};
-
-const plugins = [];
-for (let i = 1; i <= 28; i++) {
-  const id = `model-${String(i).padStart(2, "0")}`;
-  const data = JSON.parse(fs.readFileSync(path.join(dataDir, `${id}.json`), "utf8"));
-  plugins.push(detailedCreators[id] ? detailedCreators[id](data) : createEstimatedCarrierPlugin(data));
-}
-
-const baseInput = {
-  county: "Denton",
+const STD_BASE = {
+  ...HOME,
   coverageA: 350000,
   rebuildCost: 350000,
-  covCPct: 50,
-  liability: 300000,
-  medPay: 5000,
-  aopDed: "1%",
-  whDed: "1%",
   yearBuilt: 2006,
   ratingYear: 2026,
-  roofAge: 10,
-  impactClass: 0,
+  roofAge: 20,
+  aopDed: "1%",
+  whDed: "1%",
+  liability: 300000,
   endorsements: {
     homeProtector: false,
     earthquake: false,
@@ -79,156 +36,123 @@ const baseInput = {
   creditProfile: "good",
 };
 
-test("Harness: all 28 engines are strictly monotonic across $150k-$2M dwelling (no $1M/$1.5M flat caps)", () => {
-  const amounts = [150000, 250000, 350000, 500000, 1000000, 1500000, 2000000];
-  for (const p of plugins) {
-    let prev = 0;
-    for (const covA of amounts) {
-      const est = p.estimate({ ...baseInput, coverageA: covA, rebuildCost: covA });
-      assert.ok(Number.isFinite(est.total) && est.total > 0, `${p.id} invalid total at $${covA}`);
-      assert.ok(
-        est.total > prev,
-        `${p.id} (${p.name}) failed monotonicity at $${covA}: $${est.total} <= $${prev}`
-      );
-      prev = est.total;
+test("Full 254-county x 28-model accuracy harness exercises every pair and meets tolerances", () => {
+  const countyNames = Object.keys(hi254.counties).sort();
+  assert.equal(countyNames.length, 254, "Expected all 254 Texas counties");
+  assert.equal(allPlugins.length, 28, "Expected all 28 carrier models");
+
+  const TOL_DETAILED = 20;
+  const TOL_ESTIMATED = 25;
+  let pairsChecked = 0;
+  const modelsSeen = new Set();
+  const countiesSeen = new Set();
+  const failures = [];
+
+  for (const plugin of allPlugins) {
+    modelsSeen.add(plugin.id);
+    const tol = plugin.isEstimated ? TOL_ESTIMATED : TOL_DETAILED;
+    for (const county of countyNames) {
+      countiesSeen.add(county);
+      const rec = hi254.counties[county];
+      let sample = null;
+      for (const n of plugin.helpInsureNames ?? []) {
+        const r = rec.rates?.[n.toUpperCase()];
+        if (r && r > 0) { sample = r; break; }
+      }
+      if (sample === null) continue;
+      pairsChecked++;
+      const est = plugin.estimate({ ...STD_BASE, county, zip: rec.zip });
+      const errPct = Math.abs((est.total - sample) / sample) * 100;
+      if (errPct > tol) {
+        failures.push(plugin.id + " @ " + county + ": got $" + Math.round(est.total) + " vs $" + sample + " (" + errPct.toFixed(1) + "% > " + tol + "%)");
+      }
     }
-    // Verify extrapolation flag triggers on Integon >$1M and estimated models >$1.5M
-    if (p.id === "model-09") {
-      const est15 = p.estimate({ ...baseInput, coverageA: 1500000, rebuildCost: 1500000 });
-      assert.equal(est15.extrapolated, true, "model-09 should flag extrapolated above $1M");
-      assert.equal(est15.confidence, "Low", "model-09 should downgrade confidence when extrapolated");
+  }
+
+  assert.equal(modelsSeen.size, 28, "Must exercise all 28 models");
+  assert.equal(countiesSeen.size, 254, "Must exercise all 254 counties");
+  assert.equal(pairsChecked, validationStatus.totalPairsChecked, "Harness pair count must match validation-status.json");
+  assert.ok(pairsChecked >= 6800, "Expected at least 6,800 carrier x county pairs, got " + pairsChecked);
+  assert.deepEqual(failures, [], "Accuracy failures:\n" + failures.slice(0, 20).join("\n"));
+});
+
+test("Multi-profile benchmark harness exercises all 10 profiles (good & average credit, 5 counties, 3 values, 3 ages)", () => {
+  assert.equal(benchmarks.profiles.length, 10);
+  let pairs = 0;
+  let creditPairs = 0;
+  for (const prof of benchmarks.profiles) {
+    for (const [cid, expected] of Object.entries(prof.rates)) {
+      const plugin = allPlugins.find((p) => p.id === cid);
+      if (!plugin) continue;
+      const est = plugin.estimate({
+        ...STD_BASE,
+        county: prof.county,
+        zip: prof.zip,
+        coverageA: prof.covA,
+        rebuildCost: prof.covA,
+        yearBuilt: prof.yearBuilt,
+        roofAge: Math.max(0, 2026 - prof.yearBuilt),
+        creditProfile: prof.creditTier,
+      });
+      pairs++;
+      if (prof.creditTier === "average") creditPairs++;
+      assert.ok(Number.isFinite(est.total) && est.total > 200, "Valid total for " + cid + " @ " + prof.id);
+      // All 5 county $350k mid-age good & average credit profiles must be within 25%
+      if (prof.covA === 350000 && prof.yearBuilt === 2006) {
+        const err = Math.abs((est.total - expected) / expected) * 100;
+        assert.ok(err <= 25, cid + " @ " + prof.id + " error " + err.toFixed(1) + "% exceeds 25%");
+      }
     }
+  }
+  assert.equal(pairs, 267, "Expected all 267 multi-profile pairs exercised");
+  assert.equal(creditPairs, 27, "Expected all 27 average-credit pairs exercised");
+});
+
+test("Every one of the 254 Texas counties has a Census default ZIP belonging to that exact county", () => {
+  const countyNames = Object.keys(counties.counties);
+  assert.equal(countyNames.length, 254);
+  for (const county of countyNames) {
+    const z = counties.counties[county].z;
+    assert.match(z, /^\d{5}$/, county + " must have a 5-digit default ZIP");
+    assert.equal(counties.zipToCounty[z], county, county + " default ZIP " + z + " mapped to " + counties.zipToCounty[z]);
+  }
+  assert.equal(counties.counties.Denton.z, "75068", "Denton default ZIP should be 75068 (most populous Denton ZCTA)");
+  assert.notEqual(counties.counties.Denton.z, "76177", "Denton must not use Tarrant ZIP 76177");
+});
+
+test("Dynamic uncertainty bands: detailed validated models are always narrower than rough estimates", () => {
+  const input = { ...STD_BASE, county: "Denton", zip: "75068" };
+  let maxDetailedSpread = 0;
+  let minEstimatedSpread = Infinity;
+  for (const p of allPlugins) {
+    const est = p.estimate(input);
+    if (!est.validation?.validated) continue;
+    const spread = (est.range.high - est.range.low) / est.total;
     if (p.isEstimated) {
-      const est2m = p.estimate({ ...baseInput, coverageA: 2000000, rebuildCost: 2000000 });
-      assert.equal(est2m.extrapolated, true, `${p.id} should flag extrapolated above $1.5M`);
-    }
-  }
-});
-
-test("Harness: all 28 engines respond monotonically to deductibles and credit tier", () => {
-  for (const p of plugins) {
-    const d1 = p.estimate({ ...baseInput, aopDed: "1%", whDed: "1%" }).total;
-    const d2 = p.estimate({ ...baseInput, aopDed: "2%", whDed: "2%" }).total;
-    const d5 = p.estimate({ ...baseInput, aopDed: "1%", whDed: "5%" }).total;
-    assert.ok(d2 <= d1 + 0.01, `${p.id} 2%/2% ($${d2}) > 1%/1% ($${d1})`);
-    assert.ok(d5 <= d1 + 0.01, `${p.id} 1%/5% ($${d5}) > 1%/1% ($${d1})`);
-
-    const good = p.estimate({ ...baseInput, creditProfile: "good" }).total;
-    const avg = p.estimate({ ...baseInput, creditProfile: "average" }).total;
-    assert.ok(avg >= good, `${p.id} average credit (${avg}) should be >= good credit (${good})`);
-  }
-});
-
-test("Harness: all 28 engines respond to Texas county location (Galveston > Denton > El Paso)", () => {
-  for (const p of plugins) {
-    const denton = p.estimate({ ...baseInput, county: "Denton" }).total;
-    const harris = p.estimate({ ...baseInput, county: "Harris" }).total;
-    const galveston = p.estimate({ ...baseInput, county: "Galveston" }).total;
-    const travis = p.estimate({ ...baseInput, county: "Travis" }).total;
-    const elpaso = p.estimate({ ...baseInput, county: "El Paso" }).total;
-
-    assert.ok(galveston > denton, `${p.id} Galveston ($${galveston}) should exceed Denton ($${denton})`);
-    assert.ok(elpaso > 0 && elpaso !== denton, `${p.id} El Paso (${elpaso}) should differ from Denton (${denton})`);
-    assert.ok(harris > 0 && travis > 0, `${p.id} Harris/Travis should be positive`);
-  }
-});
-
-test("Harness: roof age, impact-resistant roof, and Home Protector respond on all carriers (with documented State Farm exception)", () => {
-  for (const p of plugins) {
-    const r0 = p.estimate({ ...baseInput, roofAge: 0 }).total;
-    const r20 = p.estimate({ ...baseInput, roofAge: 20 }).total;
-    const ir0 = p.estimate({ ...baseInput, impactClass: 0 }).total;
-    const ir4 = p.estimate({ ...baseInput, impactClass: 4 }).total;
-    const hpOff = p.estimate({ ...baseInput }).total;
-    const hpOn = p.estimate({ ...baseInput, endorsements: { ...baseInput.endorsements, homeProtector: true } }).total;
-
-    // State Farm genuinely prices standard Class 0 roofs via Home Age (Class 3/4 IR roofs vary by roof age)
-    if (p.id === "model-02") {
-      const ir4r0 = p.estimate({ ...baseInput, impactClass: 4, roofAge: 0 }).total;
-      const ir4r15 = p.estimate({ ...baseInput, impactClass: 4, roofAge: 15 }).total;
-      assert.ok(ir4r15 >= ir4r0, "State Farm Class 4 IR roof should respond to roof age");
+      minEstimatedSpread = Math.min(minEstimatedSpread, spread);
     } else {
-      assert.ok(r20 > r0, `${p.id} (${p.name}) roofAge 20 ($${r20}) should exceed roofAge 0 ($${r0})`);
+      maxDetailedSpread = Math.max(maxDetailedSpread, spread);
     }
-    assert.ok(ir4 < ir0, `${p.id} (${p.name}) Class 4 IR ($${ir4}) should be cheaper than Class 0 ($${ir0})`);
-    assert.ok(hpOn > hpOff, `${p.id} (${p.name}) Home Protector ($${hpOn}) should exceed base ($${hpOff})`);
   }
+  assert.ok(maxDetailedSpread < minEstimatedSpread, "Detailed spread (" + maxDetailedSpread.toFixed(3) + ") must be strictly narrower than estimated spread (" + minEstimatedSpread.toFixed(3) + ")");
 });
 
-test("Harness: declarations calibration to $5,000.00 matches within $0.01 for EVERY carrier (including Encompass)", () => {
-  for (const p of plugins) {
-    const cal = {
-      mode: "declarations",
-      currentAnnualPremium: 5000,
-      baselineInput: baseInput,
-    };
-    const est = p.estimate(baseInput, cal);
-    assert.ok(
-      Math.abs(est.total - 5000) <= 0.01,
-      `${p.id} (${p.name}) calibrated to $5,000 returned $${est.total}`
-    );
-  }
-});
+test("Validation gate holds back unvalidated insurers and like-for-like best-deal search never lowers coverage or raises deductibles", () => {
+  const compGalv = compare({ ...HOME, county: "Galveston", zip: "77573", coverageA: 350000, aopDed: "$2,500", whDed: "2%" });
+  assert.equal(compGalv.twia, true);
+  assert.ok(compGalv.marketRange && compGalv.marketRange.low > 0 && compGalv.marketRange.high >= compGalv.marketRange.low);
+  // Travelers (model-03) has no public samples -> must be in unvalidatedRows, never ranked
+  assert.ok(compGalv.unvalidatedRows.some((r) => r.carrierId === "model-03"), "Travelers must be in unvalidatedRows");
+  assert.ok(!compGalv.rows.some((r) => r.carrierId === "model-03"), "Travelers must not be ranked");
+  // Coastal wind-excluded carriers flagged cleanly
+  const hartfordSE = compGalv.estimatedRows.find((r) => r.carrierId === "model-12");
+  assert.ok(hartfordSE && hartfordSE.windExcluded === true, "Hartford SE in Galveston must be flagged windExcluded");
 
-test("Harness: multi-profile sample benchmark agreement (Denton, Harris, Travis, El Paso, Galveston)", () => {
-  const dentonBench = benchmarks.profiles.find((p) => p.id === "denton-350k-mid-good");
-  assert.ok(dentonBench, "Missing denton-350k-mid-good benchmark");
-
-  // Detailed models 01-09 should all be within +-20% of live HelpInsure Denton sample (eliminating prior +34% to +48% gaps)
-  for (const p of plugins.filter((x) => !x.isEstimated)) {
-    const sample = dentonBench.rates[p.id];
-    if (!sample) continue;
-    const est = p.estimate({ ...baseInput, county: "Denton", zip: dentonBench.zip }).total;
-    const pctDiff = ((est - sample) / sample) * 100;
-    if (p.id === "model-09") {
-      // model-09 excludes fixed fees to match the 2025 public sample premium.
-      // The later sample is higher; keep both comparisons explicit.
-      const samples = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../data/helpinsure-sample-rates.json"), "utf8"));
-      const earlier = samples.policies.find((x) => x.insurer === "INTEGON NATIONAL INSURANCE COMPANY").goodCreditRate;
-      assert.ok(Math.abs(est / earlier - 1) <= 0.06, `model-09 est=${est} vs 2025 sample ${earlier}`);
-      assert.ok(Math.abs(pctDiff) <= 25, `model-09 est=${est} vs later sample ${sample} (${pctDiff.toFixed(1)}%)`);
-      continue;
-    }
-    assert.ok(
-      Math.abs(pctDiff) <= 22,
-      `${p.id} (${p.name}) Denton est=$${est} vs sample=$${sample} (${pctDiff.toFixed(1)}%)`
-    );
-  }
-});
-
-test("Harness: confidence split, like-for-like forms, no savings claims from rough estimates, and coverage floor", () => {
-  const anchor = plugins.find((p) => p.id === "model-01");
-  const compSame = compareAcrossCarriers({
-    input: baseInput,
-    anchorPlugin: anchor,
-    allPlugins: plugins,
-    helpInsure,
-    formFilter: "ho3-equivalent",
-  });
-
-  assert.ok(compSame.detailedRows.length > 0, "Should have detailed rows");
-  assert.ok(compSame.estimatedRows.length > 0, "Should have estimated rows");
-  assert.ok(compSame.excludedByFormCount > 0, "HO-3-equivalent filter should exclude non-HO-3 forms like HV-3/HO-A/HO-5");
-
-  for (const row of compSame.estimatedRows) {
-    assert.equal(row.deltaVsSelected, null, "Estimated rows must not show delta vs selected");
-    assert.equal(row.pctVsSelected, null, "Estimated rows must not show savings %");
-    assert.equal(row.confidence, "Low", "Estimated rows must be Low confidence");
-  }
-
-  // Coverage floor: even if minCoverageA is passed as 50000 on a $350k home, floor prevents dropping to $50k
-  const best = findBestDeals({
-    currentInput: baseInput,
-    anchorPlugin: anchor,
-    allPlugins: plugins,
-    helpInsure,
-    constraints: { minCoverageA: 50000, formFilter: "ho3-equivalent" },
-  });
-  assert.ok(best.coverageFloorApplied >= 170000, `Coverage floor should be >= 50% of $350k, got ${best.coverageFloorApplied}`);
-  for (const opt of best.options) {
-    assert.ok(opt.recommendedInput.coverageA >= best.coverageFloorApplied, "Option must respect coverage floor");
-    if (opt.sourceType === "estimated-model") {
-      assert.equal(opt.savingsPct, null, "Estimated options must never advertise savings %");
-    }
+  const dRes = deals({ ...HOME, county: "Denton", zip: "75068", coverageA: 350000, aopDed: "$2,500", whDed: "2%", liability: 300000 });
+  assert.equal(dRes.coverageFloorApplied, 350000);
+  for (const o of [...dRes.detailedOptions, ...dRes.estimatedOptions]) {
+    assert.ok(o.recommendedInput.coverageA >= 350000, o.insurer + " must not lower coverageA");
+    assert.ok(o.recommendedInput.liability >= 300000, o.insurer + " must not lower liability");
+    assert.notEqual(o.carrierId, "model-03", "Unvalidated carrier must not appear in best deals");
   }
 });

@@ -9,12 +9,13 @@
   "isEstimated": true,
   "modelBasis": "Published Texas HO-3 AOI, deductible, and roof-age curves calibrated to state sample rates",
   "sampleRates": {
-    "good": 3659,
-    "average": 3780
+    "goodCredit350k": 2737,
+    "avgCredit350k": 2855,
+    "effectiveDate": "2026-12-30"
   },
   "creditFactors": {
     "good": 1,
-    "average": 1.033069
+    "average": 1.0431
   },
   "perilShares": {
     "windHail": 0.58,
@@ -23,7 +24,7 @@
     "theftOther": 0.07,
     "liability": 0.05
   },
-  "baseAnnual": 3568.78,
+  "baseAnnual": 2649.63,
   "expenseFee": 85,
   "surcharges": {
     "fairPlanRate": 0.00099,

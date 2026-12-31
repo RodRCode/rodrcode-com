@@ -9,12 +9,13 @@
   "isEstimated": true,
   "modelBasis": "Published Texas HO-C value-factor, contents, and age-discount curves calibrated to state sample rates",
   "sampleRates": {
-    "good": 7155,
-    "average": 7740
+    "goodCredit350k": 8877,
+    "avgCredit350k": 9521,
+    "effectiveDate": "2026-12-30"
   },
   "creditFactors": {
     "good": 1,
-    "average": 1.081761
+    "average": 1.0725
   },
   "perilShares": {
     "windHail": 0.45,
@@ -23,7 +24,7 @@
     "theftOther": 0.1,
     "liability": 0.07
   },
-  "baseAnnual": 7026.33,
+  "baseAnnual": 8748.33,
   "expenseFee": 120,
   "surcharges": {
     "fairPlanRate": 0.00099,

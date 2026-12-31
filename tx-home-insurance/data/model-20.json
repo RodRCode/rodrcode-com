@@ -9,12 +9,13 @@
   "isEstimated": true,
   "modelBasis": "Published Texas HO-3 peril base-rate proportions with representative deductible and roof curves calibrated to state sample rates",
   "sampleRates": {
-    "good": 5810,
-    "average": 6496
+    "goodCredit350k": 5696,
+    "avgCredit350k": 6785,
+    "effectiveDate": "2026-12-30"
   },
   "creditFactors": {
     "good": 1,
-    "average": 1.118072
+    "average": 1.1912
   },
   "perilShares": {
     "windHail": 0.46,
@@ -23,7 +24,7 @@
     "theftOther": 0.1,
     "liability": 0.05
   },
-  "baseAnnual": 5707.66,
+  "baseAnnual": 5595.48,
   "expenseFee": 95,
   "surcharges": {
     "fairPlanRate": 0.00099,

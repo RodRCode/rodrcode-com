@@ -9,12 +9,13 @@
   "isEstimated": true,
   "modelBasis": "Texas HO-3 rating structure with representative peril, deductible, and roof curves calibrated to state sample rates",
   "sampleRates": {
-    "good": 5807,
-    "average": 7094
+    "goodCredit350k": 6540,
+    "avgCredit350k": 7999,
+    "effectiveDate": "2026-12-30"
   },
   "creditFactors": {
     "good": 1,
-    "average": 1.221629
+    "average": 1.2231
   },
   "perilShares": {
     "windHail": 0.46,
@@ -23,7 +24,7 @@
     "theftOther": 0.1,
     "liability": 0.06
   },
-  "baseAnnual": 5704.66,
+  "baseAnnual": 6438.64,
   "expenseFee": 95,
   "surcharges": {
     "fairPlanRate": 0.00099,

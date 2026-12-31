@@ -9,12 +9,13 @@
   "isEstimated": true,
   "modelBasis": "Published Texas HO-5 structure with representative peril, deductible, and roof curves calibrated to state sample rates",
   "sampleRates": {
-    "good": 8114,
-    "average": 8747
+    "goodCredit350k": 9294,
+    "avgCredit350k": 10058,
+    "effectiveDate": "2026-12-30"
   },
   "creditFactors": {
     "good": 1,
-    "average": 1.078013
+    "average": 1.0822
   },
   "perilShares": {
     "windHail": 0.44,
@@ -23,7 +24,7 @@
     "theftOther": 0.11,
     "liability": 0.06
   },
-  "baseAnnual": 7999.38,
+  "baseAnnual": 9179.88,
   "expenseFee": 105,
   "surcharges": {
     "fairPlanRate": 0.00099,

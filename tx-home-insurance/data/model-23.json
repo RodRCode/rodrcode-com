@@ -9,12 +9,13 @@
   "isEstimated": true,
   "modelBasis": "Texas HO-3 structure with representative deductible, roof, and age curves calibrated to state sample rates",
   "sampleRates": {
-    "good": 6191,
-    "average": 6907
+    "goodCredit350k": 7839,
+    "avgCredit350k": 8963,
+    "effectiveDate": "2026-12-30"
   },
   "creditFactors": {
     "good": 1,
-    "average": 1.115652
+    "average": 1.1434
   },
   "perilShares": {
     "windHail": 0.47,
@@ -23,7 +24,7 @@
     "theftOther": 0.1,
     "liability": 0.06
   },
-  "baseAnnual": 6088.28,
+  "baseAnnual": 7736.33,
   "expenseFee": 95,
   "surcharges": {
     "fairPlanRate": 0.00099,

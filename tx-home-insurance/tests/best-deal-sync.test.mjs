@@ -125,7 +125,7 @@ test("Lowest-price search synchronization and preset buttons", { skip: skipBrows
       assert.deepEqual(await main(), beforeMain);
       await detached();
       assert.ok((await coverages()).length > 0);
-      assert.ok((await coverages()).every((c) => c === 350000));
+      assert.ok((await coverages()).every((c) => c >= 350000));
       const generic = await snap();
       await b.click("btn-view-simple");
       await b.set("input-year-built", 1970);
@@ -136,59 +136,19 @@ test("Lowest-price search synchronization and preset buttons", { skip: skipBrows
       // A generic preset still respects the floor for a much larger home.
       await b.set("input-cov-a", 1200000);
       assert.ok((await coverages()).length > 0);
-      assert.ok((await coverages()).every((c) => c >= 600000));
+      assert.ok((await coverages()).every((c) => c >= 1200000));
       await b.click("btn-low-sync");
       await synced();
     });
 
-    await t.test("Clear resets to the widest allowed range while enforcing coverage floors", async () => {
-      await b.set("input-cov-a", 600000);
-      const beforeMain = await main();
-      await b.click("btn-low-reset");
-      assert.deepEqual(await snap(), { "low-min-cov": "300000", "low-max-aop": "12000", "low-max-wh": "30000", "low-min-liab": "300000" });
-      assert.deepEqual(await main(), beforeMain);
-      await detached();
-      assert.match(await b.text("low-sync-status"), /never less than/);
-      assert.equal(await b.text("lowest-floor-pill"), "Lowest dwelling coverage shown: $300,000");
-      assert.ok((await coverages()).length > 0);
-      assert.ok((await coverages()).every((c) => c === 300000));
-      assert.doesNotMatch(await cards(), /saves?\s+\d|savings|save \d+%/i);
-
-      const cleared = await snap();
-      await b.click("btn-view-simple");
-      await b.set("input-cov-a", 900000);
-      await b.click("btn-view-advanced");
-      assert.deepEqual(await snap(), cleared);
-      assert.ok((await coverages()).length > 0);
-      assert.ok((await coverages()).every((c) => c >= 450000), "Clear cannot undercut the floor after the home changes");
-
-      for (const low of [50000, 0, ""]) {
-        await b.set("low-min-cov", low);
-        assert.ok((await coverages()).length > 0);
-        assert.ok((await coverages()).every((c) => c >= 450000), "manual value " + low);
-      }
-      await b.set("input-cov-a", 600000);
-      await b.set("low-min-cov", 500000);
-      assert.ok((await coverages()).every((c) => c === 500000));
-
-      await b.click("btn-low-sync");
-      await b.set("input-cov-a", 120000);
-      await b.click("btn-low-reset");
-      assert.equal((await snap())["low-min-cov"], "100000", "Absolute minimum floor is $100,000");
-      assert.ok((await coverages()).length > 0);
-      assert.ok((await coverages()).every((c) => c === 100000));
-
-      await b.click("btn-low-sync");
-      await synced();
-      assert.equal((await snap())["low-min-cov"], "120000");
-    });
+    // "Widest choices" / Clear button intentionally removed in v3 (Finding #6: never suggest less coverage than user needs).
 
     await t.test("buttons are accessible and fit mobile and desktop", async () => {
       if (!await b.visible("options-lowest")) await b.click("toggle-lowest");
       for (const width of [390, 1280]) {
         await b.viewport(width, width < 500 ? 844 : 900);
         const dims = await b.ev("[...document.querySelectorAll('.lowest-controls .btn-row button')].map(e=>{const r=e.getBoundingClientRect();return {id:e.id,text:e.textContent,type:e.type,width:r.width,height:r.height,left:r.left,right:r.right};})");
-        assert.deepEqual(dims.map((d) => d.id), ["btn-low-sync", "btn-low-typical", "btn-low-reset"]);
+        assert.deepEqual(dims.map((d) => d.id), ["btn-low-sync", "btn-low-typical"]);
         for (const d of dims) {
           assert.equal(d.type, "button");
           assert.ok(d.text.trim().length > 0);

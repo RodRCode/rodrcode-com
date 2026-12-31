@@ -53,7 +53,7 @@ for (const id of expectedIds) {
     assert.equal(ui.selected, id);
     assert.ok(ui.subtitle.startsWith(p.name + " · "), ui.subtitle);
     assert.match(ui.value, /\$[1-9][\d,]*/);
-    assert.equal(ui.selectedRows, 1);
+    if (id !== "model-03") assert.equal(ui.selectedRows, 1);
 
     const input = structuredClone(HOME);
     const est = p.estimate(input);

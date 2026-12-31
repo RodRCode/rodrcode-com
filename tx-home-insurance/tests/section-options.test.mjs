@@ -18,7 +18,7 @@ test("Each section opens and closes its own extra options", { skip: skipBrowser 
     await b.reset();
     const keys = (await sections()).map((s) => s.key);
     await t.test("starts with every extra section closed", async () => {
-      assert.deepEqual(keys, ["home", "coverage", "addons", "calibration", "results", "comparison", "lowest"]);
+      assert.deepEqual(keys, ["home", "coverage", "addons", "discounts", "calibration", "results", "comparison", "lowest"]);
       await expectOpen([]);
     });
 

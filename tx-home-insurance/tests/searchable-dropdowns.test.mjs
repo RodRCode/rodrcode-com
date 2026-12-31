@@ -88,7 +88,7 @@ test("Searchable insurer and county dropdowns and fewer repeated labels", { skip
       await key("Escape");
 
       await type(compare, "lib");
-      assert.ok((await info(compare)).options.includes("Liberty Mutual (LMPIC / Peerless)"));
+      assert.ok((await info(compare)).options.includes("Liberty Mutual"));
       assert.match(await b.text("detailed-results"), /Liberty Mutual/);
       await b.click("btn-reset-compare-filters");
       await b.set("compare-form-filter", "ho3-equivalent", "change");
@@ -163,7 +163,7 @@ test("Searchable insurer and county dropdowns and fewer repeated labels", { skip
       await type(county, "el paso");
       await b.ev("[...document.querySelectorAll('#input-county-listbox [role=option]')].find(o => o.dataset.value === 'El Paso').click()");
       assert.equal(await b.value("input-county"), "El Paso");
-      assert.equal(await b.value("input-zip"), "");
+      assert.equal(await b.value("input-zip"), "79936");
       assert.notEqual(await b.text("lowest-results"), after.lowest);
     });
 
