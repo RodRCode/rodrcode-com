@@ -904,3 +904,14 @@ a:focus-visible {
 }
 
 .site-header .nav a { min-height: 44px; display: inline-flex; align-items: center; }
+
+.rel-note { max-width: 26rem; }
+.brand-name-col, .brand-price-col { min-width: 0; overflow-wrap: break-word; }
+
+@media (max-width: 768px) {
+  .brand-row { grid-template-columns: 1.8rem minmax(0, 1fr); align-items: start; }
+  .brand-rank { grid-column: 1; grid-row: 1; }
+  .brand-name-col { grid-column: 2; grid-row: 1; }
+  .brand-price-col { grid-column: 2; grid-row: 2; align-items: flex-start; text-align: left; }
+  .brand-badge-col { grid-column: 2; grid-row: 3; }
+}

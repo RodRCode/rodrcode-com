@@ -37,3 +37,16 @@ test("Plain language across house, condo, wood, coastal, county-fallback, and ad
     await b.close();
   }
 });
+
+test("Mobile company rows keep names and prices from overlapping", { skip: skipBrowser }, async () => {
+  const b = await openBrowser({ width: 390, height: 844 });
+  try {
+    await b.set("input-zip", "77550");
+    await b.set("input-bill", "8500");
+    const bad = await b.ev("(() => [...document.querySelectorAll('#open-brand-list .brand-row, #nowind-brand-list .brand-row')].filter(row => { const n=row.querySelector('.brand-name-col').getBoundingClientRect(); const p=row.querySelector('.brand-price-col').getBoundingClientRect(); const r=row.getBoundingClientRect(); const overlap=n.left<p.right && p.left<n.right && n.top<p.bottom && p.top<n.bottom; return overlap || n.width<r.width*0.6 || p.right>r.right; }).length)()");
+    assert.equal(bad, 0);
+    assert.deepEqual(b.errors, []);
+  } finally {
+    await b.close();
+  }
+});
