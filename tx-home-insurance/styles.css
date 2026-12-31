@@ -1,5 +1,7 @@
 /* Texas Homeowners Insurance Estimator v4 — strict CSP, mobile-first, light & dark */
 
+[hidden] { display: none !important; }
+
 :root {
   --ok: #15803d;
   --ok-soft: #dcfce7;
@@ -950,6 +952,8 @@ a:focus-visible {
 .even-more-wrap { margin-top: 0.75rem; }
 .even-more-panel { margin-top: 0.5rem; }
 .detail-note { font-style: italic; }
+.group-detail-note { margin: 0 0 0.7rem; padding: 0.5rem 0.7rem; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); font-size: 0.82rem; color: var(--muted); }
+.flood-next-list a { display: inline-flex; align-items: center; min-height: 36px; }
 .check-item { min-height: 44px; display: inline-flex; align-items: center; gap: 0.4rem; }
 .btn-link { min-height: 44px; }
 

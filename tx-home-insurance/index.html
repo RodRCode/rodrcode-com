@@ -181,7 +181,7 @@
           </div>
           <div class="field-group" id="field-year-built">
             <label for="input-year-built">Year built</label>
-            <input type="number" id="input-year-built" min="1900" max="2026" value="2006" />
+            <input type="number" id="input-year-built" min="1900" max="2027" value="2006" />
           </div>
           <div class="field-group">
             <label for="select-claims">Recent claims (past 5 years)</label>
@@ -198,6 +198,7 @@
         <div class="adv-group" data-group="coverage">
           <button type="button" class="btn-link group-toggle" id="btn-group-coverage" aria-expanded="false" aria-controls="group-coverage">Your coverage amounts ▾</button>
           <div id="group-coverage" class="group-panel" hidden>
+            <p class="detail-note group-detail-note">Changes the estimate only for companies where we have detailed pricing; other companies stay based on state sample prices.</p>
             <div class="more-grid">
 <div class="field-group">
               <div class="label-row">
@@ -210,7 +211,6 @@
                 <option value="100">Highest (same as rebuild cost)</option>
               </select>
               <p class="field-def">Covers furniture, clothes, electronics, and other belongings.</p>
-              <p class="field-def detail-note">Changes the estimate only for companies where we have detailed pricing.</p>
               <div id="help-belongings" class="help-pop" role="region" hidden>
                 Covers your furniture, clothes, electronics, and other belongings. Standard policies usually cover belongings up to about half of the rebuild cost; you can raise that limit. Changes the estimate only for companies where we have detailed pricing.
               </div>
@@ -227,7 +227,6 @@
                 <option value="1000000">$1,000,000</option>
               </select>
               <p class="field-def">Pays if you are responsible for someone getting hurt or for damage to their property.</p>
-              <p class="field-def detail-note">Changes the estimate only for companies where we have detailed pricing.</p>
               <div id="help-liability" class="help-pop" role="region" hidden>
                 If someone is hurt at your home or you accidentally damage someone else's property, this is the most the policy pays for their claims and your legal defense. $300,000 is the usual starting amount. Changes the estimate only for companies where we have detailed pricing.
               </div>
@@ -243,7 +242,6 @@
                 <option value="10000">$10,000</option>
               </select>
               <p class="field-def">Small medical bills for a guest hurt at your home, no matter who is at fault.</p>
-              <p class="field-def detail-note">Changes the estimate only for companies where we have detailed pricing.</p>
               <div id="help-medpay" class="help-pop" role="region" hidden>
                 A small amount that pays a guest's medical bills if they are hurt at your home, even when it was not your fault. $5,000 is the usual amount. Changes the estimate only for companies where we have detailed pricing.
               </div>
@@ -261,7 +259,6 @@
                 <option value="30">30% of rebuild cost</option>
               </select>
               <p class="field-def">Covers fences, sheds, and a detached garage.</p>
-              <p class="field-def detail-note">Changes the estimate only for companies where we have detailed pricing.</p>
               <div id="help-other-structures" class="help-pop" role="region" hidden>
                 Covers buildings on your property that are not attached to the house, such as a fence, shed, or detached garage. Standard policies usually include 10% of the rebuild cost. Changes the estimate only for companies where we have detailed pricing.
               </div>
@@ -278,7 +275,6 @@
                 <option value="40">40% of rebuild cost</option>
               </select>
               <p class="field-def">Hotel and extra living costs while your home is repaired after a covered loss.</p>
-              <p class="field-def detail-note">Changes the estimate only for companies where we have detailed pricing.</p>
               <div id="help-loss-of-use" class="help-pop" role="region" hidden>
                 Pays hotel, rent, and extra food costs if a covered loss, such as a fire, makes your home unlivable while it is repaired. Standard policies usually include 20% of the rebuild cost. Changes the estimate only for companies where we have detailed pricing.
               </div>
@@ -583,8 +579,14 @@
     <section id="results-section" class="est-card results-card" aria-labelledby="results-heading">
       <div class="results-head">
         <div>
-          <h2 id="results-heading">All Comparable Brands</h2>
+          <div class="label-row">
+            <h2 id="results-heading">All Comparable Brands</h2>
+            <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-fsr" aria-label="Explain financial strength ratings">?</button>
+          </div>
           <p id="results-sub" class="card-sub">Sorted low to high by rounded rough estimate. Comparable wind-included policies only.</p>
+          <div id="help-fsr" class="help-pop" role="region" hidden>
+            <strong>Financial strength rating</strong> (such as A+ or A) is an independent grade from A.M. Best showing how financially solid an insurer is at paying claims—especially after major storms. An A or better is considered strong.
+          </div>
         </div>
         <div class="results-tabs" role="tablist" aria-label="Brand eligibility view">
           <button type="button" id="tab-open" class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-open">

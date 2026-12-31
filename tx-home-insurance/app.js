@@ -454,7 +454,11 @@ function render() {
   perYr.textContent = "/ year";
   headingEl.appendChild(perYr);
 
-  $("answer-sub").textContent = `Rough estimate across ${result.market.comparableBrandCount} brands open to everyone, using policies with wind & hail coverage. Prices are rounded.`;
+  const lowestEst = result.topPicks?.[0]?.estimate;
+  const lowestNote = Number.isFinite(lowestEst) && lowestEst < result.market.low
+    ? ` Lowest-priced brands start around ~${fmtDollars(lowestEst)}/year.`
+    : "";
+  $("answer-sub").textContent = `Typical middle range across ${result.market.comparableBrandCount} brands open to everyone, using policies with wind & hail coverage.${lowestNote} Prices are rounded.`;
 
   const relBadge = $("overall-reliability-badge");
   relBadge.className = relBadgeClass(result.market.overallReliability);
@@ -478,6 +482,8 @@ function render() {
     $("bill-verdict-detail").textContent = result.billComparison.detail;
   } else {
     bv.hidden = true;
+    $("bill-verdict-headline").textContent = "";
+    $("bill-verdict-detail").textContent = "";
   }
 
   // Coastal & Fallback banners
@@ -585,7 +591,7 @@ function render() {
   }
 
   // Sticky Mobile Bottom Bar content (Finding #5)
-  $("sticky-range").textContent = `${fmtDollars(result.market.low)}–${fmtDollars(result.market.high)}/year`;
+  $("sticky-range").textContent = `Homeowners: ${fmtDollars(result.market.low)}–${fmtDollars(result.market.high)}/year`;
   if (result.billComparison) {
     $("sticky-status").textContent = result.billComparison.status === "high"
       ? `Your ${fmtDollars(result.billComparison.currentBill)} bill looks high`
@@ -700,13 +706,13 @@ function syncControlsFromState() {
 // URL sync: every committed change adds a history entry, so Back returns to the previous settings.
 const URL_FIELDS = [
   ["zip", () => state.zip, (v) => { if (/^\d{5}$/.test(v)) state.zip = v; }],
-  ["rebuild", () => state.coverageA, (v) => { const n = Number(v); if (n >= 25000 && n <= 5000000) state.coverageA = n; }],
+  ["rebuild", () => state.coverageA, (v) => { const n = Number(v); if (Number.isFinite(n) && n >= 25000 && n <= 5000000) state.coverageA = Math.round(n); }],
   ["bill", () => state.currentBill || "", (v) => { const n = Number(v); state.currentBill = Number.isFinite(n) && n >= 100 && n <= 250000 ? Math.round(n) : null; }],
   ["type", () => state.homeType, (v) => { if (v === "house" || v === "condo") state.homeType = v; }],
   ["walls", () => state.exterior, (v) => { if (["brick", "stucco", "wood"].includes(v)) state.exterior = v; }],
   ["credit", () => state.creditProfile, (v) => { if (["good", "average", "poor"].includes(v)) state.creditProfile = v; }],
   ["county", () => state.county, (v) => { if (v && zipDataset?.countyFallback && Object.prototype.hasOwnProperty.call(zipDataset.countyFallback, v)) state.county = v; }],
-  ["year", () => state.yearBuilt, (v) => { const n = Number(v); if (n >= 1900 && n <= 2026) state.yearBuilt = n; }],
+  ["year", () => state.yearBuilt, (v) => { const n = Number(v); const maxYr = Math.max(2027, new Date().getFullYear() + 1); if (Number.isFinite(n) && n >= 1900 && n <= maxYr) state.yearBuilt = Math.round(n); }],
   ["claims", () => (state.claimsFree ? "free" : "one"), (v) => { state.claimsFree = v !== "one"; }],
   ["belongings", () => state.covCPct, (v) => { if ([25, 35, 50, 75, 100].includes(Number(v))) state.covCPct = Number(v); }],
   ["liability", () => state.liability, (v) => { if ([100000, 300000, 500000, 1000000].includes(Number(v))) state.liability = Number(v); }],
@@ -968,7 +974,6 @@ function setupStickyMobileBar() {
   const answer = $("answer-section");
   if (!bar || !answer) return;
 
-  let answerOutOfView = false;
   let inputFocused = false;
 
   function updateBarVisibility() {
@@ -977,7 +982,15 @@ function setupStickyMobileBar() {
     const pastAnswer = rect.bottom < 20;
     const ae = document.activeElement;
     const isFocused = inputFocused || Boolean(ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName));
-    bar.hidden = !(isMobile && (answerOutOfView || pastAnswer) && !isFocused);
+    const floodPanel = $("flood-more-panel");
+    let coveringOpenInputs = false;
+    if (floodPanel && !floodPanel.hidden) {
+      const fr = floodPanel.getBoundingClientRect();
+      if (fr.top < window.innerHeight && fr.bottom > window.innerHeight - 100) {
+        coveringOpenInputs = true;
+      }
+    }
+    bar.hidden = !(isMobile && pastAnswer && !isFocused && !coveringOpenInputs);
     const jumpBtn = $("sticky-jump-btn");
     const resSec = $("results-section");
     if (jumpBtn && resSec) {
@@ -989,12 +1002,7 @@ function setupStickyMobileBar() {
 
   if ("IntersectionObserver" in window) {
     const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          answerOutOfView = !entry.isIntersecting && entry.boundingClientRect.top < 0;
-        }
-        updateBarVisibility();
-      },
+      () => { updateBarVisibility(); },
       { threshold: 0.05 }
     );
     observer.observe(answer);
@@ -1249,7 +1257,8 @@ function wireControls() {
   // More options fields
   $("input-year-built").addEventListener("input", (e) => {
     const y = Number(e.target.value);
-    if (y >= 1900 && y <= 2026) { state.yearBuilt = y; render(); }
+    const maxYr = Math.max(2027, new Date().getFullYear() + 1);
+    if (y >= 1900 && y <= maxYr) { state.yearBuilt = Math.round(y); render(); }
   });
   $("select-claims").addEventListener("change", (e) => {
     state.claimsFree = e.target.value === "free";
@@ -1461,7 +1470,7 @@ function renderFlood(homeResult) {
   const shareText = floodEst.highRiskSharePct != null
     ? ` · About ${floodEst.highRiskSharePct}% of local flood policies are in high-risk zones`
     : "";
-  $("flood-midpoint-line").textContent = `Typical midpoint: ~${fmtDollars(floodEst.mid)}/year (${floodEst.activeZoneLabel})${shareText}.`;
+  $("flood-midpoint-line").textContent = `Typical midpoint: ~${fmtDollars(floodEst.mid)}/year · ${floodEst.activeZoneLabel}${shareText}.`;
 
   const badge = $("flood-reliability-badge");
   badge.className = relBadgeClass(floodEst.reliability);

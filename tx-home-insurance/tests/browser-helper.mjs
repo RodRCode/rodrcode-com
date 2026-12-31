@@ -38,7 +38,7 @@ export async function openBrowser({ width = 1280, height = 900 } = {}) {
     await exited;
     server.closeAllConnections();
     server.close();
-    fs.rmSync(profile, { recursive: true, force: true });
+    try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); } catch {}
   };
 
   try {

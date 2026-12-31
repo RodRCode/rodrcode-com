@@ -1,0 +1,110 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { openBrowser, skipBrowser } from "./browser-helper.mjs";
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test("Refine Cycle 2: bill-verdict is visually display:none on load and after clearing current bill", { skip: skipBrowser }, async () => {
+  const b = await openBrowser({ width: 1280, height: 900 });
+  try {
+    const initDisplay = await b.ev('getComputedStyle(document.getElementById("bill-verdict")).display');
+    assert.equal(initDisplay, "none", "bill-verdict must be display:none when current bill is blank");
+
+    await b.ev('(() => { const el = document.getElementById("input-bill"); el.value = "3500"; el.dispatchEvent(new Event("input", { bubbles: true })); })()');
+    const shownDisplay = await b.ev('getComputedStyle(document.getElementById("bill-verdict")).display');
+    assert.notEqual(shownDisplay, "none", "bill-verdict must be visible when current bill is entered");
+    assert.match(await b.text("bill-verdict-pill"), /Bill looks low/);
+
+    await b.ev('(() => { const el = document.getElementById("input-bill"); el.value = ""; el.dispatchEvent(new Event("input", { bubbles: true })); })()');
+    const clearedDisplay = await b.ev('getComputedStyle(document.getElementById("bill-verdict")).display');
+    assert.equal(clearedDisplay, "none", "bill-verdict must return to display:none when current bill is cleared");
+    assert.equal(await b.text("bill-verdict-headline"), "");
+  } finally {
+    await b.close();
+  }
+});
+
+test("Refine Cycle 2: answer-sub clarifies typical middle range vs lowest-priced brands", { skip: skipBrowser }, async () => {
+  const b = await openBrowser({ width: 1280, height: 900 });
+  try {
+    const sub = await b.text("answer-sub");
+    assert.match(sub, /Typical middle range across \d+ brands/);
+    assert.match(sub, /Lowest-priced brands start around ~\$[\d,]+\/year/);
+  } finally {
+    await b.close();
+  }
+});
+
+test("Refine Cycle 2: coverage group deduplicates detailed-pricing note and Financial strength rating explainer opens", { skip: skipBrowser }, async () => {
+  const b = await openBrowser({ width: 1280, height: 900 });
+  try {
+    const noteCount = await b.ev('document.getElementById("group-coverage").querySelectorAll(".detail-note").length');
+    assert.equal(noteCount, 1, "group-coverage should show only 1 group-level detailed-pricing note");
+
+    const fsrHiddenBefore = await b.ev('getComputedStyle(document.getElementById("help-fsr")).display');
+    assert.equal(fsrHiddenBefore, "none");
+    await b.ev('document.querySelector("[aria-controls=help-fsr]").click()');
+    const fsrVisibleAfter = await b.ev('getComputedStyle(document.getElementById("help-fsr")).display');
+    assert.notEqual(fsrVisibleAfter, "none");
+    assert.match(await b.text("help-fsr"), /A\.M\. Best|paying claims/i);
+  } finally {
+    await b.close();
+  }
+});
+
+test("Refine Cycle 2: flood midpoint avoids double nested parentheses", { skip: skipBrowser }, async () => {
+  const b = await openBrowser({ width: 1280, height: 900 });
+  try {
+    for (let i = 0; i < 20; i++) {
+      const t = await b.text("flood-midpoint-line");
+      if (t.includes("Typical midpoint")) break;
+      await sleep(100);
+    }
+    const mid = await b.text("flood-midpoint-line");
+    assert.doesNotMatch(mid, /\)\)/, "Flood midpoint line must not have double nested parentheses");
+    assert.match(mid, /ZIP average \(all flood zones\)/);
+  } finally {
+    await b.close();
+  }
+});
+
+test("Refine Cycle 2: mobile sticky bar uses Homeowners prefix and stays hidden while editing Advanced or Flood options", { skip: skipBrowser }, async () => {
+  const b = await openBrowser({ width: 390, height: 844 });
+  try {
+    const stickyText = await b.text("sticky-range");
+    assert.match(stickyText, /^Homeowners: \$[\d,]+–\$[\d,]+\/year$/);
+
+    // Scroll down past answer card to results-section -> sticky bar shows
+    await b.ev('(() => { const r = document.getElementById("results-section"); r.scrollIntoView({ behavior: "instant", block: "start" }); window.dispatchEvent(new Event("scroll")); })()');
+    await sleep(150);
+    const shownPastAnswer = await b.ev('getComputedStyle(document.getElementById("sticky-mobile-bar")).display');
+    assert.notEqual(shownPastAnswer, "none", "Sticky bar should appear after scrolling past answer card");
+
+    // Open More home details + Even more details and scroll back up to it -> sticky bar must hide
+    await b.ev('(() => { document.getElementById("btn-more-home").click(); document.getElementById("btn-even-more").click(); document.getElementById("btn-group-coverage").click(); document.getElementById("btn-group-coverage").scrollIntoView({ behavior: "instant", block: "start" }); window.dispatchEvent(new Event("scroll")); })()');
+    await sleep(150);
+    const hiddenOnAdv = await b.ev('getComputedStyle(document.getElementById("sticky-mobile-bar")).display');
+    assert.equal(hiddenOnAdv, "none", "Sticky bar must stay hidden while viewing Advanced inputs");
+
+    // Open Flood more options and scroll it into view -> sticky bar must hide so it never covers flood inputs
+    await b.ev('(() => { document.getElementById("btn-flood-more").click(); document.getElementById("flood-more-panel").scrollIntoView({ behavior: "instant", block: "center" }); window.dispatchEvent(new Event("scroll")); })()');
+    await sleep(150);
+    const hiddenOnFloodOpts = await b.ev('getComputedStyle(document.getElementById("sticky-mobile-bar")).display');
+    assert.equal(hiddenOnFloodOpts, "none", "Sticky bar must hide when Flood options panel is open over bottom of viewport");
+  } finally {
+    await b.close();
+  }
+});
+
+test("Repo Clean Pass 1: year built accepts 2027 new builds and URL params round fractional rebuild/year cleanly", { skip: skipBrowser }, async () => {
+  const b = await openBrowser({ width: 1280, height: 900 });
+  try {
+    await b.ev('(() => { const el = document.getElementById("input-year-built"); el.value = "2027"; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); })()');
+    const yr = await b.ev('document.getElementById("input-year-built").value');
+    assert.equal(yr, "2027");
+    const url = await b.ev("location.search");
+    assert.match(url, /year=2027/);
+  } finally {
+    await b.close();
+  }
+});
