@@ -27,7 +27,7 @@ test("Encompass: a 1% deductible below the $1,000 minimum is priced as $1,000, w
 test("Coastal no-wind label is consistent between index.html and app.js", () => {
   const html = fs.readFileSync(path.join(txDir, "index.html"), "utf8");
   const app = fs.readFileSync(path.join(txDir, "app.js"), "utf8");
-  assert.ok(html.includes("Policies without wind &amp; hail (separate TWIA needed)"));
+  assert.ok(html.includes("Policies without wind &amp; hail (you'd need a separate wind &amp; hail policy)"));
   assert.ok(app.includes("Excludes wind/hail"));
 });
 

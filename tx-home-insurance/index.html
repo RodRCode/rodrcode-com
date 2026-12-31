@@ -34,7 +34,7 @@
           <li><a href="../index.html">Home</a></li>
           <li><a href="../apps.html">Apps</a></li>
           <li><a href="../weatherlog/">WeatherLog</a></li>
-          <li><a href="./" aria-current="page">TX Home Insurance</a></li>
+          <li><a href="./" aria-current="page">Texas Home Insurance</a></li>
         </ul>
       </nav>
     </div>
@@ -91,7 +91,7 @@
           </div>
           <p id="rebuild-def" class="field-def">Cost to rebuild your home from scratch — not land or market value.</p>
           <div class="sqft-helper">
-            <label for="input-sqft" class="sqft-label">Not sure? Estimate from sq ft:</label>
+            <label for="input-sqft" class="sqft-label">Not sure? Estimate from square feet:</label>
             <div class="sqft-row">
               <input type="text" id="input-sqft" inputmode="numeric" placeholder="e.g. 2,000" aria-label="Home square footage" />
               <button type="button" id="btn-apply-sqft" class="btn-subtle">Estimate</button>
@@ -99,7 +99,7 @@
             <p id="sqft-note" class="sqft-note" aria-live="polite"></p>
           </div>
           <div id="help-rebuild" class="help-pop" role="region" hidden>
-            Dwelling coverage (Coverage A) is based on what it would cost to rebuild the structure today (labor + materials), not your home's Zillow or market price. In Texas, typical rebuild costs run roughly $150–$200 per square foot ($175/sq ft default here). For a condo, enter your interior coverage amount (commonly $50,000–$100,000).
+            Dwelling coverage (cost to rebuild your home) is based on what it would cost to rebuild the structure today (labor + materials), not your home's Zillow or market price. In Texas, typical rebuild costs run roughly $150–$200 per square foot ($175 per square foot default here). For a condo, enter your interior coverage amount (commonly $50,000–$100,000).
           </div>
         </div>
 
@@ -115,7 +115,7 @@
           </div>
           <p id="bill-def" class="field-def">See if you may be overpaying and potential savings on every company.</p>
           <div id="help-bill" class="help-pop" role="region" hidden>
-            Enter what you pay per year now (from your renewal letter or mortgage escrow statement). We compare your bill against the typical estimate range for your ZIP and show estimated savings or difference on each brand. Entering your bill never changes the underlying market estimates or reliability ratings.
+            Enter what you pay per year now (from your renewal letter or the mortgage statement showing money set aside for your insurance and taxes). We compare your bill against the typical estimate range for your ZIP and show estimated savings or difference on each brand. Entering your bill never changes the underlying market estimates or reliability ratings.
           </div>
         </div>
       </div>
@@ -137,7 +137,7 @@
           </div>
           <div class="seg-group" role="group" aria-label="Exterior walls">
             <button type="button" class="seg-btn" data-exterior="brick" aria-pressed="true">Brick / Stone</button>
-            <button type="button" class="seg-btn" data-exterior="stucco" aria-pressed="false">Stucco / Hardie</button>
+            <button type="button" class="seg-btn" data-exterior="stucco" aria-pressed="false">Stucco / cement board</button>
             <button type="button" class="seg-btn" data-exterior="wood" aria-pressed="false">Wood / Frame</button>
           </div>
           <div id="help-exterior" class="help-pop" role="region" hidden>
@@ -147,8 +147,8 @@
 
         <div class="quick-field">
           <div class="label-row">
-            <label for="select-credit" class="quick-label">Credit tier</label>
-            <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-credit" aria-label="Explain credit tier">?</button>
+            <label for="select-credit" class="quick-label">Credit level</label>
+            <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-credit" aria-label="Explain credit level">?</button>
           </div>
           <select id="select-credit" class="compact-select">
             <option value="average" selected>Average (default if unsure)</option>
@@ -164,7 +164,7 @@
       <!-- Assumptions strip + Per-section More Options -->
       <div class="assumptions-bar">
         <p id="assumptions-text" class="assumptions-text">
-          Assumptions: House (HO-3), Brick / Stone, 10–34 years old, Average credit, claim-free 5 years, standard deductibles.
+          Assumptions: House (standard policy), Brick / Stone, 10–34 years old, Average credit, claim-free 5 years, standard deductibles.
         </p>
         <button type="button" id="btn-more-home" class="btn-link" aria-expanded="false" aria-controls="more-home-panel">More home details ▾</button>
       </div>
@@ -190,7 +190,7 @@
             </select>
           </div>
           <div class="field-group adv-only">
-            <label for="select-aop">All-other-perils deductible</label>
+            <label for="select-aop">Deductible (what you pay first) for most claims</label>
             <select id="select-aop">
               <option value="$1,000">$1,000</option>
               <option value="1%" selected>1% (standard)</option>
@@ -202,7 +202,7 @@
             </select>
           </div>
           <div class="field-group adv-only">
-            <label for="select-wh">Wind / hail deductible</label>
+            <label for="select-wh">Deductible (what you pay first) for wind / hail</label>
             <select id="select-wh">
               <option value="1%">1%</option>
               <option value="2%" selected>2% (standard)</option>
@@ -217,18 +217,19 @@
             <input type="number" id="input-roof-age" min="0" max="40" value="10" />
           </div>
           <div class="field-group adv-only">
-            <label for="select-impact">Impact-resistant roof</label>
-            <select id="select-impact">
+            <label for="select-impact">Roof built to resist hail</label>
+            <select id="select-impact" aria-describedby="impact-def">
               <option value="0" selected>Standard roof</option>
-              <option value="3">Class 3 impact-resistant</option>
-              <option value="4">Class 4 impact-resistant</option>
+              <option value="3">Class 3 — strong against hail</option>
+              <option value="4">Class 4 — toughest against hail</option>
             </select>
+            <p id="impact-def" class="field-def">Class 4 = the toughest hail-rated shingles; often earns a discount. Class 3 = strong hail protection, one step below Class 4.</p>
           </div>
           <div class="field-group adv-only">
             <span class="quick-label">Optional discounts</span>
             <div class="check-row">
               <label class="check-item"><input type="checkbox" id="chk-bundle" /> Auto + Home bundle</label>
-              <label class="check-item"><input type="checkbox" id="chk-loyalty" /> 5+ yr loyalty</label>
+              <label class="check-item"><input type="checkbox" id="chk-loyalty" /> 5+ years of loyalty</label>
               <label class="check-item"><input type="checkbox" id="chk-smart" /> Monitored alarm / smart home</label>
             </div>
           </div>
@@ -241,7 +242,7 @@
       <div class="answer-top">
         <div>
           <p id="answer-eyebrow" class="answer-eyebrow">Estimated annual range · ZIP 75068 (Denton County)</p>
-          <h2 id="answer-heading" class="answer-range">$4,950 – $8,200 <span class="per-yr">/ yr</span></h2>
+          <h2 id="answer-heading" class="answer-range">$4,950 – $8,200 <span class="per-yr">/ year</span></h2>
           <p id="answer-sub" class="answer-sub">Rough estimate for comparable policies with wind &amp; hail coverage. Prices are rounded.</p>
         </div>
         <div class="reliability-box">
@@ -249,11 +250,11 @@
             <span id="overall-reliability-badge" class="rel-badge rel-higher">Higher reliability</span>
             <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-reliability" aria-label="Explain reliability rating">?</button>
           </div>
-          <p id="overall-reliability-note" class="rel-note">~3.5% median error on held-out state profiles</p>
+          <p id="overall-reliability-note" class="rel-note">In testing, the typical difference was ~3.92%. This measures how closely the estimates match the state's own sample prices on held-out ZIP codes (ZIP codes saved for testing and not used to build the estimates), not real quotes.</p>
         </div>
       </div>
       <div id="help-reliability" class="help-pop" role="region" hidden>
-        Reliability is measured on Texas state sample profiles held out from model fitting: <strong>Higher</strong> (≤ 8% median error, direct ZIP data), <strong>Moderate</strong> (8%–18% error or coastal ZIP), or <strong>Rough</strong> (&gt; 18% error, county fallback, or rebuild cost above $450,000). Coastal homes have wider ranges because windstorm pricing varies sharply by distance to water and roof details.
+        Reliability measures how closely the estimates match the state's own sample prices on held-out ZIP codes (ZIP codes saved for testing and not used to build the estimates), not real quotes. Your actual price may differ. <strong>Higher</strong> (typical difference of 8% or less, using prices for your ZIP code), <strong>Moderate</strong> (8%–18% difference or a coastal ZIP code), or <strong>Rough</strong> (more than 18% difference, county prices used instead, or rebuild cost above $450,000). A company's financial strength rating shows how well it can pay claims; A or better is strong. Coastal homes have wider ranges because windstorm pricing varies sharply by distance to water and roof details.
       </div>
 
       <!-- Bill Verdict (shown only when user enters a bill) -->
@@ -267,12 +268,12 @@
 
       <!-- Coastal Warning (shown only on coastal ZIPs) -->
       <div id="coastal-banner" class="notice-banner notice-coastal" hidden>
-        <strong>Coastal windstorm area:</strong> Prices on the coast vary widely depending on whether wind and hail are included or bought separately through TWIA (Texas Windstorm Insurance Association). Policies that exclude wind are listed separately below so you can compare like-for-like.
+        <strong>Coastal windstorm area:</strong> Prices on the coast vary widely depending on whether wind and hail are included or bought separately through the state's windstorm pool. Policies that exclude wind are listed separately below so you can compare similar coverage.
       </div>
 
       <!-- County Fallback Warning (shown only when ZIP has no direct sample) -->
       <div id="fallback-banner" class="notice-banner notice-fallback" hidden>
-        <strong>County fallback used:</strong> We did not find a direct state sample for ZIP <span id="fallback-zip"></span>, so these estimates use the county median for <span id="fallback-county"></span> County. Ranges are widened to reflect within-county variation.
+        <strong>County prices used:</strong> We did not find a direct state sample for ZIP <span id="fallback-zip"></span>, so these estimates use typical prices for <span id="fallback-county"></span> County. Ranges are widened to reflect within-county variation.
       </div>
 
       <!-- 3-4 Companies Worth Getting Quotes From -->
@@ -314,8 +315,14 @@
       <!-- No-wind / TWIA separate section (coastal ZIPs only) -->
       <div id="nowind-section" class="nowind-section" hidden>
         <div class="nowind-head">
-          <h3>Policies without wind &amp; hail (separate TWIA needed)</h3>
-          <p id="nowind-sub" class="card-sub">These coastal policies exclude wind and hail (or have coastal sample prices too low to include full windstorm coverage). We show the policy alone plus an estimated combined cost with TWIA windstorm coverage.</p>
+          <div class="label-row">
+            <h3>Policies without wind &amp; hail (you'd need a separate wind &amp; hail policy)</h3>
+            <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-wind" aria-label="Explain separate wind and hail insurance">?</button>
+          </div>
+          <p id="nowind-sub" class="card-sub">These coastal policies exclude wind and hail (or have coastal sample prices too low to include full windstorm coverage). We show the policy alone plus an estimated combined cost with a separate wind &amp; hail policy.</p>
+          <div id="help-wind" class="help-pop" role="region" hidden>
+            In coastal Texas, a separate wind &amp; hail policy is often sold by the state's windstorm pool, called the Texas Windstorm Insurance Association. Ask your agent for a quote, because the actual cost depends on your home.
+          </div>
         </div>
         <div id="nowind-brand-list" class="brand-list"></div>
       </div>
@@ -330,7 +337,7 @@
         </div>
         <div class="deal-btn-row" role="group" aria-label="Best deal mode">
           <button type="button" id="btn-deal-sync" class="btn-subtle" aria-pressed="true">Sync with my home</button>
-          <button type="button" id="btn-deal-generic" class="btn-subtle" aria-pressed="false">Standard $350k</button>
+          <button type="button" id="btn-deal-generic" class="btn-subtle" aria-pressed="false">Standard $350,000</button>
           <button type="button" id="btn-deal-clear" class="btn-subtle">Reset</button>
         </div>
       </div>
@@ -348,9 +355,9 @@
       <div class="next-grid">
         <div class="next-box">
           <h3>1. Get real quotes</h3>
-          <p>Use this list to pick 3–4 brands and request personalized quotes. Note that a few major Texas insurers—such as <strong>Texas Farm Bureau</strong> and <strong>Allstate's inland policies</strong>—do not publish sample rates in Texas's public HelpInsure database, so it can also pay to call an independent agent or those carriers directly.</p>
+          <p>Use this list to pick 3–4 brands and request personalized quotes. Note that a few major Texas insurance companies—such as <strong>Texas Farm Bureau</strong> and <strong>Allstate's inland policies</strong>—do not publish sample rates in Texas's public HelpInsure database, so it can also pay to call an independent agent or those companies directly.</p>
           <p class="next-links">
-            <a class="btn-primary-link" href="https://www.helpinsure.com/residential.html" target="_blank" rel="noopener noreferrer">Compare on TDI HelpInsure.com ↗</a>
+            <a class="btn-primary-link" href="https://www.helpinsure.com/residential.html" target="_blank" rel="noopener noreferrer">Compare on the Texas Department of Insurance's HelpInsure.com ↗</a>
           </p>
         </div>
         <div class="next-box">
@@ -358,8 +365,8 @@
           <ul class="checklist">
             <li>Exact street address and year built</li>
             <li>Square footage and exterior wall type (brick, stucco, wood)</li>
-            <li>Roof age, material, and whether it is Class 3 or Class 4 impact-resistant</li>
-            <li>Current declarations page (if renewing) showing Coverage A &amp; deductibles</li>
+            <li>Roof age, material, and whether it is rated to resist hail (Class 4 = the toughest hail-rated shingles; often earns a discount. Class 3 = strong hail protection, one step below Class 4)</li>
+            <li>Current declarations page (the summary page of your policy), if renewing, showing your dwelling coverage (cost to rebuild your home) &amp; deductibles (what you pay first on a claim)</li>
             <li>Any roof, plumbing, or electrical updates and claims in the past 5 years</li>
             <li>Whether you want to bundle auto insurance</li>
           </ul>
@@ -367,7 +374,7 @@
       </div>
 
       <footer class="est-notes">
-        <p><strong>About these estimates:</strong> Based on public Texas Department of Insurance (TDI) &amp; Office of Public Insurance Counsel (OPIC) HelpInsure residential sample rates (<span id="footer-price-date">effective June 1, 2025</span>). Estimates are adjusted across construction type, home age, coverage amount, credit tier, and claims history using multi-profile relativities measured on held-out state profiles. All calculations run 100% locally in your browser; nothing you type is sent anywhere.</p>
+        <p><strong>About these estimates:</strong> Based on public HelpInsure home insurance sample prices from the Texas Department of Insurance and the Office of Public Insurance Counsel, the state's office for insurance customers (<span id="footer-price-date">effective June 1, 2025</span>). Estimates change with your home's building materials, age, and rebuild cost, and with your credit and claims history. All calculations run 100% locally in your browser; nothing you type is sent anywhere.</p>
       </footer>
     </section>
   </main>
@@ -376,7 +383,7 @@
   <div id="sticky-mobile-bar" class="sticky-bar" role="region" aria-label="Estimated price summary" hidden>
     <div class="sticky-bar-inner">
       <div class="sticky-bar-text">
-        <span id="sticky-range" class="sticky-range">$4,950–$8,200/yr</span>
+        <span id="sticky-range" class="sticky-range">$4,950–$8,200/year</span>
         <span id="sticky-status" class="sticky-status">ZIP 75068 · Rough estimate</span>
       </div>
       <a href="#results-section" id="sticky-jump-btn" class="sticky-jump-btn">See brands ↓</a>

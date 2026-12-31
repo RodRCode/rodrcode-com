@@ -351,8 +351,8 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
         windIncluded: false,
         likelyNoWind: Boolean(suspiciousWind),
         reason: suspiciousWind
-          ? "Coastal sample price is unusually low and likely excludes wind/hail (separate TWIA policy needed)"
-          : "Excludes wind/hail coverage in this coastal ZIP (separate TWIA policy needed)",
+          ? "Coastal sample price is unusually low and likely excludes wind/hail (you'd need a separate wind & hail policy)"
+          : "Excludes wind/hail coverage in this coastal ZIP (you'd need a separate wind & hail policy)",
       });
     }
   }
@@ -395,7 +395,7 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
   if (currentBill != null && marketLow > 0 && marketHigh > 0) {
     let status = "typical";
     let headline = "Your bill looks right in the typical range";
-    let detail = `Most comparable estimates in this area run roughly $${marketLow.toLocaleString()}–$${marketHigh.toLocaleString()}/yr.`;
+    let detail = `Most comparable estimates in this area run roughly $${marketLow.toLocaleString()}–$${marketHigh.toLocaleString()}/year.`;
     const savingsVsMedian = roundEstimate(currentBill - marketMedian);
 
     if (currentBill > marketHigh) {
@@ -403,11 +403,11 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
       const diffLow = roundEstimate(currentBill - marketHigh);
       const diffHigh = roundEstimate(currentBill - marketLow);
       headline = "Your bill looks higher than typical estimates here";
-      detail = `Shopping around could potentially save roughly $${diffLow.toLocaleString()}–$${diffHigh.toLocaleString()}/yr compared to typical estimates.`;
+      detail = `Shopping around could potentially save roughly $${diffLow.toLocaleString()}–$${diffHigh.toLocaleString()}/year compared to typical estimates.`;
     } else if (currentBill < marketLow) {
       status = "low";
       headline = "Your bill looks lower than typical estimates here";
-      detail = `You are paying less than most comparable estimates ($${marketLow.toLocaleString()}–$${marketHigh.toLocaleString()}/yr) in this area.`;
+      detail = `You are paying less than most comparable estimates ($${marketLow.toLocaleString()}–$${marketHigh.toLocaleString()}/year) in this area.`;
     }
     billComparison = {
       currentBill,
@@ -439,11 +439,11 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
     effectiveDate: zipDataset.effectiveDate,
     effectiveDateFormatted: formatEffectiveDate(zipDataset.effectiveDate),
     assumptions: {
-      homeType: isCondo ? "Condo (HO-6)" : "House (HO-3)",
-      exterior: extCode === "1" ? "Wood / Frame" : extCode === "2" ? "Stucco / Hardie" : "Brick / Stone",
-      homeAge: isCondo ? "N/A (condo)" : (ageCode === "1" ? "1–9 years old" : ageCode === "2" ? "10–34 years old" : "35+ years old"),
+      homeType: isCondo ? "Condo policy" : "House (standard policy)",
+      exterior: extCode === "1" ? "Wood / Frame" : extCode === "2" ? "Stucco / cement board" : "Brick / Stone",
+      homeAge: isCondo ? "age not used for condo estimate" : (ageCode === "1" ? "1–9 years old" : ageCode === "2" ? "10–34 years old" : "35+ years old"),
       credit: creditCode === "1" ? "Below average" : creditCode === "3" ? "Good" : "Average",
-      claims: claimCode === "2" ? "1 recent claim" : "Claim-free (5 yrs)",
+      claims: claimCode === "2" ? "1 recent claim" : "no claims in 5 years",
       coverageA,
     },
     market: {

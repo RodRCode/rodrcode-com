@@ -71,7 +71,7 @@ test("Desktop: Galveston 77573 vs 77550 shows coastal banner, separate no-wind s
   assert.notEqual(r73, r50);
   const nwText = await desk.text("nowind-brand-list");
   assert.match(nwText, /Allstate/);
-  assert.match(nwText, /TWIA/);
+  assert.match(nwText, /separate wind & hail policy/);
   await desk.set("input-zip", "75068");
 });
 
@@ -98,7 +98,7 @@ test("Desktop: Simple/Advanced toggle shows Advanced Lab and Sync/Generic/Reset 
   assert.equal(await desk.ev('document.documentElement.getAttribute("data-view")'), "simple");
   await desk.click("btn-view-advanced");
   assert.equal(await desk.ev('document.documentElement.getAttribute("data-view")'), "advanced");
-  assert.ok((await desk.text("adv-lab-output")).includes("Standard (1% AOP / 2% Wind)"));
+  assert.ok((await desk.text("adv-lab-output")).includes("Standard (1% for most claims / 2% for wind & hail)"));
   await desk.click("btn-deal-generic");
   assert.equal(await desk.ev('document.getElementById("btn-deal-generic").getAttribute("aria-pressed")'), "true");
   await desk.click("btn-deal-sync");
@@ -115,7 +115,7 @@ test("Mobile: sticky bottom bar appears mid-scroll, hides when input focused, an
   await mob.ev("window.scrollTo(0, 2650)");
   await new Promise((r) => setTimeout(r, 150));
   assert.equal(await mob.ev('document.getElementById("sticky-mobile-bar").hidden'), false);
-  assert.match(await mob.text("sticky-range"), /\$[\d,]+–\$[\d,]+\/yr/);
+  assert.match(await mob.text("sticky-range"), /\$[\d,]+–\$[\d,]+\/year/);
 
   // Focusing an input hides sticky bar so it never covers keyboard/inputs
   await mob.ev('document.getElementById("input-bill").focus()');

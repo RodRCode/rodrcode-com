@@ -101,6 +101,15 @@ function buildInput() {
   };
 }
 
+function plainHousePolicy(form) {
+  const f = String(form || "");
+  if (/HO-A/i.test(f)) return "House (basic policy; may cover less)";
+  if (/HO-B|Broad Form/i.test(f)) return "House (covers only certain listed types of damage)";
+  if (/High Value|HO-C/i.test(f)) return "House (policy for higher-value homes)";
+  if (/Comprehensive Form/i.test(f)) return "House (broader coverage)";
+  return "House (standard policy)";
+}
+
 function makeBrandRow(row, isNoWind = false) {
   const el = document.createElement("div");
   el.className = "brand-row";
@@ -118,10 +127,10 @@ function makeBrandRow(row, isNoWind = false) {
   nameCol.appendChild(titleEl);
 
   const subParts = [];
-  if (row.policyForm) subParts.push(row.policyForm.split(" ").slice(0, 4).join(" "));
-  if (row.amBest) subParts.push(`AM Best ${row.amBest}`);
-  if (row.eligibilityNote) subParts.push(row.eligibilityNote);
-  if (row.locationBasis === "county-fallback") subParts.push("County fallback");
+  if (row.policyForm) subParts.push(state.homeType === "condo" ? "Condo policy" : plainHousePolicy(row.policyForm));
+  if (row.amBest) subParts.push(`Financial strength rating: ${row.amBest}`);
+  if (row.eligibilityNote) subParts.push(row.eligibilityNote.replace("$1M+", "$1,000,000 or more"));
+  if (row.locationBasis === "county-fallback") subParts.push("County prices used");
   const subEl = document.createElement("div");
   subEl.className = "brand-sub";
   subEl.textContent = subParts.join(" · ");
@@ -153,10 +162,10 @@ function makeBrandRow(row, isNoWind = false) {
   estEl.className = "brand-est";
   if (isNoWind) {
     estEl.textContent = row.combinedWithTwia
-      ? `~${fmtDollars(row.combinedWithTwia)}/yr combined`
-      : `~${fmtDollars(row.estimate)}/yr (no wind)`;
+      ? `~${fmtDollars(row.combinedWithTwia)}/year combined`
+      : `~${fmtDollars(row.estimate)}/year (no wind)`;
   } else {
-    estEl.textContent = `~${fmtDollars(row.estimate)}/yr`;
+    estEl.textContent = `~${fmtDollars(row.estimate)}/year`;
   }
   priceCol.appendChild(estEl);
 
@@ -164,10 +173,10 @@ function makeBrandRow(row, isNoWind = false) {
   rangeEl.className = "brand-range";
   if (isNoWind) {
     rangeEl.textContent = row.twiaEstimate
-      ? `Policy ~${fmtDollars(row.estimate)} + est. TWIA ~${fmtDollars(row.twiaEstimate)}`
+      ? `Policy ~${fmtDollars(row.estimate)} + est. separate wind & hail policy ~${fmtDollars(row.twiaEstimate)}`
       : "Excludes wind/hail";
   } else {
-    rangeEl.textContent = `Est. range ${fmtDollars(row.low)}–${fmtDollars(row.high)}`;
+    rangeEl.textContent = `Estimated range ${fmtDollars(row.low)}–${fmtDollars(row.high)}`;
   }
   priceCol.appendChild(rangeEl);
 
@@ -175,9 +184,9 @@ function makeBrandRow(row, isNoWind = false) {
     const savEl = document.createElement("div");
     savEl.className = "brand-savings " + (row.savingsVsBill > 0 ? "sav-pos" : "sav-neg");
     if (row.savingsVsBill > 0) {
-      savEl.textContent = `Est. ~${fmtDollars(row.savingsVsBill)}/yr less than your bill`;
+      savEl.textContent = `Estimated ~${fmtDollars(row.savingsVsBill)}/year less than your bill`;
     } else if (row.savingsVsBill < 0) {
-      savEl.textContent = `Est. ~${fmtDollars(Math.abs(row.savingsVsBill))}/yr more than your bill`;
+      savEl.textContent = `Estimated ~${fmtDollars(Math.abs(row.savingsVsBill))}/year more than your bill`;
     } else {
       savEl.textContent = "Similar to your current bill";
     }
@@ -212,9 +221,9 @@ function renderAdvancedLab(result) {
   }
 
   const scenarios = [
-    { label: "Standard (1% AOP / 2% Wind)", aopDed: "1%", whDed: "2%" },
-    { label: "Higher Wind Deductible (1% / 3%)", aopDed: "1%", whDed: "3%" },
-    { label: "Higher Both (2% AOP / 5% Wind)", aopDed: "2%", whDed: "5%" },
+    { label: "Standard (1% for most claims / 2% for wind & hail)", aopDed: "1%", whDed: "2%" },
+    { label: "Higher wind deductible (1% for most claims / 3% for wind & hail)", aopDed: "1%", whDed: "3%" },
+    { label: "Higher deductibles for both (2% for most claims / 5% for wind & hail)", aopDed: "2%", whDed: "5%" },
   ];
 
   for (const sc of scenarios) {
@@ -228,14 +237,14 @@ function renderAdvancedLab(result) {
 
     const v = document.createElement("div");
     v.className = "adv-tile-val";
-    v.textContent = `${fmtDollars(scRes.market.low)} – ${fmtDollars(scRes.market.high)} / yr`;
+    v.textContent = `${fmtDollars(scRes.market.low)} – ${fmtDollars(scRes.market.high)} / year`;
 
     const s = document.createElement("div");
     s.className = "adv-tile-sub";
     const diff = roundEstimate(result.market.median - scRes.market.median);
     s.textContent = diff > 0
-      ? `Median ~${fmtDollars(scRes.market.median)} (~${fmtDollars(diff)}/yr lower)`
-      : `Median ~${fmtDollars(scRes.market.median)} (${scRes.topPicks[0]?.brand || ""})`;
+      ? `Middle estimate ~${fmtDollars(scRes.market.median)} (~${fmtDollars(diff)}/year lower)`
+      : `Middle estimate ~${fmtDollars(scRes.market.median)} (${scRes.topPicks[0]?.brand || ""})`;
 
     tile.appendChild(t);
     tile.appendChild(v);
@@ -257,7 +266,7 @@ function render() {
   if (result.locationBasis === "zip") {
     zipStatusEl.textContent = `${result.county} County · Direct ZIP data${result.isCoastal ? " · Coastal area" : ""}`;
   } else {
-    zipStatusEl.textContent = `${result.county} County · County fallback (ZIP not in state table)`;
+    zipStatusEl.textContent = `${result.county} County · County prices used (no state sample for this ZIP code)`;
   }
 
   // Assumptions summary
@@ -272,15 +281,15 @@ function render() {
   headingEl.appendChild(document.createTextNode(rangeText + " "));
   const perYr = document.createElement("span");
   perYr.className = "per-yr";
-  perYr.textContent = "/ yr";
+  perYr.textContent = "/ year";
   headingEl.appendChild(perYr);
 
-  $("answer-sub").textContent = `Rough estimate across ${result.market.comparableBrandCount} open-market brands with wind & hail coverage. Prices are rounded.`;
+  $("answer-sub").textContent = `Rough estimate across ${result.market.comparableBrandCount} brands open to everyone, using policies with wind & hail coverage. Prices are rounded.`;
 
   const relBadge = $("overall-reliability-badge");
   relBadge.className = relBadgeClass(result.market.overallReliability);
   relBadge.textContent = `${result.market.overallReliability} reliability`;
-  $("overall-reliability-note").textContent = `~${result.market.holdoutMedianErrPct}% median error on held-out state profiles`;
+  $("overall-reliability-note").textContent = `In testing, the typical difference was ~${result.market.holdoutMedianErrPct}%. This measures how closely the estimates match the state's own sample prices on held-out ZIP codes (ZIP codes saved for testing and not used to build the estimates), not real quotes.`;
 
   // Bill Verdict (Finding #4)
   const bv = $("bill-verdict");
@@ -327,7 +336,7 @@ function render() {
 
     const pr = document.createElement("div");
     pr.className = "pick-price";
-    pr.textContent = `~${fmtDollars(p.estimate)}/yr`;
+    pr.textContent = `~${fmtDollars(p.estimate)}/year`;
 
     card.appendChild(rk);
     card.appendChild(br);
@@ -336,13 +345,13 @@ function render() {
     if (p.savingsVsBill != null && p.savingsVsBill > 0) {
       const sv = document.createElement("div");
       sv.className = "pick-savings sav-pos";
-      sv.textContent = `Est. ~${fmtDollars(p.savingsVsBill)} less`;
+      sv.textContent = `Estimated ~${fmtDollars(p.savingsVsBill)} less`;
       card.appendChild(sv);
     }
 
     const mt = document.createElement("div");
     mt.className = "pick-meta";
-    mt.textContent = `${p.reliability} reliability${p.amBest ? " · AM Best " + p.amBest : ""}`;
+    mt.textContent = `${p.reliability} reliability${p.amBest ? " · Financial strength rating: " + p.amBest : ""}`;
     card.appendChild(mt);
 
     picksGrid.appendChild(card);
@@ -351,7 +360,7 @@ function render() {
   // Tab counts (consistent everywhere — Finding #10)
   $("count-open").textContent = String(result.openBrands.length);
   $("count-restricted").textContent = String(result.restrictedBrands.length);
-  $("results-sub").textContent = `Showing ${result.openBrands.length} open-market brands in ZIP ${result.zip}, sorted low to high by rounded rough estimate.`;
+  $("results-sub").textContent = `Showing ${result.openBrands.length} brands open to everyone in ZIP ${result.zip}, sorted low to high by rounded rough estimate.`;
 
   // Open brands list (top 8 by default to keep mobile height compact, with 1-tap Show all button)
   const openList = $("open-brand-list");
@@ -395,7 +404,7 @@ function render() {
   }
 
   // Sticky Mobile Bottom Bar content (Finding #5)
-  $("sticky-range").textContent = `${fmtDollars(result.market.low)}–${fmtDollars(result.market.high)}/yr`;
+  $("sticky-range").textContent = `${fmtDollars(result.market.low)}–${fmtDollars(result.market.high)}/year`;
   if (result.billComparison) {
     $("sticky-status").textContent = result.billComparison.status === "high"
       ? `Your ${fmtDollars(result.billComparison.currentBill)} bill looks high`
@@ -631,7 +640,7 @@ function wireControls() {
     state.coverageA = est;
     rebuildInput.value = fmtCommas(est);
     sqftInput.value = fmtCommas(sqft);
-    $("sqft-note").textContent = `Set rebuild cost to ${fmtDollars(est)} (~${fmtDollars(SQFT_COST_PER_FT)}/sq ft TX average).`;
+    $("sqft-note").textContent = `Set rebuild cost to ${fmtDollars(est)} (~${fmtDollars(SQFT_COST_PER_FT)} per square foot, a Texas average).`;
     render();
   }
   $("btn-apply-sqft").addEventListener("click", applySqft);
