@@ -1,4 +1,4 @@
-import { estimateZipMarket, roundEstimate } from "./engine/zipEstimator.js";
+import { estimateZipMarket, roundEstimate, roundSignedEstimate } from "./engine/zipEstimator.js";
 import { estimateFlood, defaultFloodInput, FLOOD_LIMITS } from "./engine/flood.js";
 import { loadDetailedModels, detailedModelsReady, detailMultiplier, detailChoicesActive, hasDetailedModel } from "./engine/detailAdjust.js";
 
@@ -60,7 +60,7 @@ const state = {
 const $ = (id) => document.getElementById(id);
 
 function parseNum(str) {
-  if (/-/.test(String(str ?? ""))) return null;
+  if (/[-−–]/.test(String(str ?? ""))) return null;
   const cleaned = String(str ?? "").replace(/[^0-9.]/g, "");
   if (!cleaned) return null;
   const n = Number(cleaned);
@@ -137,6 +137,15 @@ function plainHousePolicy(form) {
   return "House (standard policy)";
 }
 
+function updateResultsSubtitle(result) {
+  if (!result) return;
+  if (state.activeTab === "restricted") {
+    $("results-sub").textContent = `Showing ${result.restrictedBrands.length} restricted-eligibility brands in ZIP ${result.zip}, sorted low to high by rounded rough estimate.`;
+  } else {
+    $("results-sub").textContent = `Showing ${result.openBrands.length} brands open to everyone in ZIP ${result.zip}, sorted low to high by rounded rough estimate.`;
+  }
+}
+
 function makeBrandRow(row, isNoWind = false) {
   const el = document.createElement("div");
   el.className = "brand-row";
@@ -163,6 +172,13 @@ function makeBrandRow(row, isNoWind = false) {
   subEl.className = "brand-sub";
   subEl.textContent = subParts.join(" · ");
   nameCol.appendChild(subEl);
+
+  if (!isNoWind && row.policyForm && /HO-?A/i.test(row.policyForm)) {
+    const basicPill = document.createElement("span");
+    basicPill.className = "basic-policy-pill";
+    basicPill.textContent = "Basic policy — covers fewer situations than standard";
+    nameCol.appendChild(basicPill);
+  }
 
   if (isNoWind && row.reason) {
     const reasonEl = document.createElement("div");
@@ -210,12 +226,14 @@ function makeBrandRow(row, isNoWind = false) {
 
   if (row.savingsVsBill != null) {
     const savEl = document.createElement("div");
-    savEl.className = "brand-savings " + (row.savingsVsBill > 0 ? "sav-pos" : "sav-neg");
-    if (row.savingsVsBill > 0) {
+    if (row.savingsVsBill > 100) {
+      savEl.className = "brand-savings sav-pos";
       savEl.textContent = `Estimated ~${fmtDollars(row.savingsVsBill)}/year less than your bill`;
-    } else if (row.savingsVsBill < 0) {
+    } else if (row.savingsVsBill < -100) {
+      savEl.className = "brand-savings sav-neg";
       savEl.textContent = `Estimated ~${fmtDollars(Math.abs(row.savingsVsBill))}/year more than your bill`;
     } else {
+      savEl.className = "brand-savings sav-neutral";
       savEl.textContent = "Similar to your current bill";
     }
     priceCol.appendChild(savEl);
@@ -340,7 +358,7 @@ function applyDetailChoices(result, input) {
       row.detailedPricing = members.some((m) => m.detailedPricing);
       if (bill != null) {
         const basis = list === result.noWindBrands ? row.combinedWithTwia : row.estimate;
-        row.savingsVsBill = basis != null ? roundEstimate(bill - basis) : null;
+        row.savingsVsBill = basis != null ? roundSignedEstimate(bill - basis) : null;
       }
     }
     const key = list === result.noWindBrands ? (r) => r.combinedWithTwia ?? r.estimate : (r) => r.estimate;
@@ -365,7 +383,9 @@ function applyDetailChoices(result, input) {
         } else if (b < lo) {
           result.billComparison.status = "low";
           result.billComparison.headline = "Your bill looks lower than typical estimates here";
-          result.billComparison.detail = "You are paying less than most comparable estimates (" + fmtDollars(lo) + "–" + fmtDollars(hi) + "/year) in this area.";
+          const cheapest = result.openBrands.length ? result.openBrands[0].estimate : null;
+          const suffix = cheapest != null && b - cheapest >= 250 ? ", though a few brands still estimate lower." : ".";
+          result.billComparison.detail = "You are paying less than most comparable estimates (" + fmtDollars(lo) + "–" + fmtDollars(hi) + "/year) in this area" + suffix;
         } else {
           result.billComparison.status = "typical";
           result.billComparison.headline = "Your bill looks right in the typical range";
@@ -439,7 +459,9 @@ function render() {
   const relBadge = $("overall-reliability-badge");
   relBadge.className = relBadgeClass(result.market.overallReliability);
   relBadge.textContent = `${result.market.overallReliability} reliability`;
-  $("overall-reliability-note").textContent = `In testing, the typical difference was ~${result.market.holdoutMedianErrPct}%. This measures how closely the estimates match the state's own sample prices on held-out ZIP codes (ZIP codes saved for testing and not used to build the estimates), not real quotes.`;
+  const errPct = Number(result.market.holdoutMedianErrPct);
+  const errLabel = Number.isFinite(errPct) ? (errPct >= 4.5 ? String(Math.round(errPct)) : String(Number(errPct.toFixed(1)))) : String(result.market.holdoutMedianErrPct);
+  $("overall-reliability-note").textContent = `In testing, the typical difference was about ${errLabel}%. This measures how closely the estimates match the state's own sample prices on held-out ZIP codes (ZIP codes saved for testing and not used to build the estimates), not real quotes.`;
 
   // Bill Verdict (Finding #4)
   const bv = $("bill-verdict");
@@ -519,7 +541,7 @@ function render() {
   // Tab counts (consistent everywhere — Finding #10)
   $("count-open").textContent = String(result.openBrands.length);
   $("count-restricted").textContent = String(result.restrictedBrands.length);
-  $("results-sub").textContent = `Showing ${result.openBrands.length} brands open to everyone in ZIP ${result.zip}, sorted low to high by rounded rough estimate.`;
+  updateResultsSubtitle(result);
 
   // Open brands list (top 8 by default to keep mobile height compact, with 1-tap Show all button)
   const openList = $("open-brand-list");
@@ -679,11 +701,11 @@ function syncControlsFromState() {
 const URL_FIELDS = [
   ["zip", () => state.zip, (v) => { if (/^\d{5}$/.test(v)) state.zip = v; }],
   ["rebuild", () => state.coverageA, (v) => { const n = Number(v); if (n >= 25000 && n <= 5000000) state.coverageA = n; }],
-  ["bill", () => state.currentBill || "", (v) => { const n = Number(v); state.currentBill = n > 0 ? n : null; }],
+  ["bill", () => state.currentBill || "", (v) => { const n = Number(v); state.currentBill = Number.isFinite(n) && n >= 100 && n <= 250000 ? Math.round(n) : null; }],
   ["type", () => state.homeType, (v) => { if (v === "house" || v === "condo") state.homeType = v; }],
   ["walls", () => state.exterior, (v) => { if (["brick", "stucco", "wood"].includes(v)) state.exterior = v; }],
   ["credit", () => state.creditProfile, (v) => { if (["good", "average", "poor"].includes(v)) state.creditProfile = v; }],
-  ["county", () => state.county, (v) => { if (v) state.county = v; }],
+  ["county", () => state.county, (v) => { if (v && zipDataset?.countyFallback && Object.prototype.hasOwnProperty.call(zipDataset.countyFallback, v)) state.county = v; }],
   ["year", () => state.yearBuilt, (v) => { const n = Number(v); if (n >= 1900 && n <= 2026) state.yearBuilt = n; }],
   ["claims", () => (state.claimsFree ? "free" : "one"), (v) => { state.claimsFree = v !== "one"; }],
   ["belongings", () => state.covCPct, (v) => { if ([25, 35, 50, 75, 100].includes(Number(v))) state.covCPct = Number(v); }],
@@ -956,6 +978,12 @@ function setupStickyMobileBar() {
     const ae = document.activeElement;
     const isFocused = inputFocused || Boolean(ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName));
     bar.hidden = !(isMobile && (answerOutOfView || pastAnswer) && !isFocused);
+    const jumpBtn = $("sticky-jump-btn");
+    const resSec = $("results-section");
+    if (jumpBtn && resSec) {
+      const rr = resSec.getBoundingClientRect();
+      jumpBtn.textContent = rr.bottom < 80 ? "Back to brands ↑" : "See brands ↓";
+    }
   }
   window.addEventListener("scroll", updateBarVisibility, { passive: true });
 
@@ -1089,6 +1117,7 @@ function wireControls() {
       if (zipDataset?.zips?.[clean]) {
         state.county = zipDataset.zips[clean].c;
         $("input-county").value = state.county;
+        $("zip-dropdown").hidden = true;
       }
       render();
     }
@@ -1138,7 +1167,8 @@ function wireControls() {
   // Current annual bill input (Finding #4)
   const billInput = $("input-bill");
   billInput.addEventListener("input", () => {
-    state.currentBill = parseNum(billInput.value);
+    const val = parseNum(billInput.value);
+    state.currentBill = val != null && val >= 100 && val <= 250000 ? val : null;
     render();
   });
   billInput.addEventListener("blur", () => {
@@ -1243,6 +1273,7 @@ function wireControls() {
     $("tab-restricted").setAttribute("aria-selected", String(tab === "restricted"));
     $("panel-open").hidden = tab !== "open";
     $("panel-restricted").hidden = tab !== "restricted";
+    if (lastHomeResult) updateResultsSubtitle(lastHomeResult);
   }
   $("tab-open").addEventListener("click", () => switchTab("open"));
   $("tab-restricted").addEventListener("click", () => switchTab("restricted"));
@@ -1345,17 +1376,21 @@ function snapSelectOption(selectEl, value) {
   if (best != null) selectEl.value = best;
 }
 
-function floodOptionsCustomized() {
+function floodCustomCount() {
   const f = state.flood;
-  return Boolean(
-    f.customBuilding ||
-    f.customContents ||
-    f.deductible !== 1250 ||
-    f.floodZone !== "unknown" ||
-    f.foundation !== "slab" ||
-    f.floors !== 1 ||
-    f.elevation !== "unknown"
-  );
+  let n = 0;
+  if (f.customBuilding) n++;
+  if (f.customContents) n++;
+  if (f.deductible !== 1250) n++;
+  if (f.floodZone !== "unknown") n++;
+  if (f.foundation !== "slab") n++;
+  if (f.floors !== 1) n++;
+  if (f.elevation !== "unknown") n++;
+  return n;
+}
+
+function floodOptionsCustomized() {
+  return floodCustomCount() > 0;
 }
 
 function renderFlood(homeResult) {
@@ -1380,8 +1415,15 @@ function renderFlood(homeResult) {
     state.flood.contentsCoverage = Number($("flood-contents-cov")?.value || synced.contentsCoverage);
   }
 
+  const customN = floodCustomCount();
   const resetBtn = $("btn-flood-reset");
-  if (resetBtn) resetBtn.hidden = !floodOptionsCustomized();
+  if (resetBtn) resetBtn.hidden = customN === 0;
+  const floodSum = $("flood-more-summary");
+  if (floodSum) {
+    floodSum.textContent = customN > 0
+      ? `${customN} custom ${customN === 1 ? "setting" : "settings"} active`
+      : "Coverage, deductible, flood zone, foundation & elevation";
+  }
 
   $("flood-location-eyebrow").textContent = homeResult.countyUnknown
     ? `Estimated annual flood policy · ZIP ${homeResult.zip}`
@@ -1442,7 +1484,7 @@ function renderFlood(homeResult) {
   const bullets = [
     ...floodEst.factorsApplied,
     "Exact street address, distance to creeks, bayous, or the coast, and local drainage",
-    "Flood zone and how high your first floor sits above ground (an Elevation Certificate can help)",
+    "Flood zone and how high your first floor sits above ground (an Elevation Certificate — a surveyor's height form — can help)",
   ];
   for (const text of bullets.slice(0, 6)) {
     const li = document.createElement("li");
@@ -1459,6 +1501,8 @@ function wireFloodControls() {
       const opening = panel.hidden;
       panel.hidden = !opening;
       moreBtn.setAttribute("aria-expanded", String(opening));
+      const chev = moreBtn.querySelector(".more-chev");
+      if (chev) chev.textContent = opening ? "▴" : "▾";
       if (opening) ensureFloodDataset();
     });
   }

@@ -281,7 +281,7 @@ export function estimateFlood(dataset, rawInput = {}) {
     locationSummary = "Using Texas statewide flood policy averages (no ZIP or county match).";
   }
 
-  const reliabilityNote = `${locationSummary} On ${holdoutN.toLocaleString("en-US")} held-out Texas policies, typical error is about ${Math.round(mdape)}%, but real quotes depend heavily on your exact street address, distance to water, and home elevation.`;
+  const reliabilityNote = `${locationSummary} When tested on ${holdoutN.toLocaleString("en-US")} real Texas policies not used to build this model, estimates were typically within about ${Math.round(mdape)}%, though real quotes depend heavily on your exact street address, distance to water, and home elevation.`;
 
   const buildingCapped = homeType === "house" && rebuildCost > FLOOD_LIMITS.maxBuilding;
 

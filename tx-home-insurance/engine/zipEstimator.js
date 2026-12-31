@@ -16,6 +16,12 @@ export function roundEstimate(amount) {
   return Math.round(amount / 50) * 50;
 }
 
+export function roundSignedEstimate(amount) {
+  if (!Number.isFinite(amount) || amount === 0) return 0;
+  const sign = amount < 0 ? -1 : 1;
+  return sign * roundEstimate(Math.abs(amount));
+}
+
 export function formatEffectiveDate(isoDate) {
   if (!isoDate || typeof isoDate !== "string") return "June 1, 2025";
   const m = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -360,7 +366,7 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
       const estimate = roundEstimate(rawEst);
       const low = roundEstimate(rawEst * (1 - halfWidth));
       const high = roundEstimate(rawEst * (1 + halfWidth));
-      const savingsVsBill = currentBill != null ? roundEstimate(currentBill - estimate) : null;
+      const savingsVsBill = currentBill != null ? roundSignedEstimate(currentBill - estimate) : null;
 
       allCarrierRows.push({
         insurerId: id,
@@ -389,7 +395,7 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
       const policyOnly = roundEstimate(rawEst);
       const combinedWithTwia = twiaEstimate ? roundEstimate(policyOnly + twiaEstimate) : null;
       const savingsVsBill = currentBill != null && combinedWithTwia != null
-        ? roundEstimate(currentBill - combinedWithTwia)
+        ? roundSignedEstimate(currentBill - combinedWithTwia)
         : null;
 
       noWindRows.push({
@@ -467,7 +473,7 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
     let status = "typical";
     let headline = "Your bill looks right in the typical range";
     let detail = `Most comparable estimates in this area run roughly $${marketLow.toLocaleString()}–$${marketHigh.toLocaleString()}/year.`;
-    const savingsVsMedian = roundEstimate(currentBill - marketMedian);
+    const savingsVsMedian = roundSignedEstimate(currentBill - marketMedian);
 
     if (currentBill > marketHigh) {
       status = "high";
@@ -478,7 +484,11 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
     } else if (currentBill < marketLow) {
       status = "low";
       headline = "Your bill looks lower than typical estimates here";
-      detail = `You are paying less than most comparable estimates ($${marketLow.toLocaleString()}–$${marketHigh.toLocaleString()}/year) in this area.`;
+      const cheapestOpen = openRows.length ? openRows[0].estimate : null;
+      const cheaperSuffix = cheapestOpen != null && currentBill - cheapestOpen >= 250
+        ? ", though a few brands still estimate lower."
+        : ".";
+      detail = `You are paying less than most comparable estimates (${marketLow.toLocaleString()}–${marketHigh.toLocaleString()}/year) in this area${cheaperSuffix}`;
     }
     billComparison = {
       currentBill,
