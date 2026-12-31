@@ -869,20 +869,27 @@ input[aria-invalid="true"] {
   color: var(--est-muted);
 }
 
-/* Responsive cards on both mobile and desktop */
+/* Desktop table hidden on mobile; cards hidden on desktop (except unvalidated-cards) */
 .desktop-table-wrap {
   display: none;
 }
 
+.unvalidated-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+
 @media (min-width: 820px) {
   .carrier-cards {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
+    display: none;
   }
   .desktop-table-wrap {
     display: block;
     overflow-x: auto;
+  }
+  .unvalidated-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
