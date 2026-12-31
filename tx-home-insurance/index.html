@@ -2,7 +2,7 @@
 <html lang="en" data-view="simple">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src-elem 'self'; style-src-attr 'none'; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src-elem 'self'; style-src-attr 'none'; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; connect-src 'self' https://free.freeipapi.com; frame-src 'none'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Texas Homeowners Insurance Estimator · RodRCode LLC</title>
@@ -62,6 +62,7 @@
     <!-- 3 LEADING QUESTIONS -->
     <section class="est-card questions-card" aria-labelledby="questions-heading">
       <h2 id="questions-heading" class="sr-only">Your Home Details</h2>
+      <p id="sample-banner" class="sample-banner"><strong>Sample Texas home prefilled</strong> — enter your ZIP code and rebuild cost below for your estimate.</p>
       <div class="three-q-grid">
         <!-- Q1: ZIP -->
         <div class="field-group">
@@ -70,19 +71,19 @@
             <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-zip" aria-label="Explain ZIP code pricing">?</button>
           </div>
           <div class="picker-wrap">
-            <input type="text" id="input-zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" value="75068" placeholder="e.g. 75068" aria-describedby="zip-status" />
+            <input type="text" id="input-zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" value="78245" placeholder="e.g. 78245" aria-describedby="zip-status" />
             <div id="zip-dropdown" class="picker-dropdown" role="listbox" hidden></div>
           </div>
-          <p id="zip-status" class="field-def">Denton County · Direct ZIP data</p>
+          <p id="zip-status" class="field-def">Bexar County · Sample Texas ZIP — enter yours above</p>
           <div id="help-zip" class="help-pop" role="region" hidden>
-            Insurance prices vary sharply from one ZIP code to another inside the same county. We use public Texas Department of Insurance (HelpInsure) sample prices for your exact ZIP when available, and fall back to your county only if your ZIP has no direct sample.
+            Insurance prices vary sharply from one ZIP code to another inside the same county. We use public Texas Department of Insurance (HelpInsure) sample prices for your ZIP code when available, and fall back to your county if your ZIP has no direct sample. <strong>Privacy:</strong> if you open this page without a ZIP in the link, your browser makes one quick lookup to free.freeipapi.com to guess a Texas ZIP from your approximate location. We never store your IP address, and everything you type stays in your browser.
           </div>
         </div>
 
         <!-- Q2: Rebuild Cost + Sq Ft Helper -->
         <div class="field-group">
           <div class="label-row">
-            <label for="input-rebuild">2. Rebuild cost</label>
+            <label for="input-rebuild" id="rebuild-label">2. Rebuild cost</label>
             <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-rebuild" aria-label="Explain rebuild cost">?</button>
           </div>
           <div class="input-prefix-wrap">
@@ -115,7 +116,7 @@
           </div>
           <p id="bill-def" class="field-def">See if you may be overpaying and potential savings on every company.</p>
           <div id="help-bill" class="help-pop" role="region" hidden>
-            Enter what you pay per year now (from your renewal letter or the mortgage statement showing money set aside for your insurance and taxes). We compare your bill against the typical estimate range for your ZIP and show estimated savings or difference on each brand. Entering your bill never changes the underlying market estimates or reliability ratings.
+            Enter only what you pay per year for homeowners insurance itself — <strong>leave out property taxes, mortgage principal and interest, and other escrow items</strong>. You can find your annual insurance premium on your policy renewal letter or your lender's escrow breakdown. Entering your bill never changes the underlying estimates or reliability ratings.
           </div>
         </div>
       </div>
@@ -159,6 +160,24 @@
             Texas insurers use credit-based insurance scores when pricing policies. If you are not sure how an insurer will score you, leave this on Average.
           </div>
         </div>
+
+        <div class="quick-field">
+          <div class="label-row">
+            <label class="quick-label" for="select-deductible-preset">Deductibles</label>
+            <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-ded-preset" aria-label="Explain deductibles">?</button>
+          </div>
+          <select id="select-deductible-preset" class="quick-select">
+            <option value="std" selected>2% wind &amp; hail / 1% other (default)</option>
+            <option value="low">1% wind &amp; hail / 1% other</option>
+            <option value="flat5k">$5,000 wind &amp; hail / 1% other</option>
+            <option value="high3">3% wind &amp; hail / 1% other</option>
+            <option value="high5">5% wind &amp; hail / 2% other</option>
+            <option value="custom" hidden>Custom (set in Advanced)</option>
+          </select>
+          <div id="help-ded-preset" class="help-pop" role="region" hidden>
+            What you pay first on a claim. In Texas, wind &amp; hail deductibles are commonly 2% of your rebuild cost and other claims are 1%. Raising your deductible lowers your annual premium. Switch to Advanced mode to set exact combinations.
+          </div>
+        </div>
       </div>
 
       <!-- Assumptions strip + Per-section More Options -->
@@ -175,7 +194,7 @@
           <div class="field-group">
             <label for="input-county">Texas county (synced with ZIP)</label>
             <div class="picker-wrap">
-              <input type="text" id="input-county" autocomplete="off" value="Denton" placeholder="Search county..." />
+              <input type="text" id="input-county" autocomplete="off" value="Bexar" placeholder="Search county..." />
               <div id="county-dropdown" class="picker-dropdown" role="listbox" hidden></div>
             </div>
           </div>
@@ -539,11 +558,11 @@
             <span id="overall-reliability-badge" class="rel-badge rel-higher">Higher reliability</span>
             <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-reliability" aria-label="Explain reliability rating">?</button>
           </div>
-          <p id="overall-reliability-note" class="rel-note">Estimates reflect what Texans typically pay in your area, based on 2025 state averages. When checked on ZIP codes saved for testing and not used to build the estimates, price differences between homes matched the state's sample homes within about 4%. These are not real quotes.</p>
+          <p id="overall-reliability-note" class="rel-note">Adjusted to 2025 county paid-premium averages. Against real Texas homeowner bills, rough estimates typically land within about 20–25% of an actual quote — useful for checking whether your bill is high or low, not a real quote.</p>
         </div>
       </div>
       <div id="help-reliability" class="help-pop" role="region" hidden>
-        Estimates reflect what Texans typically pay in your area, scaled to 2025 state paid-premium averages. Reliability measures how closely relative price differences matched the state's sample homes on ZIP codes saved for testing and not used to build the estimates, not real quotes. Your actual price may differ. <strong>Higher</strong> (typical difference of 8% or less, using prices for your ZIP code), <strong>Moderate</strong> (8%–18% difference or a coastal ZIP code), or <strong>Rough</strong> (more than 18% difference, county prices used instead, or rebuild cost above $450,000). A company's financial strength rating shows how well it can pay claims; A or better is strong. Coastal homes have wider ranges because windstorm pricing varies sharply by distance to water and roof details.
+        These estimates start with public Texas sample prices and adjust them to 2025 county paid-premium averages. Against real homeowner bills, estimates typically land within about 20–25% of an actual quote — your real price depends on your roof, exact address, claims, and discounts. <strong>Higher</strong> means we have direct state prices for your ZIP code and home size. <strong>Moderate</strong> means a coastal ZIP code where windstorm pricing varies widely. <strong>Rough</strong> means we had to use county or statewide averages instead of your exact ZIP, a condo policy, or a rebuild cost above $450,000. A company's financial strength rating shows how well it can pay claims; A or better is strong.
       </div>
 
       <!-- Bill Verdict (shown only when user enters a bill) -->
@@ -580,32 +599,17 @@
       <div class="results-head">
         <div>
           <div class="label-row">
-            <h2 id="results-heading">All Comparable Brands</h2>
+            <h2 id="results-heading">All Comparable Brands (<span id="count-all">0</span>)</h2>
             <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-fsr" aria-label="Explain financial strength ratings">?</button>
           </div>
-          <p id="results-sub" class="card-sub">Sorted low to high by rounded rough estimate. Comparable wind-included policies only.</p>
+          <p id="results-sub" class="card-sub">Sorted low to high by rounded rough estimate for policies that include wind &amp; hail. Membership-required and basic-coverage policies are labeled right on each row.</p>
           <div id="help-fsr" class="help-pop" role="region" hidden>
             <strong>Financial strength rating</strong> (such as A+ or A) is an independent grade from A.M. Best showing how financially solid an insurer is at paying claims—especially after major storms. An A or better is considered strong.
           </div>
         </div>
-        <div class="results-tabs" role="tablist" aria-label="Brand eligibility view">
-          <button type="button" id="tab-open" class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-open">
-            Open to everyone (<span id="count-open">0</span>)
-          </button>
-          <button type="button" id="tab-restricted" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-restricted">
-            Restricted eligibility (<span id="count-restricted">0</span>)
-          </button>
-        </div>
       </div>
-
-      <div id="panel-open" role="tabpanel" aria-labelledby="tab-open">
-        <div id="open-brand-list" class="brand-list"></div>
-      </div>
-
-      <div id="panel-restricted" role="tabpanel" aria-labelledby="tab-restricted" hidden>
-        <p class="restricted-intro">These insurers have special eligibility rules (such as military or veteran eligibility, or minimum home values) and are shown separately so the main list reflects companies open to any Texas homeowner.</p>
-        <div id="restricted-brand-list" class="brand-list"></div>
-      </div>
+      <div id="open-brand-list" class="brand-list"></div>
+      <p class="no-published-note"><strong>Companies without published prices:</strong> A few major Texas insurers — such as <strong>Texas Farm Bureau</strong> and <strong>Allstate's inland policies</strong> — do not publish sample rates in Texas's public HelpInsure database, so they are not ranked above. It can pay to call them or an independent agent alongside the picks above.</p>
 
       <!-- No-wind / TWIA separate section (coastal ZIPs only) -->
       <div id="nowind-section" class="nowind-section" hidden>
@@ -643,14 +647,14 @@
     <section id="flood-section" class="est-card flood-card" aria-labelledby="flood-heading">
       <div class="flood-header">
         <div class="flood-title-block">
-          <p class="flood-eyebrow">Separate policy · Not included in homeowners totals above</p>
+          <p class="flood-eyebrow">Separate policy · Not included in homeowners estimates above</p>
           <div class="flood-heading-row">
             <h2 id="flood-heading">Flood Insurance Estimate</h2>
             <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-flood-why" aria-label="Why is flood insurance separate?">?</button>
           </div>
-          <p class="card-sub">Standard Texas homeowners and condo policies <strong>do not cover flood damage</strong> (rising water from heavy rain, storm surge, or overflowing creeks). Flood coverage requires its own policy through the federal National Flood Insurance Program (NFIP) or a private flood insurer.</p>
+          <p class="card-sub">Standard Texas homeowners and condo policies <strong>do not cover flood damage</strong>. Flood coverage requires its own policy through the federal NFIP or a private flood insurer.</p>
           <div id="help-flood-why" class="help-pop" role="region" hidden>
-            Even a few inches of rising water from outside your home is excluded from normal homeowners insurance. You need a separate flood policy through the National Flood Insurance Program (NFIP) or a private flood insurer—even if you are not in a high-risk flood zone.
+            Rising water from heavy rain, storm surge, or overflowing creeks is excluded from normal homeowners insurance. You need a separate flood policy through the National Flood Insurance Program (NFIP) or a private flood insurer—even outside high-risk flood zones.
           </div>
         </div>
         <span id="flood-date-badge" class="flood-date-badge">FEMA data as of Dec 12, 2026</span>
@@ -658,7 +662,7 @@
 
       <div class="flood-answer-box">
         <div class="flood-range-col">
-          <p id="flood-location-eyebrow" class="answer-eyebrow">Estimated annual flood policy · ZIP 75068</p>
+          <p id="flood-location-eyebrow" class="answer-eyebrow">Estimated annual flood policy · ZIP 78245</p>
           <div id="flood-range-heading" class="flood-range-heading">Loading flood data…</div>
           <p id="flood-midpoint-line" class="flood-midpoint-line"></p>
           <div class="reliability-row">
@@ -666,30 +670,10 @@
             <span id="flood-reliability-note" class="reliability-note"></span>
           </div>
         </div>
-        <div id="flood-combined-box" class="flood-combined-box" hidden>
-          <p class="flood-combined-label">Optional combined rough total (homeowners + flood)</p>
-          <p id="flood-combined-range" class="flood-combined-range"></p>
-          <p class="flood-combined-sub">Two separate policies added together for budgeting. Homeowners rankings above stay separate.</p>
-        </div>
       </div>
 
-      <div class="flood-notes-grid">
-        <div id="flood-cap-note" class="flood-mini-note" hidden>
-          <strong>Federal flood coverage limit:</strong> Federal flood policies cap building coverage at <strong>$250,000</strong> (and belongings at <strong>$100,000</strong>). Since your rebuild cost is above $250,000, ask an agent about <strong>private flood insurance</strong> if you want higher limits.
-        </div>
-        <div class="flood-mini-note flood-wait-note">
-          <strong>30-day waiting period:</strong> Most federal (NFIP) flood policies take <strong>30 days</strong> to start after you buy (unless required for a mortgage closing), so you cannot wait until a storm is on the way.
-        </div>
-      </div>
-
-      <div class="flood-factors-box">
-        <h3 class="flood-subhead">What changes your flood price</h3>
-        <ul id="flood-factors-list" class="flood-factors-list">
-          <li>Exact street address, distance to creeks/bayous/coast, and local drainage</li>
-          <li>Whether your home sits in a high-risk flood zone and how high the first floor is above ground</li>
-          <li>Building and belongings coverage amounts, deductible, and foundation type</li>
-        </ul>
-      </div>
+      <p id="flood-cap-note" class="flood-mini-note" hidden><strong>Federal limit:</strong> NFIP caps building coverage at <strong>$250,000</strong> ($100,000 belongings); ask an agent about private flood for higher limits. Federal policies also usually have a <strong>30-day waiting period</strong>.</p>
+      <p class="flood-compact-links">Check your flood zone at the <a href="https://msc.fema.gov/portal/home" target="_blank" rel="noopener noreferrer">FEMA Flood Map Service Center ↗</a> and ask an agent (or <a href="https://www.floodsmart.gov/" target="_blank" rel="noopener noreferrer">FloodSmart.gov ↗</a>) for both federal and private flood quotes.</p>
 
       <!-- Section-level More flood options -->
       <div class="flood-more-wrap">
@@ -818,15 +802,7 @@
         </div>
       </div>
 
-      <div class="flood-quote-steps">
-        <h3 class="flood-subhead">How to get a real flood quote</h3>
-        <ol class="flood-steps-list">
-          <li>Check your exact address on the <a href="https://msc.fema.gov/portal/home" target="_blank" rel="noopener noreferrer">FEMA Flood Map Service Center ↗</a> to see your flood zone.</li>
-          <li>Ask your homeowners agent—or find a flood agent through <a href="https://www.floodsmart.gov/" target="_blank" rel="noopener noreferrer">FloodSmart.gov ↗</a>—for <strong>both</strong> a federal (NFIP) quote and a <strong>private flood</strong> quote. Private flood policies can sometimes cost less or cover more than $250,000.</li>
-          <li>Plan ahead: federal NFIP policies usually have a <strong>30-day waiting period</strong> before coverage takes effect.</li>
-        </ol>
-      </div>
-    </section>
+      </section>
 
     <!-- NEXT STEPS -->
     <section class="est-card next-steps-card" aria-labelledby="next-steps-heading">

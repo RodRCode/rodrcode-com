@@ -101,7 +101,7 @@ test("Flood UI browser test: separate section, lazy load, options, separation fr
     const initial = await b.ev(`({
       hoRange: document.getElementById("answer-heading")?.textContent?.trim(),
       floodRange: document.getElementById("flood-range-heading")?.textContent?.trim(),
-      combined: document.getElementById("flood-combined-range")?.textContent?.trim(),
+      combinedEl: document.getElementById("flood-combined-box"),
       capHidden: document.getElementById("flood-cap-note")?.hidden,
       dateBadge: document.getElementById("flood-date-badge")?.textContent?.trim(),
       relBadge: document.getElementById("flood-reliability-badge")?.textContent?.trim(),
@@ -109,7 +109,7 @@ test("Flood UI browser test: separate section, lazy load, options, separation fr
     })`);
 
     assert.match(initial.floodRange, /\$[0-9,]+.*\$[0-9,]+/);
-    assert.match(initial.combined, /\$[0-9,]+.*\$[0-9,]+/);
+    assert.equal(initial.combinedEl, null, "Combined homeowners+flood box removed");
     assert.equal(initial.capHidden, false, "Cap note should show when rebuild cost is $350,000");
     assert.match(initial.dateBadge, /FEMA data as of/);
     assert.match(initial.relBadge, /Moderate|Rough/);

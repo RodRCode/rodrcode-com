@@ -23,7 +23,7 @@ test("Desktop: loads cleanly with 0 console/CSP errors, price date, Average cred
   assert.deepEqual(desk.errors, []);
   assert.match(await desk.text("price-date-badge"), /Prices updated for rate changes through [A-Z][a-z]+ \d{4}/);
   assert.equal(await desk.value("select-credit"), "average");
-  assert.equal(await desk.value("input-zip"), "75068");
+  assert.equal(await desk.value("input-zip"), "78245");
   assert.equal(await desk.value("input-rebuild"), "350,000");
   assert.match(await desk.text("answer-heading"), /\$[\d,]+\s*–\s*\$[\d,]+/);
 });
@@ -81,12 +81,9 @@ test("Desktop: Wood exterior shows Travelers; Restricted tab shows USAA/Chubb/PU
   assert.match(await desk.text("open-brand-list"), /Travelers/);
   await desk.ev('document.querySelector(\'[data-exterior="brick"]\').click()');
 
-  await desk.click("tab-restricted");
-  assert.equal(await desk.ev('document.getElementById("panel-restricted").hidden'), false);
-  const restText = await desk.text("restricted-brand-list");
-  assert.match(restText, /USAA/);
-  assert.match(restText, /Chubb/);
-  await desk.click("tab-open");
+  const allText = await desk.text("open-brand-list");
+  assert.match(allText, /USAA/);
+  assert.match(allText, /Chubb/);
 
   await desk.ev('document.querySelector(\'[data-home-type="condo"]\').click()');
   assert.equal(await desk.value("input-rebuild"), "100,000");

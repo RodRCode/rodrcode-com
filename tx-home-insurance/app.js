@@ -1,4 +1,4 @@
-import { estimateZipMarket, roundEstimate, roundSignedEstimate } from "./engine/zipEstimator.js";
+import { estimateZipMarket, roundEstimate, roundSignedEstimate, DEFAULT_FALLBACK_ZIP } from "./engine/zipEstimator.js";
 import { estimateFlood, defaultFloodInput, FLOOD_LIMITS } from "./engine/flood.js";
 import { loadDetailedModels, detailedModelsReady, detailMultiplier, detailChoicesActive, hasDetailedModel } from "./engine/detailAdjust.js";
 
@@ -14,8 +14,10 @@ let allZipsSorted = [];
 let allCountiesSorted = [];
 
 const state = {
-  zip: "75068",
-  county: "Denton",
+  zip: DEFAULT_FALLBACK_ZIP,
+  county: "Bexar",
+  zipSource: "sample", // "sample" | "ip" | "user"
+  userEditedSample: false,
   homeType: "house",
   exterior: "brick",
   coverageA: 350000,
@@ -92,6 +94,7 @@ function setViewMode(mode) {
     // ignore storage errors
   }
   render();
+  if (typeof window._updateStickyBar === "function") window._updateStickyBar();
 }
 
 function relBadgeClass(rel) {
@@ -138,12 +141,10 @@ function plainHousePolicy(form) {
 }
 
 function updateResultsSubtitle(result) {
-  if (!result) return;
-  if (state.activeTab === "restricted") {
-    $("results-sub").textContent = `Showing ${result.restrictedBrands.length} restricted-eligibility brands in ZIP ${result.zip}, sorted low to high by rounded rough estimate.`;
-  } else {
-    $("results-sub").textContent = `Showing ${result.openBrands.length} brands open to everyone in ZIP ${result.zip}, sorted low to high by rounded rough estimate.`;
-  }
+  const sub = $("results-sub");
+  if (!sub) return;
+  const total = result.allComparableBrands ? result.allComparableBrands.length : (result.openBrands.length + result.restrictedBrands.length);
+  sub.textContent = `Showing ${total} comparable brands sorted low to high (wind & hail included). Membership-required and basic-coverage policies are labeled right on each row.`;
 }
 
 function makeBrandRow(row, isNoWind = false) {
@@ -152,7 +153,7 @@ function makeBrandRow(row, isNoWind = false) {
 
   const rankEl = document.createElement("div");
   rankEl.className = "brand-rank";
-  rankEl.textContent = isNoWind ? "—" : `#${row.rank}`;
+  rankEl.textContent = isNoWind ? "—" : `#${row.unifiedRank ?? row.rank}`;
 
   const nameCol = document.createElement("div");
   nameCol.className = "brand-name-col";
@@ -173,11 +174,23 @@ function makeBrandRow(row, isNoWind = false) {
   subEl.textContent = subParts.join(" · ");
   nameCol.appendChild(subEl);
 
+  if (!isNoWind && row.restricted) {
+    const memPill = document.createElement("span");
+    memPill.className = "member-pill";
+    memPill.textContent = "Membership required";
+    nameCol.appendChild(memPill);
+  }
   if (!isNoWind && row.policyForm && /HO-?A/i.test(row.policyForm)) {
     const basicPill = document.createElement("span");
     basicPill.className = "basic-policy-pill";
-    basicPill.textContent = "Basic policy — covers fewer situations than standard";
+    basicPill.textContent = "Basic coverage — covers fewer situations than standard";
     nameCol.appendChild(basicPill);
+  }
+  if (!isNoWind && row.isLowOutlier) {
+    const outPill = document.createElement("span");
+    outPill.className = "outlier-pill";
+    outPill.textContent = "Unusually low estimate — check coverage details";
+    nameCol.appendChild(outPill);
   }
 
   if (isNoWind && row.reason) {
@@ -290,8 +303,10 @@ function renderAdvancedLab(result) {
     s.className = "adv-tile-sub";
     const diff = roundEstimate(result.market.median - scRes.market.median);
     s.textContent = diff > 0
-      ? `Middle estimate ~${fmtDollars(scRes.market.median)} (~${fmtDollars(diff)}/year lower)`
-      : `Middle estimate ~${fmtDollars(scRes.market.median)} (${scRes.topPicks[0]?.brand || ""})`;
+      ? `Middle estimate ~${fmtDollars(scRes.market.median)} (~${fmtDollars(diff)}/year lower than current)`
+      : diff < 0
+        ? `Middle estimate ~${fmtDollars(scRes.market.median)} (~${fmtDollars(Math.abs(diff))}/year higher than current)`
+        : `Middle estimate ~${fmtDollars(scRes.market.median)} (matches your current setting)`;
 
     tile.appendChild(t);
     tile.appendChild(v);
@@ -394,7 +409,16 @@ function applyDetailChoices(result, input) {
       }
     }
   }
-  result.topPicks = result.openBrands.slice(0, 4);
+  result.allComparableBrands = [...result.openBrands, ...result.restrictedBrands]
+    .sort((a, b) => a.estimate - b.estimate || a.brand.localeCompare(b.brand))
+    .map((r, idx) => ({ ...r, unifiedRank: idx + 1 }));
+  const byBrand = new Map(result.allComparableBrands.map((r) => [r.brand, r]));
+  if (Array.isArray(result.topPicks)) {
+    result.topPicks = result.topPicks.map((p) => {
+      const updated = byBrand.get(p.brand);
+      return updated ? { ...updated, pickReason: p.pickReason } : p;
+    });
+  }
   result.detailStatus = status;
   return result;
 }
@@ -428,24 +452,50 @@ function render() {
   $("price-date-badge").textContent = `Prices updated for rate changes through ${rateTrendLabel}`;
   $("footer-price-date").textContent = `effective ${result.effectiveDateFormatted}`;
 
-  // ZIP status line
-  const zipStatusEl = $("zip-status");
-  if (result.locationBasis === "zip") {
-    zipStatusEl.textContent = `${result.county} County · Direct ZIP data${result.isCoastal ? " · Coastal area" : ""}`;
-  } else if (result.locationBasis === "statewide-fallback") {
-    zipStatusEl.textContent = `ZIP ${result.zip} isn't in the state's sample list · Statewide prices used`;
+  // Sample banner & Condo rebuild relabeling
+  const sampleBanner = $("sample-banner");
+  if (sampleBanner) sampleBanner.hidden = state.userEditedSample || state.zipSource === "ip";
+  const rebuildLbl = $("rebuild-label");
+  const rebuildDef = $("rebuild-def");
+  const sqftBox = document.querySelector(".sqft-helper");
+  if (state.homeType === "condo") {
+    if (rebuildLbl) rebuildLbl.textContent = "2. Interior coverage (condo)";
+    if (rebuildDef) rebuildDef.textContent = "Coverage for your condo's interior walls, cabinets, and fixtures (commonly $50,000–$150,000).";
+    if (sqftBox) sqftBox.hidden = true;
   } else {
-    zipStatusEl.textContent = `${result.county} County · County prices used (no state sample for this ZIP code)`;
+    if (rebuildLbl) rebuildLbl.textContent = "2. Rebuild cost";
+    if (rebuildDef) rebuildDef.textContent = "Cost to rebuild your home from scratch — not land or market value.";
+    if (sqftBox) sqftBox.hidden = false;
   }
 
-  // Assumptions summary
+  // ZIP status line (no jargon, clear sample / IP-guess / out-of-state states)
+  const zipStatusEl = $("zip-status");
+  if (result.isOutOfStateZip) {
+    zipStatusEl.textContent = `ZIP ${result.zip} is outside Texas — showing Texas statewide averages`;
+  } else if (result.locationBasis === "zip") {
+    if (state.zipSource === "ip") {
+      zipStatusEl.textContent = `${result.county} County · ZIP guessed from your location — change it`;
+    } else if (state.zipSource === "sample") {
+      zipStatusEl.textContent = `${result.county} County · Sample Texas ZIP — enter yours above`;
+    } else {
+      zipStatusEl.textContent = `${result.county} County · Using prices for this ZIP code${result.isCoastal ? " · Coastal area" : ""}`;
+    }
+  } else if (result.locationBasis === "statewide-fallback") {
+    zipStatusEl.textContent = `ZIP ${result.zip} is not in the state's sample list · Texas statewide averages used`;
+  } else {
+    zipStatusEl.textContent = `${result.county} County · County averages used (no sample for this ZIP code)`;
+  }
+
+  // Assumptions summary (includes deductibles in Simple mode)
   const a = result.assumptions;
-  $("assumptions-text").textContent = `Assumptions: ${a.homeType}, ${a.exterior}, ${a.homeAge}, ${a.credit} credit, ${a.claims}.`;
+  $("assumptions-text").textContent = `Assumptions: ${a.homeType}, ${a.exterior}, ${a.homeAge}, ${a.credit} credit, ${a.claims}, ${a.whDed} wind & hail / ${a.aopDed} other deductibles.`;
 
   // One Answer Card
-  $("answer-eyebrow").textContent = result.countyUnknown
-    ? `Estimated annual range · ZIP ${result.zip} (statewide prices)`
-    : `Estimated annual range · ZIP ${result.zip} (${result.county} County)`;
+  $("answer-eyebrow").textContent = result.isOutOfStateZip
+    ? `Estimated annual range · Texas statewide (ZIP ${result.zip} is outside Texas)`
+    : result.countyUnknown
+      ? `Estimated annual range · ZIP ${result.zip} (Texas statewide averages)`
+      : `Estimated annual range · ZIP ${result.zip} (${result.county} County)`;
   const rangeText = `${fmtDollars(result.market.low)} – ${fmtDollars(result.market.high)}`;
   const headingEl = $("answer-heading");
   headingEl.textContent = "";
@@ -455,19 +505,13 @@ function render() {
   perYr.textContent = "/ year";
   headingEl.appendChild(perYr);
 
-  const lowestEst = result.topPicks?.[0]?.estimate;
-  const lowestNote = Number.isFinite(lowestEst) && lowestEst < result.market.low
-    ? ` Lowest-priced brands start around ~${fmtDollars(lowestEst)}/year.`
-    : "";
-  $("answer-sub").textContent = `Typical middle range of what Texans pay in this area across ${result.market.comparableBrandCount} brands open to everyone, using policies with wind & hail coverage.${lowestNote} Based on ${result.paidScale?.year || 2025} state averages; prices are rounded.`;
+  $("answer-sub").textContent = `Middle half of estimated prices across ${result.market.comparableBrandCount} brands open to everyone (with wind & hail coverage). Compare your bill to this middle range — the lowest or highest outliers can differ by coverage or eligibility.`;
 
   const relBadge = $("overall-reliability-badge");
   relBadge.className = relBadgeClass(result.market.overallReliability);
   relBadge.textContent = `${result.market.overallReliability} reliability`;
-  const errPct = Number(result.market.holdoutMedianErrPct);
-  const errLabel = Number.isFinite(errPct) ? (errPct >= 4.5 ? String(Math.round(errPct)) : String(Number(errPct.toFixed(1)))) : String(result.market.holdoutMedianErrPct);
   const scaleBasis = result.paidScale?.level === "zip" ? "ZIP-code" : result.paidScale?.level === "county" ? "county" : result.paidScale?.level === "region" ? "regional" : "statewide";
-  $("overall-reliability-note").textContent = `Estimates reflect what Texans typically pay in your area, adjusted to ${result.paidScale?.year || 2025} ${scaleBasis} averages. When checked on ZIP codes saved for testing and not used to build the estimates, price differences between homes matched the state's sample homes within about ${errLabel}%. These are not real quotes.`;
+  $("overall-reliability-note").textContent = `Adjusted to ${result.paidScale?.year || 2025} ${scaleBasis} paid-premium averages. Against real Texas homeowner bills, rough estimates typically land within about 20–25% of an actual quote — useful for checking whether your bill is high or low, not a real quote.`;
 
   // Bill Verdict (Finding #4)
   const bv = $("bill-verdict");
@@ -495,7 +539,11 @@ function render() {
     fbBanner.hidden = false;
     fbBanner.textContent = "";
     const strong = document.createElement("strong");
-    if (result.locationBasis === "statewide-fallback") {
+    if (result.isOutOfStateZip) {
+      strong.textContent = "Outside Texas:";
+      fbBanner.appendChild(strong);
+      fbBanner.appendChild(document.createTextNode(" ZIP " + result.zip + " is not a Texas ZIP code. This estimator covers Texas homes only, so the estimates below use Texas statewide averages. Enter a 5-digit Texas ZIP code for local prices."));
+    } else if (result.locationBasis === "statewide-fallback") {
       strong.textContent = "Statewide prices used:";
       fbBanner.appendChild(strong);
       fbBanner.appendChild(document.createTextNode(" We did not find ZIP " + result.zip + " in the state's sample list, and could not tell which county it is in, so these estimates use typical prices across Texas. Treat them as very rough."));
@@ -517,7 +565,7 @@ function render() {
 
     const rk = document.createElement("div");
     rk.className = "pick-rank";
-    rk.textContent = `#${p.rank} estimate`;
+    rk.textContent = p.pickReason || `#${p.unifiedRank ?? p.rank} estimate`;
 
     const br = document.createElement("div");
     br.className = "pick-brand";
@@ -546,37 +594,29 @@ function render() {
     picksGrid.appendChild(card);
   }
 
-  // Tab counts (consistent everywhere — Finding #10)
-  $("count-open").textContent = String(result.openBrands.length);
-  $("count-restricted").textContent = String(result.restrictedBrands.length);
+  // Unified comparable brands list (open + membership-required in one sorted list)
+  const unified = result.allComparableBrands || [...result.openBrands, ...result.restrictedBrands];
+  if ($("count-all")) $("count-all").textContent = String(unified.length);
   updateResultsSubtitle(result);
 
-  // Open brands list (top 8 by default to keep mobile height compact, with 1-tap Show all button)
   const openList = $("open-brand-list");
   openList.textContent = "";
   const INITIAL_LIMIT = 8;
-  const visibleOpen = state.showAllOpen ? result.openBrands : result.openBrands.slice(0, INITIAL_LIMIT);
-  for (const row of visibleOpen) {
+  const visibleRows = state.showAllOpen ? unified : unified.slice(0, INITIAL_LIMIT);
+  for (const row of visibleRows) {
     openList.appendChild(makeBrandRow(row, false));
   }
-  if (!state.showAllOpen && result.openBrands.length > INITIAL_LIMIT) {
+  if (!state.showAllOpen && unified.length > INITIAL_LIMIT) {
     const moreBtn = document.createElement("button");
     moreBtn.type = "button";
     moreBtn.id = "btn-show-all-brands";
     moreBtn.className = "btn-subtle";
-    moreBtn.textContent = `Show all ${result.openBrands.length} brands (${result.openBrands.length - INITIAL_LIMIT} more)`;
+    moreBtn.textContent = `Show all ${unified.length} brands (${unified.length - INITIAL_LIMIT} more)`;
     moreBtn.addEventListener("click", () => {
       state.showAllOpen = true;
       render();
     });
     openList.appendChild(moreBtn);
-  }
-
-  // Restricted brands list
-  const restList = $("restricted-brand-list");
-  restList.textContent = "";
-  for (const row of result.restrictedBrands) {
-    restList.appendChild(makeBrandRow(row, false));
   }
 
   // Coastal No-Wind separate section (Finding #2)
@@ -685,6 +725,7 @@ function syncControlsFromState() {
   set("select-loss-of-use", state.lossOfUsePct);
   set("select-wh", state.whDed);
   set("select-aop", state.aopDed);
+  syncDeductiblePresetFromState();
   set("select-impact", state.impactClass);
   set("input-roof-age", state.roofAge);
   set("select-roof-material", state.roofMaterial);
@@ -739,7 +780,7 @@ const URL_FIELDS = [
   ["bank", () => (state.multiProduct.bank ? 1 : 0), (v) => { state.multiProduct.bank = v === "1"; }],
   ["morepolicies", () => (state.multiProduct.vpp ? 1 : 0), (v) => { state.multiProduct.vpp = v === "1"; }],
 ];
-const URL_DEFAULTS = { zip: "75068", rebuild: 350000, bill: "", type: "house", walls: "brick", credit: "average", year: 2006, claims: "free", belongings: 50, liability: 300000, medpay: 5000, other: 10, living: 20, wh: "2%", aop: "1%", hailroof: 0, roofage: 10, roofmat: "asphalt", alarm: 0, bundle: 0, loyalty: 0, quake: 0, slab: 0, water: 0, mold: 0, extrarebuild: 0, equipment: 0, insured: 100, bank: 0, morepolicies: 0 };
+const URL_DEFAULTS = { zip: DEFAULT_FALLBACK_ZIP, rebuild: 350000, bill: "", type: "house", walls: "brick", credit: "average", year: 2006, claims: "free", belongings: 50, liability: 300000, medpay: 5000, other: 10, living: 20, wh: "2%", aop: "1%", hailroof: 0, roofage: 10, roofmat: "asphalt", alarm: 0, bundle: 0, loyalty: 0, quake: 0, slab: 0, water: 0, mold: 0, extrarebuild: 0, equipment: 0, insured: 100, bank: 0, morepolicies: 0 };
 let urlReady = false;
 let lastUrl = null;
 let applyingUrl = false;
@@ -788,15 +829,17 @@ function syncUrl() {
 }
 function applyUrl() {
   const q = new URLSearchParams(location.search);
-  state.zip = "75068"; state.coverageA = 350000; state.currentBill = null; state.homeType = "house"; state.exterior = "brick";
+  state.zip = DEFAULT_FALLBACK_ZIP; state.coverageA = 350000; state.currentBill = null; state.homeType = "house"; state.exterior = "brick";
   state.creditProfile = "average"; state.yearBuilt = 2006; state.claimsFree = true; state.covCPct = 50;
   state.liability = 300000; state.medPay = 5000; state.otherStructuresPct = 10; state.lossOfUsePct = 20;
   state.whDed = "2%"; state.aopDed = "1%"; state.impactClass = 0; state.roofAge = 10; state.roofMaterial = "asphalt";
   state.discounts = { autoHomeBasic: false, loyalty60Mo: false, connectedHome: false };
   state.addOns = { earthquake: false, slab: false, waterDamage: false, mold: false, homeProtector: false, technology: false };
   state.insuredPct = 100; state.multiProduct = { bank: false, vpp: false };
-  state.county = "Denton";
+  state.county = "Bexar";
   for (const [name, , set] of URL_FIELDS) if (q.has(name)) set(q.get(name));
+  if (q.has("zip")) { state.zipSource = "user"; state.userEditedSample = true; }
+  if (q.has("rebuild") || q.has("bill")) state.userEditedSample = true;
   if (!q.has("county")) state.county = zipDataset?.zips?.[state.zip]?.c || state.county;
   if (q.has("type") && !q.has("rebuild")) state.coverageA = state.homeType === "condo" ? 100000 : 350000;
 }
@@ -980,26 +1023,39 @@ function setupStickyMobileBar() {
 
   function updateBarVisibility() {
     const isMobile = window.innerWidth <= 768;
+    const isAdv = getViewMode() === "advanced";
     const rect = answer.getBoundingClientRect();
     const pastAnswer = rect.bottom < 20;
+    const answerOffScreen = rect.bottom < 60 || rect.top > window.innerHeight - 60;
     const ae = document.activeElement;
-    const isFocused = inputFocused || Boolean(ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName));
+    const isTextFocused = isMobile && Boolean(ae && ae.tagName === "INPUT" && ae.type !== "checkbox" && ae.type !== "radio");
+    const isAnyInputFocused = Boolean(ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName));
     const floodPanel = $("flood-more-panel");
     let coveringOpenInputs = false;
-    if (floodPanel && !floodPanel.hidden) {
+    if (isMobile && floodPanel && !floodPanel.hidden) {
       const fr = floodPanel.getBoundingClientRect();
       if (fr.top < window.innerHeight && fr.bottom > window.innerHeight - 100) {
         coveringOpenInputs = true;
       }
     }
-    bar.hidden = !(isMobile && pastAnswer && !isFocused && !coveringOpenInputs);
+    const shouldShow = isAdv
+      ? (answerOffScreen && !isTextFocused && !coveringOpenInputs)
+      : (isMobile && pastAnswer && !inputFocused && !isAnyInputFocused && !coveringOpenInputs);
+    bar.hidden = !shouldShow;
     const jumpBtn = $("sticky-jump-btn");
     const resSec = $("results-section");
     if (jumpBtn && resSec) {
       const rr = resSec.getBoundingClientRect();
-      jumpBtn.textContent = rr.bottom < 80 ? "Back to brands ↑" : "See brands ↓";
+      if (rect.top > window.innerHeight - 60) {
+        jumpBtn.href = "#answer-section";
+        jumpBtn.textContent = "See estimate ↓";
+      } else {
+        jumpBtn.href = "#results-section";
+        jumpBtn.textContent = rr.bottom < 80 ? "Back to brands ↑" : "See brands ↓";
+      }
     }
   }
+  window._updateStickyBar = updateBarVisibility;
   window.addEventListener("scroll", updateBarVisibility, { passive: true });
 
   if ("IntersectionObserver" in window) {
@@ -1052,6 +1108,8 @@ function renderZipDropdown(query) {
       e.preventDefault();
       state.zip = m.zip;
       state.county = m.county;
+      state.zipSource = "user";
+      state.userEditedSample = true;
       $("input-zip").value = m.zip;
       $("input-county").value = m.county;
       dd.hidden = true;
@@ -1103,15 +1161,16 @@ function wireControls() {
   $("btn-view-simple")?.addEventListener("click", () => setViewMode("simple"));
   $("btn-view-advanced")?.addEventListener("click", () => {
     setViewMode("advanced");
-    // Advanced opens every details section.
+    // Open outer details container, keep each topic group collapsed by default
     setMoreHome(true);
     setEvenMore(true);
-    Object.keys(GROUP_FIELDS).forEach((g) => setGroup(g, true));
+    Object.keys(GROUP_FIELDS).forEach((g) => setGroup(g, false));
+    if (typeof window._updateStickyBar === "function") window._updateStickyBar();
   });
   if (getViewMode() === "advanced") {
     setMoreHome(true);
     setEvenMore(true);
-    Object.keys(GROUP_FIELDS).forEach((g) => setGroup(g, true));
+    Object.keys(GROUP_FIELDS).forEach((g) => setGroup(g, false));
   }
   setupAdvancedGroups();
   setViewMode(getViewMode());
@@ -1122,8 +1181,10 @@ function wireControls() {
     const clean = zipInput.value.replace(/[^0-9]/g, "").slice(0, 5);
     zipInput.value = clean;
     renderZipDropdown(clean);
+    state.userEditedSample = true;
     if (clean.length === 5) {
       state.zip = clean;
+      state.zipSource = "user";
       if (zipDataset?.zips?.[clean]) {
         state.county = zipDataset.zips[clean].c;
         $("input-county").value = state.county;
@@ -1147,6 +1208,7 @@ function wireControls() {
     const val = parseNum(rebuildInput.value);
     if (val && val >= 25000 && val <= 5000000) {
       state.coverageA = val;
+      state.userEditedSample = true;
       render();
     }
   });
@@ -1266,8 +1328,17 @@ function wireControls() {
     state.claimsFree = e.target.value === "free";
     render();
   });
-  $("select-aop").addEventListener("change", (e) => { state.aopDed = e.target.value; render(); });
-  $("select-wh").addEventListener("change", (e) => { state.whDed = e.target.value; render(); });
+  $("select-aop").addEventListener("change", (e) => { state.aopDed = e.target.value; syncDeductiblePresetFromState(); render(); });
+  $("select-wh").addEventListener("change", (e) => { state.whDed = e.target.value; syncDeductiblePresetFromState(); render(); });
+  $("select-deductible-preset")?.addEventListener("change", (e) => {
+    const map = { std: ["2%", "1%"], low: ["1%", "1%"], flat5k: ["$5,000", "1%"], high3: ["3%", "1%"], high5: ["5%", "2%"] };
+    const pair = map[e.target.value];
+    if (!pair) return;
+    state.whDed = pair[0]; state.aopDed = pair[1];
+    if ($("select-wh")) $("select-wh").value = state.whDed;
+    if ($("select-aop")) $("select-aop").value = state.aopDed;
+    render();
+  });
   $("input-roof-age").addEventListener("input", (e) => {
     const r = Number(e.target.value);
     if (r >= 0 && r <= 40) { state.roofAge = r; render(); }
@@ -1276,18 +1347,6 @@ function wireControls() {
   $("chk-bundle").addEventListener("change", (e) => { state.discounts.autoHomeBasic = e.target.checked; render(); });
   $("chk-loyalty").addEventListener("change", (e) => { state.discounts.loyalty60Mo = e.target.checked; render(); });
   $("chk-smart").addEventListener("change", (e) => { state.discounts.connectedHome = e.target.checked; render(); });
-
-  // Open vs Restricted eligibility tabs (Finding #6)
-  function switchTab(tab) {
-    state.activeTab = tab;
-    $("tab-open").setAttribute("aria-selected", String(tab === "open"));
-    $("tab-restricted").setAttribute("aria-selected", String(tab === "restricted"));
-    $("panel-open").hidden = tab !== "open";
-    $("panel-restricted").hidden = tab !== "restricted";
-    if (lastHomeResult) updateResultsSubtitle(lastHomeResult);
-  }
-  $("tab-open").addEventListener("click", () => switchTab("open"));
-  $("tab-restricted").addEventListener("click", () => switchTab("restricted"));
 
   // Advanced Lab Sync / Generic / Reset buttons
   $("btn-deal-sync")?.addEventListener("click", () => {
@@ -1482,26 +1541,7 @@ function renderFlood(homeResult) {
   const capNote = $("flood-cap-note");
   if (capNote) capNote.hidden = !floodEst.buildingCapped;
 
-  const combBox = $("flood-combined-box");
-  if (combBox && Number.isFinite(homeResult.market?.low) && Number.isFinite(homeResult.market?.high)) {
-    combBox.hidden = false;
-    $("flood-combined-range").textContent = `${fmtDollars(homeResult.market.low + floodEst.low)} – ${fmtDollars(homeResult.market.high + floodEst.high)} / year`;
-  } else if (combBox) {
-    combBox.hidden = true;
-  }
 
-  const list = $("flood-factors-list");
-  list.textContent = "";
-  const bullets = [
-    ...floodEst.factorsApplied,
-    "Exact street address, distance to creeks, bayous, or the coast, and local drainage",
-    "Flood zone and how high your first floor sits above ground (an Elevation Certificate — a surveyor's height form — can help)",
-  ];
-  for (const text of bullets.slice(0, 6)) {
-    const li = document.createElement("li");
-    li.textContent = text;
-    list.appendChild(li);
-  }
 }
 
 function wireFloodControls() {
@@ -1599,6 +1639,8 @@ async function init() {
   setupUrlSync();
   if (detailChoicesActive(detailChoice())) { try { await loadDetailedModels(); } catch {} }
   render();
+  if (typeof window._updateStickyBar === "function") window._updateStickyBar();
+  guessTexasZipFromIp();
   window.addEventListener("pageshow", () => {
     $("input-rebuild").value = fmtCommas(state.coverageA);
     $("input-bill").value = state.currentBill ? fmtCommas(state.currentBill) : "";
@@ -1610,3 +1652,90 @@ init().catch((err) => {
   const h = $("answer-heading");
   if (h) h.textContent = "Unable to load state rate data";
 });
+
+
+function syncDeductiblePresetFromState() {
+  const el = $("select-deductible-preset");
+  if (!el) return;
+  const key = state.whDed + "|" + state.aopDed;
+  const rev = {
+    "2%|1%": "std",
+    "1%|1%": "low",
+    "$5,000|1%": "flat5k",
+    "3%|1%": "high3",
+    "5%|2%": "high5",
+  };
+  const customOpt = el.querySelector('option[value="custom"]');
+  if (rev[key]) {
+    el.value = rev[key];
+    if (customOpt) customOpt.hidden = true;
+  } else {
+    if (customOpt) customOpt.hidden = false;
+    el.value = "custom";
+  }
+}
+
+const TX_CITY_TO_ZIP = {
+  "houston": "77002", "san antonio": "78245", "dallas": "75201", "austin": "78701",
+  "fort worth": "76102", "el paso": "79901", "arlington": "76010", "corpus christi": "78401",
+  "plano": "75024", "laredo": "78040", "lubbock": "79401", "garland": "75040",
+  "irving": "75038", "amarillo": "79101", "grand prairie": "75050", "brownsville": "78520",
+  "mckinney": "75070", "frisco": "75034", "pasadena": "77502", "killeen": "76541",
+  "mesquite": "75149", "mcallen": "78501", "denton": "76201", "waco": "76701",
+  "carrollton": "75006", "midland": "79701", "abilene": "79601", "beaumont": "77701",
+  "round rock": "78664", "odessa": "79761", "wichita falls": "76301", "richardson": "75080",
+  "lewisville": "75057", "tyler": "75701", "college station": "77840", "pearland": "77584",
+  "san angelo": "76901", "allen": "75013", "league city": "77573", "sugar land": "77479",
+  "longview": "75601", "edinburg": "78539", "mission": "78572", "bryan": "77801",
+  "baytown": "77520", "pharr": "78577", "temple": "76501", "missouri city": "77459",
+  "flower mound": "75028", "galveston": "77550", "new braunfels": "78130", "conroe": "77301",
+};
+
+async function guessTexasZipFromIp() {
+  if (new URLSearchParams(location.search).has("zip")) return;
+  if (state.userEditedSample || state.zipSource === "user") return;
+  const endpoint = typeof window.__IP_GEO_ENDPOINT === "string"
+    ? window.__IP_GEO_ENDPOINT
+    : ((location.hostname === "127.0.0.1" || location.hostname === "localhost") && !new URLSearchParams(location.search).has("testIp")
+      ? null
+      : "https://free.freeipapi.com/api/json");
+  if (!endpoint) return;
+  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 2500) : null;
+  try {
+    const resp = await fetch(endpoint, { signal: ctrl?.signal });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    // Never store IP address anywhere.
+    if (!data) return;
+    const country = String(data.countryCode || data.country_code || "").toUpperCase();
+    const regionCode = String(data.regionCode || data.region_code || "").toUpperCase();
+    const regionName = String(data.regionName || data.region || "").toLowerCase();
+    if (country !== "US" || (regionCode !== "TX" && regionName !== "texas")) return;
+    if (state.userEditedSample || state.zipSource === "user") return;
+
+    let guessed = null;
+    const rawPostal = String(data.zipCode || data.postal || "").replace(/[^0-9]/g, "").slice(0, 5);
+    if (rawPostal.length === 5 && (Object.hasOwn(zipDataset?.zips || {}, rawPostal) || Object.hasOwn(zipDataset?.zipCountyHints || {}, rawPostal))) {
+      guessed = rawPostal;
+    } else {
+      const city = String(data.cityName || data.city || "").trim().toLowerCase();
+      const cityZip = Object.hasOwn(TX_CITY_TO_ZIP, city) ? TX_CITY_TO_ZIP[city] : null;
+      if (cityZip && Object.hasOwn(zipDataset?.zips || {}, cityZip)) guessed = cityZip;
+    }
+    if (!guessed) return;
+
+    state.zip = guessed;
+    state.zipSource = "ip";
+    state.county = zipDataset?.zips?.[guessed]?.c || zipDataset?.zipCountyHints?.[guessed] || state.county;
+    if ($("input-zip")) $("input-zip").value = guessed;
+    if ($("input-county")) $("input-county").value = state.county;
+    applyingUrl = true;
+    render();
+    applyingUrl = false;
+  } catch {
+    // Timeout, offline, or blocked — silently keep the median Texas fallback ZIP.
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}

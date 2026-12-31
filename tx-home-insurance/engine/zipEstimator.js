@@ -13,6 +13,17 @@ import { RATE_TRENDS } from "./rateTrends.js";
 
 export const RELIABILITY_LABELS = Object.freeze(["Higher", "Moderate", "Rough"]);
 
+// Policy-weighted median Texas ZIP (Bexar County, inland, median ~$3,250/yr)
+export const DEFAULT_FALLBACK_ZIP = "78245";
+
+export function isTexasZip(zip, zipDataset = null) {
+  const z = String(zip || "").trim();
+  if (!/^\d{5}$/.test(z)) return false;
+  if (zipDataset?.zips && Object.hasOwn(zipDataset.zips, z)) return true;
+  if (zipDataset?.zipCountyHints && Object.hasOwn(zipDataset.zipCountyHints, z)) return true;
+  return /^(75|76|77|78|79|733|885)/.test(z);
+}
+
 export function roundEstimate(amount) {
   if (!Number.isFinite(amount) || amount <= 0) return 0;
   if (amount >= 5000) return Math.round(amount / 100) * 100;
@@ -443,7 +454,8 @@ export function resolvePaidScale(zip, county, paidScalesDataset = PAID_SCALES) {
 }
 
 export function estimateZipMarket(input, zipDataset, profilesDataset, paidScalesDataset = PAID_SCALES, rateTrendsDataset = RATE_TRENDS) {
-  const cleanZip = String(input.zip || "75068").trim().slice(0, 5);
+  const cleanZip = String(input.zip || DEFAULT_FALLBACK_ZIP).trim().slice(0, 5);
+  const isOutOfStateZip = /^\d{5}$/.test(cleanZip) && !isTexasZip(cleanZip, zipDataset);
   const zipsObj = zipDataset.zips || {};
   const fbObj = zipDataset.countyFallback || {};
   const zipEntry = Object.hasOwn(zipsObj, cleanZip) ? zipsObj[cleanZip] : null;
@@ -480,6 +492,7 @@ export function estimateZipMarket(input, zipDataset, profilesDataset, paidScales
   const rawW = zipEntry?.w || fb?.w || {};
   const rawNW = isCoastal ? (zipEntry ? (zipEntry.nw || {}) : (fb?.nw || {})) : {};
   const coastalMedianW = isCoastal ? median(Object.values(rawW).filter((v) => v > 0)) : 0;
+  const zipSampleMedian = median(Object.entries(rawW).filter(([k, v]) => k !== "101" && v > 0).map(([, v]) => v)) || 0;
 
   // Compute TWIA standalone windstorm estimate if available on this coastal ZIP/county (or coastal statewide median)
   let twiaEstimate = null;
@@ -511,7 +524,7 @@ export function estimateZipMarket(input, zipDataset, profilesDataset, paidScales
 
     let baseW = null;
     let baseNW = null;
-    let usedFallback = locationBasis === "county-fallback";
+    let usedFallback = locationBasis !== "zip";
     let extMult = 1.0;
 
     if (isCondo) {
@@ -575,10 +588,20 @@ export function estimateZipMarket(input, zipDataset, profilesDataset, paidScales
     const insurerPaidFactor = resolveInsurerPaidFactor(id, paidScalesDataset);
     const rateTrend = resolveRateTrendFactor(id, countyUnknown ? null : county, rateTrendsDataset);
 
+    // Guard against double-discounting extreme low-tail HelpInsure samples when
+    // no per-carrier calibration factor is present.
+    let effectivePaidScale = paidScale.factor;
+    if (!paidScalesDataset?.disabled && insurerPaidFactor === 1.0 && !isCondo && zipSampleMedian > 0 && baseW != null && baseW > 0 && paidScale.factor < 1.0) {
+      const sampleRatio = baseW / zipSampleMedian;
+      if (sampleRatio < 0.55) {
+        effectivePaidScale = Math.min(1.0, paidScale.factor * (0.55 / sampleRatio));
+      }
+    }
+
     if (baseW != null && !suspiciousWind) {
       const rawSample = baseW * totalProfileMult;
       const sampleEstimate = roundEstimate(rawSample);
-      const rawEst = rawSample * rateTrend.factor * paidScale.factor * insurerPaidFactor;
+      const rawEst = rawSample * rateTrend.factor * effectivePaidScale * insurerPaidFactor;
       const estimate = roundEstimate(rawEst);
       const low = roundEstimate(rawEst * (1 - halfWidth));
       const high = roundEstimate(rawEst * (1 + halfWidth));
@@ -693,28 +716,48 @@ export function estimateZipMarket(input, zipDataset, profilesDataset, paidScales
     high: roundEstimate(quantile(samplePool, 0.75)),
   } : null;
 
-  // Current bill comparison (Finding #4) — NEVER overrides the market estimate or inflates reliability
+  // Tag basic coverage and low outliers so UI and picks treat them consistently
+  const isBasicForm = (form) => Boolean(!isCondo && form && /HO-?A/i.test(form));
+  for (const row of [...openRows, ...restrictedRows]) {
+    row.isBasicCoverage = isBasicForm(row.policyForm);
+    row.isLowOutlier = Boolean(marketMedian > 0 && row.estimate < marketMedian * 0.55);
+  }
+
+  // Unified comparable brand list (open + membership-required together, sorted by estimate)
+  const allComparableBrands = [...openRows, ...restrictedRows]
+    .sort((a, b) => a.estimate - b.estimate || a.brand.localeCompare(b.brand))
+    .map((r, idx) => ({ ...r, unifiedRank: idx + 1 }));
+
+  // Current bill comparison — ONE consistent message tied to the middle range AND lower cards
   let billComparison = null;
   if (currentBill != null && marketLow > 0 && marketHigh > 0) {
     let status = "typical";
-    let headline = "Your bill looks right in the typical range";
-    let detail = `Most comparable estimates in this area run roughly $${marketLow.toLocaleString()}–$${marketHigh.toLocaleString()}/year.`;
+    let headline = "Your bill is in the middle of typical estimates here";
+    const cheapestOpen = openRows.length ? openRows[0] : null;
+    const cheapestStandard = openRows.find((r) => !r.isBasicCoverage && !r.isLowOutlier) || cheapestOpen;
+    const lowerEstNote = cheapestOpen && currentBill - cheapestOpen.estimate >= 250
+      ? (cheapestOpen.isBasicCoverage
+        ? " Some lower-priced brands below estimate around ~$" + cheapestOpen.estimate.toLocaleString() + "/year (basic coverage — covers fewer situations than standard)."
+        : cheapestOpen.isLowOutlier
+          ? " The lowest-priced estimates below start around ~$" + cheapestOpen.estimate.toLocaleString() + "/year (check coverage details and eligibility on unusually low estimates)."
+          : " Lower-priced brands below start around ~$" + cheapestOpen.estimate.toLocaleString() + "/year.")
+      : "";
+    let detail = "Most comparable estimates in this area run $" + marketLow.toLocaleString() + "–$" + marketHigh.toLocaleString() + "/year." + lowerEstNote;
     const savingsVsMedian = roundSignedEstimate(currentBill - marketMedian);
 
     if (currentBill > marketHigh) {
       status = "high";
       const diffLow = roundEstimate(currentBill - marketHigh);
       const diffHigh = roundEstimate(currentBill - marketLow);
-      headline = "Your bill looks higher than typical estimates here";
-      detail = `Shopping around could potentially save roughly $${diffLow.toLocaleString()}–$${diffHigh.toLocaleString()}/year compared to typical estimates.`;
+      headline = "Your bill looks higher than the middle range here";
+      detail = "Most comparable estimates run $" + marketLow.toLocaleString() + "–$" + marketHigh.toLocaleString() + "/year, so a mid-range brand could save roughly $" + diffLow.toLocaleString() + "–$" + diffHigh.toLocaleString() + "/year." + lowerEstNote;
     } else if (currentBill < marketLow) {
       status = "low";
-      headline = "Your bill looks lower than typical estimates here";
-      const cheapestOpen = openRows.length ? openRows[0].estimate : null;
-      const cheaperSuffix = cheapestOpen != null && currentBill - cheapestOpen >= 250
-        ? ", though a few brands still estimate lower."
+      headline = "Your bill looks lower than the middle range here";
+      const cheaperSuffix = cheapestOpen != null && currentBill - cheapestOpen.estimate >= 250
+        ? ", though a few lower-priced brands below still estimate less."
         : ".";
-      detail = `You are paying less than most comparable estimates ($${marketLow.toLocaleString()}–$${marketHigh.toLocaleString()}/year) in this area${cheaperSuffix}`;
+      detail = "You are paying less than the middle range ($" + marketLow.toLocaleString() + "–$" + marketHigh.toLocaleString() + "/year) in this area" + cheaperSuffix;
     }
     billComparison = {
       currentBill,
@@ -722,24 +765,62 @@ export function estimateZipMarket(input, zipDataset, profilesDataset, paidScales
       headline,
       detail,
       savingsVsMedian,
+      cheapestStandardEstimate: cheapestStandard?.estimate ?? null,
     };
   }
 
-  // Top 3-4 open-market companies worth getting quotes from
-  const topPicks = openRows.slice(0, 4);
+  // Smarter 3-4 companies worth getting quotes from: price + coverage + financial strength + membership
+  const MAJOR_BRANDS = new Set([
+    "State Farm", "Progressive (ASI)", "The Hartford", "Amica", "AAA (Auto Club)",
+    "Encompass (Allstate)", "National General (Allstate)", "Liberty Mutual",
+    "Safeco (Liberty Mutual)", "Farmers", "Farmers (Mid-Century)", "Nationwide", "Travelers",
+  ]);
+  const isStrongFin = (r) => r.amBest === "A+" || r.amBest === "A++";
+  const topPicks = [];
+  const pickedBrands = new Set();
+  const addPick = (row, reason) => {
+    if (!row || pickedBrands.has(row.brand) || topPicks.length >= 4) return;
+    pickedBrands.add(row.brand);
+    topPicks.push({ ...row, pickReason: reason });
+  };
 
-  // Overall page reliability label (closed list)
+  // 1. Lowest price (prefer standard coverage, non-outlier; fall back to cheapest open)
+  const lowestStd = openRows.find((r) => !r.isBasicCoverage && !r.isLowOutlier);
+  if (lowestStd) addPick(lowestStd, "Lowest price");
+  else if (openRows[0]) addPick(openRows[0], openRows[0].isBasicCoverage ? "Basic coverage" : "Lowest price");
+
+  // 2. Big name with strong financials (A+/A++, standard coverage)
+  const strongMajor = openRows.find((r) => !pickedBrands.has(r.brand) && !r.isBasicCoverage && !r.isLowOutlier && isStrongFin(r) && MAJOR_BRANDS.has(r.brand));
+  if (strongMajor) addPick(strongMajor, "Big name, strong financials");
+
+  // 3. Another well-known major standard brand (or strong financials)
+  const secondMajor = openRows.find((r) => !pickedBrands.has(r.brand) && !r.isBasicCoverage && !r.isLowOutlier && MAJOR_BRANDS.has(r.brand));
+  if (secondMajor) addPick(secondMajor, isStrongFin(secondMajor) ? "Big name, strong financials" : "Big name, solid financials");
+
+  // 4. Competitive membership-required brand (if priced at/below marketHigh), else next best open brand
+  const isHighValOnly = (r) => /\$1M|1,000,000|high-value/i.test(r.eligibilityNote || "");
+  const bestRestricted = restrictedRows.find((r) => !pickedBrands.has(r.brand) && !(isHighValOnly(r) && coverageA < 750000) && r.estimate <= (marketHigh || Infinity));
+  if (bestRestricted) addPick(bestRestricted, "Membership required");
+  for (const r of openRows) {
+    if (topPicks.length >= 4) break;
+    if (pickedBrands.has(r.brand)) continue;
+    const reason = r.isBasicCoverage ? "Basic coverage" : (isStrongFin(r) ? "Strong financials" : "Competitive price");
+    addPick(r, reason);
+  }
+
+  // Overall page reliability label (closed list) — consistent with per-company badges
   const overallHoldoutErr = isCoastal
     ? (profilesDataset.holdoutSummary?.coastal?.medianErrPct ?? 5.0)
     : (profilesDataset.holdoutSummary?.inland?.medianErrPct ?? 3.5);
   let overallReliability = "Higher";
-  if (locationBasis !== "zip" || isExtrapolated) overallReliability = "Rough";
+  if (locationBasis !== "zip" || isCondo || isExtrapolated) overallReliability = "Rough";
   else if (isCoastal || overallHoldoutErr > 8) overallReliability = "Moderate";
 
   return {
     zip: cleanZip,
     county,
     locationBasis,
+    isOutOfStateZip,
     isCoastal,
     isCondo,
     isExtrapolated,
@@ -760,6 +841,8 @@ export function estimateZipMarket(input, zipDataset, profilesDataset, paidScales
       homeAge: isCondo ? "age not used for condo estimate" : (ageCode === "1" ? "1–9 years old" : ageCode === "2" ? "10–34 years old" : "35+ years old"),
       credit: creditCode === "1" ? "Below average" : creditCode === "3" ? "Good" : "Average",
       claims: claimCode === "2" ? "1 recent claim" : "no claims in 5 years",
+      whDed: input.whDed || "2%",
+      aopDed: input.aopDed || "1%",
       coverageA,
     },
     market: {
@@ -777,6 +860,7 @@ export function estimateZipMarket(input, zipDataset, profilesDataset, paidScales
     topPicks,
     openBrands: openRows,
     restrictedBrands: restrictedRows,
+    allComparableBrands,
     noWindBrands: noWindGrouped,
   };
 }

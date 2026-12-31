@@ -35,7 +35,7 @@ test("savingsVsBill is negative when brand estimate exceeds currentBill (e.g. 77
 test("Bill looks low detail notes when a few brands still estimate lower (75068 with $2,000 bill)", () => {
   const res = estimateZipMarket({ zip: "75068", coverageA: 350000, currentBill: 2000 }, zipData, profilesData);
   assert.equal(res.billComparison.status, "low");
-  assert.match(res.billComparison.detail, /\$[\d,]+–\$[\d,]+\/year.*a few brands still estimate lower/);
+  assert.match(res.billComparison.detail, /\$[\d,]+–\$[\d,]+\/year.*lower-priced brands below still estimate less/);
 });
 
 test("Flood reliabilityNote uses plain language instead of 'held-out' ML jargon", () => {
@@ -57,13 +57,9 @@ test("Browser: Refine Cycle 1 UI fixes (signed savings, restricted subtitle, flo
     const zipDdHidden = await b.ev("document.getElementById('zip-dropdown').hidden");
     assert.equal(zipDdHidden, true);
 
-    // 3. Switching to Restricted eligibility updates #results-sub
-    await b.click("tab-restricted");
-    const restSub = await b.text("results-sub");
-    assert.match(restSub, /restricted-eligibility brands in ZIP 77550/i);
-    await b.click("tab-open");
-    const openSub = await b.text("results-sub");
-    assert.match(openSub, /brands open to everyone in ZIP 77550/i);
+    // 3. Unified list shows all brands in ZIP 77550 including membership-required brands
+    const unifiedSub = await b.text("results-sub");
+    assert.match(unifiedSub, /comparable brands sorted low to high/i);
 
     // 4. Reliability note has no two-decimal false precision and is left-aligned
     const relNote = await b.text("overall-reliability-note");

@@ -221,6 +221,7 @@ test("Even more details: deductible, roof, material, belongings, and add-on choi
   await desk.reload();
   await desk.click("btn-more-home");
   await desk.click("btn-even-more");
+  await desk.ev("document.getElementById('btn-show-all-brands')?.click()");
   await sleep(1200);
   const rows = () => desk.ev("[...document.querySelectorAll('#open-brand-list .brand-row')].map(r => r.querySelector('.brand-title').textContent + '=' + r.querySelector('.brand-est').textContent).join('|')");
   const start = await rows();
@@ -292,7 +293,7 @@ test("Even more details: Advanced deductible lab includes add-on choices, and re
   const firstTile = await desk.ev("document.querySelector('#adv-lab-output .adv-tile-val').textContent");
   const answer = await desk.text("answer-heading");
   assert.equal(firstTile.replace(/\s+/g, " ").trim(), answer.replace(/\s+/g, " ").trim(), "standard lab tile matches the answer range");
-  assert.doesNotMatch(await desk.ev("document.querySelector('.restricted-intro').textContent"), /USAA/);
+  assert.doesNotMatch(await desk.ev("document.querySelector('.no-published-note').textContent"), /USAA/);
   await desk.click("btn-deal-clear");
   await desk.click("btn-view-simple");
   assert.deepEqual(desk.errors, []);

@@ -28,8 +28,8 @@ test("Refine Cycle 2: answer-sub clarifies typical middle range vs lowest-priced
   const b = await openBrowser({ width: 1280, height: 900 });
   try {
     const sub = await b.text("answer-sub");
-    assert.match(sub, /Typical middle range of what Texans pay in this area across \d+ brands/);
-    assert.match(sub, /Lowest-priced brands start around ~\$[\d,]+\/year/);
+    assert.match(sub, /Middle half of estimated prices across \d+ brands/);
+    assert.match(sub, /Compare your bill to this middle range/);
   } finally {
     await b.close();
   }

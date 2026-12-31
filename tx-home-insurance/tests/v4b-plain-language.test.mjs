@@ -7,7 +7,7 @@ test("Plain language across house, condo, wood, coastal, county-fallback, and ad
   const banned = [
     /Coverage A/, /\bCov\.?\s*[A-F]\b/, /\bHO(?:[- ]?[A-Z0-9]){1,2}/, /\b\d+\/yr\b/, /\bHV-\d/, /\bHW-\d/, /\bHOM-\d/, /\bTXH\.\d/,
     /\bAOP\b/, /\bTWIA\b/, /\bTDI\b/, /\bOPIC\b/, /\bAM Best\b/, /\bN\/A\b/, /\bTX\b/,
-    /perils/i, /relativit/i, /\bescrow\b/, /\$\d+[kM]\b/, /median error/
+    /perils/i, /relativit/i, /\$\d+[kM]\b/, /median error/
   ];
   try {
     await b.click("btn-view-advanced");
@@ -25,8 +25,8 @@ test("Plain language across house, condo, wood, coastal, county-fallback, and ad
         for (const re of banned) assert.doesNotMatch(text, re, zip + " " + home + " shows " + re);
         assert.match(await b.text("assumptions-text"), home === "condo" ? /Assumptions: Condo policy,/ : /Assumptions: House \(standard policy\),/);
         const accuracy = await b.text("overall-reliability-note");
-        assert.match(accuracy, /Estimates reflect what Texans typically pay in your area, adjusted to 2025/);
-        assert.match(accuracy, /not real quotes/);
+        assert.match(accuracy, /within about 20–25%/);
+        assert.match(accuracy, /not (a )?real quotes?/);
       }
     }
     assert.match(await b.text("impact-def"), /Class 4 = the toughest hail-rated shingles/);

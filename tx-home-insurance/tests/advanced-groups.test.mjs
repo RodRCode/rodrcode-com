@@ -26,7 +26,7 @@ test("Advanced groups: topic buttons, per-section reset, changed summary, and ne
     assert.equal(await b.ev("document.getElementById('btn-group-coverage').getAttribute('aria-expanded')"), "true");
 
     await b.click("btn-view-advanced");
-    for (const g of GROUPS) assert.equal(await b.ev(`document.getElementById('group-${g}').hidden`), false, "Advanced opens " + g);
+    for (const g of GROUPS) assert.equal(await b.ev(`document.getElementById('group-${g}').hidden`), true, "Advanced keeps " + g + " collapsed by default");
     await b.click("btn-view-simple");
     await sleep(1500);
 
