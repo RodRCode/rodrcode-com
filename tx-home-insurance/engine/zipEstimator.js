@@ -1,0 +1,466 @@
+/**
+ * v4 ZIP-Level Multi-Profile Texas Homeowners Insurance Estimator
+ *
+ * Uses public TDI/OPIC HelpInsure ZIP-level sample rates (2,063 Texas ZIPs,
+ * all 254 counties) and per-insurer multi-profile relativities fitted from all
+ * 252 HelpInsure profile combinations (exterior, home age, coverage, credit,
+ * claims, and condo), with reliability labels grounded in strictly held-out
+ * out-of-sample error measurements.
+ */
+
+export const RELIABILITY_LABELS = Object.freeze(["Higher", "Moderate", "Rough"]);
+
+export function roundEstimate(amount) {
+  if (!Number.isFinite(amount) || amount <= 0) return 0;
+  if (amount >= 5000) return Math.round(amount / 100) * 100;
+  return Math.round(amount / 50) * 50;
+}
+
+export function formatEffectiveDate(isoDate) {
+  if (!isoDate || typeof isoDate !== "string") return "June 1, 2025";
+  const m = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return isoDate;
+  const months = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ];
+  const monthName = months[Number(m[2]) - 1] || m[2];
+  return `${monthName} ${Number(m[3])}, ${m[1]}`;
+}
+
+function interpolateCoverageFactor(amount, rcFactors, isCondo) {
+  if (isCondo) {
+    const pts = [
+      [50000, rcFactors?.["5"] ?? 0.65],
+      [100000, rcFactors?.["6"] ?? 1.0],
+    ];
+    if (amount <= pts[0][0]) {
+      return Math.max(0.25, pts[0][1] * Math.pow(amount / pts[0][0], 0.65));
+    }
+    if (amount <= pts[1][0]) {
+      const t = (amount - pts[0][0]) / (pts[1][0] - pts[0][0]);
+      return pts[0][1] + t * (pts[1][1] - pts[0][1]);
+    }
+    // Smooth power-law extrapolation above $100k condo
+    const slope = Math.max(0.45, Math.min(0.95, Math.log(pts[1][1] / pts[0][1]) / Math.log(2)));
+    return pts[1][1] * Math.pow(amount / pts[1][0], slope);
+  }
+
+  const pts = [
+    [75000, rcFactors?.["1"] ?? 0.35],
+    [150000, rcFactors?.["2"] ?? 0.55],
+    [200000, rcFactors?.["3"] ?? 0.68],
+    [350000, rcFactors?.["4"] ?? 1.0],
+  ];
+  if (amount <= pts[0][0]) {
+    return Math.max(0.2, pts[0][1] * Math.pow(amount / pts[0][0], 0.6));
+  }
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[i + 1];
+    if (amount <= x1) {
+      const t = (amount - x0) / (x1 - x0);
+      return y0 + t * (y1 - y0);
+    }
+  }
+  // Above $350k: power-law extrapolation grounded in the $200k -> $350k elasticity
+  const y200 = Math.max(0.3, pts[2][1]);
+  const y350 = Math.max(y200 + 0.05, pts[3][1]);
+  const elasticity = Math.max(0.55, Math.min(1.05, Math.log(y350 / y200) / Math.log(350000 / 200000)));
+  return y350 * Math.pow(amount / 350000, elasticity);
+}
+
+function mapExteriorCode(exterior) {
+  const e = String(exterior || "brick").toLowerCase();
+  if (e === "wood" || e === "frame" || e === "1") return "1";
+  if (e === "stucco" || e === "hardie" || e === "2") return "2";
+  return "3"; // brick / stone default
+}
+
+function mapHomeAgeCode(yearBuilt, ratingYear = 2026) {
+  const age = Math.max(0, ratingYear - Number(yearBuilt || 2006));
+  if (age <= 9) return "1";
+  if (age <= 34) return "2";
+  return "3";
+}
+
+function mapCreditCode(creditProfile) {
+  const c = String(creditProfile || "average").toLowerCase();
+  if (c === "poor" || c === "below-average" || c === "1") return "1";
+  if (c === "good" || c === "excellent" || c === "3") return "3";
+  return "2"; // average default (Finding #9)
+}
+
+function computeAdvancedAdjustment(input) {
+  // Subtle, transparent adjustments when the user customizes Advanced options
+  // away from the standard HelpInsure assumptions (1% AOP / 2% wind-hail, ~10yr roof, no extra discounts)
+  let mult = 1.0;
+
+  // Deductibles
+  const aop = String(input.aopDed || "1%");
+  const aopMap = { "$1,000": 1.06, "1%": 1.0, "$2,500": 1.02, "$5,000": 0.94, "2%": 0.92, "3%": 0.87, "5%": 0.81, "$10,000": 0.85 };
+  if (aopMap[aop]) mult *= aopMap[aop];
+
+  const wh = String(input.whDed || "2%");
+  const whMap = { "1%": 1.09, "$5,000": 1.02, "2%": 1.0, "$10,000": 0.93, "3%": 0.92, "5%": 0.84 };
+  if (whMap[wh]) mult *= whMap[wh];
+
+  // Roof age & impact class
+  const roofAgeNum = input.roofAge === "30+" ? 30 : Number(input.roofAge ?? 10);
+  if (Number.isFinite(roofAgeNum)) {
+    if (roofAgeNum <= 2) mult *= 0.91;
+    else if (roofAgeNum <= 5) mult *= 0.95;
+    else if (roofAgeNum <= 10) mult *= 1.0;
+    else if (roofAgeNum <= 15) mult *= 1.05;
+    else if (roofAgeNum <= 20) mult *= 1.11;
+    else mult *= 1.16;
+  }
+
+  const impact = Number(input.impactClass ?? 0);
+  if (impact === 4) mult *= 0.88;
+  else if (impact === 3) mult *= 0.94;
+
+  // Optional bundle / protective discounts
+  const d = input.discounts || {};
+  if (d.autoHomeBasic) mult *= 0.92;
+  if (d.loyalty60Mo) mult *= 0.97;
+  if (d.connectedHome) mult *= 0.97;
+
+  return mult;
+}
+
+function median(arr) {
+  if (!arr.length) return 0;
+  const s = [...arr].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+function quantile(arr, q) {
+  if (!arr.length) return 0;
+  const s = [...arr].sort((a, b) => a - b);
+  const pos = (s.length - 1) * q;
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  if (lo === hi) return s[lo];
+  return s[lo] + (s[hi] - s[lo]) * (pos - lo);
+}
+
+/**
+ * Detect whether a coastal ZIP's "with_wind" sample rate is anomalously low
+ * (likely excludes wind/hail in practice, e.g. <55% of coastal median AND <65%
+ * of the carrier's own inland baseline).
+ */
+function isSuspiciousCoastalWindRate(rate, noWindRate, carrierInlandMedian, coastalMedian) {
+  if (!rate || rate <= 0) return false;
+  if (carrierInlandMedian > 0 && rate < carrierInlandMedian * 0.78) return true;
+  if (coastalMedian > 0 && rate < coastalMedian * 0.42) return true;
+  if (noWindRate > 0 && (rate - noWindRate) < 1200) return true;
+  return false;
+}
+
+let cachedInlandMedians = null;
+function getInlandMedians(zipDataset) {
+  if (cachedInlandMedians && cachedInlandMedians._src === zipDataset) return cachedInlandMedians.map;
+  const buckets = {};
+  for (const entry of Object.values(zipDataset.zips || {})) {
+    if (entry.nw && Object.keys(entry.nw).length > 0) continue; // inland only
+    for (const [id, val] of Object.entries(entry.w || {})) {
+      if (val > 0) {
+        (buckets[id] ??= []).push(val);
+      }
+    }
+  }
+  const map = {};
+  for (const [id, arr] of Object.entries(buckets)) {
+    map[id] = median(arr);
+  }
+  cachedInlandMedians = { _src: zipDataset, map };
+  return map;
+}
+
+export function estimateZipMarket(input, zipDataset, profilesDataset) {
+  const cleanZip = String(input.zip || "75068").trim().slice(0, 5);
+  const zipsObj = zipDataset.zips || {};
+  const fbObj = zipDataset.countyFallback || {};
+  const zipEntry = Object.hasOwn(zipsObj, cleanZip) ? zipsObj[cleanZip] : null;
+  const reqCounty = typeof input.county === "string" && Object.hasOwn(fbObj, input.county) ? input.county : null;
+  const county = zipEntry?.c || reqCounty || "Denton";
+  const fb = Object.hasOwn(fbObj, county) ? fbObj[county] : (fbObj["Denton"] || {});
+  const locationBasis = zipEntry ? "zip" : "county-fallback";
+
+  const isCondo = String(input.homeType || "house").toLowerCase() === "condo";
+  const extCode = mapExteriorCode(input.exterior);
+  const ageCode = mapHomeAgeCode(input.yearBuilt, input.ratingYear ?? 2026);
+  const creditCode = mapCreditCode(input.creditProfile);
+  const claimCode = input.discounts?.claimsFree === false ? "2" : "1";
+  const coverageA = Number(input.coverageA || (isCondo ? 100000 : 350000));
+  const currentBill = Number(input.currentBill || 0) > 0 ? Number(input.currentBill) : null;
+  const advMult = input.applyAdvancedAdjustments ? computeAdvancedAdjustment(input) : 1.0;
+
+  const isCoastal = Boolean(
+    (zipEntry?.nw && Object.keys(zipEntry.nw).length > 0) ||
+    (fb?.nw && Object.keys(fb.nw).length > 0)
+  );
+  const isExtrapolated = isCondo ? coverageA > 150000 : coverageA > 450000;
+
+  const inlandMedians = getInlandMedians(zipDataset);
+  const rawW = zipEntry?.w || fb?.w || {};
+  const rawNW = zipEntry?.nw || fb?.nw || {};
+  const coastalMedianW = isCoastal ? median(Object.values(rawW).filter((v) => v > 0)) : 0;
+
+  // Compute TWIA standalone windstorm estimate if available on this coastal ZIP/county (or coastal statewide median)
+  let twiaEstimate = null;
+  let twiaBase = isCondo
+    ? (fb?.cw?.["101"] || null)
+    : (zipEntry?.w?.["101"] || fb?.w?.["101"] || null);
+  if (!twiaBase && isCoastal) {
+    const twiaVals = Object.values(zipDataset.zips || {}).map((e) => e.w?.["101"]).filter((v) => v > 0);
+    if (twiaVals.length > 0) twiaBase = median(twiaVals);
+  }
+  if (twiaBase && twiaBase > 0) {
+    const twiaPf = profilesDataset.profileFactors?.["101"];
+    const rcF = interpolateCoverageFactor(coverageA, isCondo ? twiaPf?.condoRc : twiaPf?.rc, isCondo);
+    const extF = isCondo ? (twiaPf?.condoExt?.[extCode] ?? 1.0) : (twiaPf?.ext?.[extCode] ?? 1.0);
+    const ageF = isCondo ? 1.0 : (twiaPf?.age?.[ageCode] ?? 1.0);
+    twiaEstimate = roundEstimate(twiaBase * rcF * extF * ageF);
+  }
+
+  const allCarrierRows = [];
+  const noWindRows = [];
+
+  for (const [id, meta] of Object.entries(zipDataset.insurers || {})) {
+    if (meta.isTwia || id === "101") continue;
+
+    const pfMap = profilesDataset.profileFactors || {};
+    const hoMap = profilesDataset.holdoutSummary?.byInsurer || {};
+    const pf = Object.hasOwn(pfMap, id) ? pfMap[id] : {};
+    const holdout = Object.hasOwn(hoMap, id) ? hoMap[id] : null;
+
+    let baseW = null;
+    let baseNW = null;
+    let usedFallback = locationBasis === "county-fallback";
+    let extMult = 1.0;
+
+    if (isCondo) {
+      baseW = fb?.cw?.[id] ?? null;
+      baseNW = fb?.cnw?.[id] ?? null;
+      usedFallback = true; // Condo base is county-representative ZIP
+      extMult = pf.condoExt?.[extCode] ?? 1.0;
+    } else {
+      baseW = zipEntry?.w?.[id] ?? fb?.w?.[id] ?? null;
+      baseNW = zipEntry?.nw?.[id] ?? fb?.nw?.[id] ?? null;
+      if (zipEntry && !zipEntry.w?.[id] && fb?.w?.[id]) usedFallback = true;
+      extMult = pf.ext?.[extCode] ?? 1.0;
+
+      // Frame-only carriers (e.g. Travelers 204): use county Frame baseline when user picks wood/frame!
+      if (!baseW && !baseNW && extCode === "1") {
+        baseW = fb?.fw?.[id] ?? null;
+        baseNW = fb?.fnw?.[id] ?? null;
+        if (baseW || baseNW) {
+          usedFallback = true;
+          extMult = 1.0;
+        }
+      }
+    }
+
+    if (!baseW && !baseNW) continue;
+
+    const rcMult = interpolateCoverageFactor(coverageA, isCondo ? pf.condoRc : pf.rc, isCondo);
+    const ageMult = isCondo ? 1.0 : (pf.age?.[ageCode] ?? 1.0);
+    const creditMult = isCondo ? (pf.condoCredit?.[creditCode] ?? 1.0) : (pf.credit?.[creditCode] ?? 1.0);
+    const claimMult = isCondo ? (pf.condoClaim?.[claimCode] ?? 1.0) : (pf.claim?.[claimCode] ?? 1.0);
+    const totalProfileMult = extMult * ageMult * rcMult * creditMult * claimMult * advMult;
+
+    // Reliability grounded strictly in measured holdout error (NEVER inflated by currentBill!)
+    const medErr = isCoastal
+      ? (holdout?.coastalMedianErrPct ?? holdout?.medianErrPct ?? 15)
+      : (holdout?.inlandMedianErrPct ?? holdout?.medianErrPct ?? 10);
+
+    let reliability = "Moderate";
+    if (!usedFallback && !isCoastal && !isExtrapolated && medErr <= 8) {
+      reliability = "Higher";
+    } else if (usedFallback || isExtrapolated || medErr > 18 || (isCoastal && medErr > 12)) {
+      reliability = "Rough";
+    }
+
+    // Range width grounded in measured holdout error, widened for coastal & extrapolated homes
+    const baseHalf = Math.max(0.10, Math.min(0.32, (medErr / 100) * 1.6 + 0.06));
+    const coastalPad = isCoastal ? 0.08 : 0;
+    const fallbackPad = usedFallback ? 0.05 : 0;
+    const extrapPad = isExtrapolated ? 0.08 : 0;
+    const halfWidth = Math.min(0.45, baseHalf + coastalPad + fallbackPad + extrapPad);
+
+    // Check if wind-included is missing OR suspiciously low on a coastal ZIP
+    const suspiciousWind = isCoastal && baseW != null && isSuspiciousCoastalWindRate(baseW, baseNW || 0, inlandMedians[id] || 0, coastalMedianW);
+
+    if (baseW != null && !suspiciousWind) {
+      const rawEst = baseW * totalProfileMult;
+      const estimate = roundEstimate(rawEst);
+      const low = roundEstimate(rawEst * (1 - halfWidth));
+      const high = roundEstimate(rawEst * (1 + halfWidth));
+      const savingsVsBill = currentBill != null ? roundEstimate(currentBill - estimate) : null;
+
+      allCarrierRows.push({
+        insurerId: id,
+        modelId: meta.modelId,
+        brand: meta.brand,
+        legalName: meta.legalName,
+        restricted: Boolean(meta.restricted),
+        eligibilityNote: meta.eligibilityNote || null,
+        policyForm: isCondo ? (meta.condoForm || "HO-6") : (meta.houseForm || "HO-3"),
+        amBest: meta.amBest || null,
+        complaintIndex: meta.complaintIndex ?? null,
+        estimate,
+        low,
+        high,
+        savingsVsBill,
+        reliability,
+        holdoutErrPct: Number(medErr.toFixed(1)),
+        locationBasis: usedFallback ? "county-fallback" : "zip",
+        windIncluded: true,
+        likelyNoWind: false,
+      });
+    } else {
+      // No-wind or likely-no-wind coastal policy — keep out of comparable ranking!
+      const rawBase = baseNW ?? baseW;
+      const rawEst = rawBase * totalProfileMult;
+      const policyOnly = roundEstimate(rawEst);
+      const combinedWithTwia = twiaEstimate ? roundEstimate(policyOnly + twiaEstimate) : null;
+      const savingsVsBill = currentBill != null && combinedWithTwia != null
+        ? roundEstimate(currentBill - combinedWithTwia)
+        : null;
+
+      noWindRows.push({
+        insurerId: id,
+        modelId: meta.modelId,
+        brand: meta.brand,
+        legalName: meta.legalName,
+        restricted: Boolean(meta.restricted),
+        eligibilityNote: meta.eligibilityNote || null,
+        policyForm: isCondo ? (meta.condoForm || "HO-6") : (meta.houseForm || "HO-3"),
+        amBest: meta.amBest || null,
+        complaintIndex: meta.complaintIndex ?? null,
+        estimate: policyOnly,
+        twiaEstimate,
+        combinedWithTwia,
+        savingsVsBill,
+        reliability: "Rough",
+        holdoutErrPct: Number(medErr.toFixed(1)),
+        locationBasis: usedFallback ? "county-fallback" : "zip",
+        windIncluded: false,
+        likelyNoWind: Boolean(suspiciousWind),
+        reason: suspiciousWind
+          ? "Coastal sample price is unusually low and likely excludes wind/hail (separate TWIA policy needed)"
+          : "Excludes wind/hail coverage in this coastal ZIP (separate TWIA policy needed)",
+      });
+    }
+  }
+
+  // Group by consumer brand name (Finding #6) — one row per brand, keeping cheapest comparable affiliate
+  function groupByBrand(rows) {
+    const byBrand = new Map();
+    for (const r of rows) {
+      const existing = byBrand.get(r.brand);
+      if (!existing) {
+        byBrand.set(r.brand, { ...r, affiliates: [r] });
+      } else {
+        existing.affiliates.push(r);
+        if (r.estimate < existing.estimate) {
+          const affiliates = existing.affiliates;
+          byBrand.set(r.brand, { ...r, affiliates });
+        }
+      }
+    }
+    const grouped = [...byBrand.values()].sort((a, b) => a.estimate - b.estimate || a.brand.localeCompare(b.brand));
+    grouped.forEach((g, idx) => {
+      g.rank = idx + 1;
+      g.affiliateCount = g.affiliates.length;
+    });
+    return grouped;
+  }
+
+  const openRows = groupByBrand(allCarrierRows.filter((r) => !r.restricted));
+  const restrictedRows = groupByBrand(allCarrierRows.filter((r) => r.restricted));
+  const noWindGrouped = groupByBrand(noWindRows);
+
+  // Market typical range from comparable open-market brands (25th to 75th percentile, rounded)
+  const pricePool = openRows.length >= 3 ? openRows.map((r) => r.estimate) : allCarrierRows.map((r) => r.estimate);
+  const marketLow = roundEstimate(quantile(pricePool, 0.25));
+  const marketMedian = roundEstimate(quantile(pricePool, 0.50));
+  const marketHigh = roundEstimate(quantile(pricePool, 0.75));
+
+  // Current bill comparison (Finding #4) — NEVER overrides the market estimate or inflates reliability
+  let billComparison = null;
+  if (currentBill != null && marketLow > 0 && marketHigh > 0) {
+    let status = "typical";
+    let headline = "Your bill looks right in the typical range";
+    let detail = `Most comparable estimates in this area run roughly $${marketLow.toLocaleString()}–$${marketHigh.toLocaleString()}/yr.`;
+    const savingsVsMedian = roundEstimate(currentBill - marketMedian);
+
+    if (currentBill > marketHigh) {
+      status = "high";
+      const diffLow = roundEstimate(currentBill - marketHigh);
+      const diffHigh = roundEstimate(currentBill - marketLow);
+      headline = "Your bill looks higher than typical estimates here";
+      detail = `Shopping around could potentially save roughly $${diffLow.toLocaleString()}–$${diffHigh.toLocaleString()}/yr compared to typical estimates.`;
+    } else if (currentBill < marketLow) {
+      status = "low";
+      headline = "Your bill looks lower than typical estimates here";
+      detail = `You are paying less than most comparable estimates ($${marketLow.toLocaleString()}–$${marketHigh.toLocaleString()}/yr) in this area.`;
+    }
+    billComparison = {
+      currentBill,
+      status,
+      headline,
+      detail,
+      savingsVsMedian,
+    };
+  }
+
+  // Top 3-4 open-market companies worth getting quotes from
+  const topPicks = openRows.slice(0, 4);
+
+  // Overall page reliability label (closed list)
+  const overallHoldoutErr = isCoastal
+    ? (profilesDataset.holdoutSummary?.coastal?.medianErrPct ?? 5.0)
+    : (profilesDataset.holdoutSummary?.inland?.medianErrPct ?? 3.5);
+  let overallReliability = "Higher";
+  if (locationBasis === "county-fallback" || isExtrapolated) overallReliability = "Rough";
+  else if (isCoastal || overallHoldoutErr > 8) overallReliability = "Moderate";
+
+  return {
+    zip: cleanZip,
+    county,
+    locationBasis,
+    isCoastal,
+    isCondo,
+    isExtrapolated,
+    effectiveDate: zipDataset.effectiveDate,
+    effectiveDateFormatted: formatEffectiveDate(zipDataset.effectiveDate),
+    assumptions: {
+      homeType: isCondo ? "Condo (HO-6)" : "House (HO-3)",
+      exterior: extCode === "1" ? "Wood / Frame" : extCode === "2" ? "Stucco / Hardie" : "Brick / Stone",
+      homeAge: isCondo ? "N/A (condo)" : (ageCode === "1" ? "1–9 years old" : ageCode === "2" ? "10–34 years old" : "35+ years old"),
+      credit: creditCode === "1" ? "Below average" : creditCode === "3" ? "Good" : "Average",
+      claims: claimCode === "2" ? "1 recent claim" : "Claim-free (5 yrs)",
+      coverageA,
+    },
+    market: {
+      low: marketLow,
+      median: marketMedian,
+      high: marketHigh,
+      comparableBrandCount: openRows.length,
+      restrictedBrandCount: restrictedRows.length,
+      noWindBrandCount: noWindGrouped.length,
+      twiaEstimate,
+      overallReliability,
+      holdoutMedianErrPct: overallHoldoutErr,
+    },
+    billComparison,
+    topPicks,
+    openBrands: openRows,
+    restrictedBrands: restrictedRows,
+    noWindBrands: noWindGrouped,
+  };
+}

@@ -544,7 +544,7 @@ test("Public HTML and app.js use neutral presentation and neutral model data", (
   assert.ok(!/\b[A-Z]{4}-G?\d{9}\b/i.test(html), "No tracking IDs in index.html");
   assert.ok(!/vs\. [^<]+ · Featured/i.test(html), "No featured carrier in index.html");
   for (const m of app.matchAll(/\.\/data\/([\w.-]+\.json)/g)) {
-    assert.ok(/^(?:model-\d+(?:-tables)?|helpinsure-sample-rates|manifest|tx-counties|validation-status)\.json$/.test(m[1]), "Neutral JSON fetches in app.js");
+    assert.ok(/^(?:model-\d+(?:-tables)?|helpinsure-sample-rates|helpinsure-zips|helpinsure-profiles|manifest|tx-counties|validation-status)\.json$/.test(m[1]), "Neutral JSON fetches in app.js");
   }
   const forbidden = ["fil" + "ing", "SER" + "FF", "TDI-" + "relativity"];
   for (const word of forbidden) {

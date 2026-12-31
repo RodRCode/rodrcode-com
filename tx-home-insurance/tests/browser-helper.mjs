@@ -94,7 +94,7 @@ export async function openBrowser({ width = 1280, height = 900 } = {}) {
     const ready = async () => {
       for (let i = 0; i < 150; i++) {
         try {
-          if (await ev("!window.__oldPage && !!document.getElementById('compare-loading-pill') && document.getElementById('compare-loading-pill').textContent.includes('28 insurers ready')")) return;
+          if (await ev("!window.__oldPage && document.querySelectorAll('#open-brand-list .brand-row').length > 0")) return;
         } catch {}
         await sleep(100);
       }

@@ -18,3 +18,4 @@ export * from "./carriers/model-07.js";
 export * from "./carriers/model-08.js";
 export * from "./carriers/model-09.js";
 export * from "./carriers/estimated-carrier.js";
+export * from "./zipEstimator.js";
