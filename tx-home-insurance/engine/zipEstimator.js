@@ -1,3 +1,4 @@
+import { RATING_CURVES } from "./ratingCurves.js";
 /**
  * v4 ZIP-Level Multi-Profile Texas Homeowners Insurance Estimator
  *
@@ -97,19 +98,75 @@ function mapCreditCode(creditProfile) {
   return "2"; // average default (Finding #9)
 }
 
+
+function interpolateCurvePoints(pts, x) {
+  if (!pts || !pts.length) return 1;
+  if (x <= pts[0][0]) return pts[0][1];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[i + 1];
+    if (x <= x1) {
+      const t = (x - x0) / (x1 - x0);
+      return y0 + t * (y1 - y0);
+    }
+  }
+  const a = pts[pts.length - 2];
+  const b = pts[pts.length - 1];
+  if (!a || !b || b[0] === a[0]) return pts[pts.length - 1][1];
+  return b[1] + (b[1] - a[1]) * (x - b[0]) / (b[0] - a[0]);
+}
+
+function territoryForZip(zip, fallbackZip) {
+  const table = RATING_CURVES.zips || {};
+  if (zip && Object.hasOwn(table, zip)) return table[zip];
+  if (fallbackZip && Object.hasOwn(table, fallbackZip)) return table[fallbackZip];
+  return [1, 1, 1, 1, 1];
+}
+
+function perilTerritory(peril, terr) {
+  // model-09 ZIP factors: fire, water, wind, other, hurricane
+  if (peril === "Fire" || peril === "Wildfire") return terr[0] ?? 1;
+  if (peril === "Water") return terr[1] ?? 1;
+  if (peril === "Other Wind and Hail" || peril === "Severe Thunderstorm" || peril === "Winter Storm") return terr[2] ?? 1;
+  if (peril === "Hurricane") return terr[4] ?? 1;
+  return terr[3] ?? 1;
+}
+
+function ratingIndex(zip, fallbackZip, coverageA, aopDed, whDed) {
+  const terr = territoryForZip(zip, fallbackZip);
+  const whSet = new Set(RATING_CURVES.windHailPerils || []);
+  let sum = Number(RATING_CURVES.expenseFee) || 0;
+  for (const peril of Object.keys(RATING_CURVES.baseRates || {})) {
+    const ded = whSet.has(peril) ? whDed : aopDed;
+    const table = RATING_CURVES.curves?.[peril] || {};
+    const curve = Object.hasOwn(table, ded) ? table[ded] : (table["1%"] || Object.values(table)[0]);
+    const base = Number(RATING_CURVES.baseRates[peril]) || 0;
+    sum += base * perilTerritory(peril, terr) * interpolateCurvePoints(curve, coverageA);
+  }
+  return sum;
+}
+
+function deductibleRelativity(zip, fallbackZip, coverageA, aopDed, whDed) {
+  const base = ratingIndex(zip, fallbackZip, coverageA, "1%", "2%");
+  const cur = ratingIndex(zip, fallbackZip, coverageA, aopDed || "1%", whDed || "2%");
+  if (!(base > 0) || !(cur > 0) || !Number.isFinite(base) || !Number.isFinite(cur)) return 1;
+  return Math.max(0.35, Math.min(2.5, cur / base));
+}
+
+function largeHomeCoverageFactor(zip, fallbackZip, coverageA, existingFactor) {
+  if (!(coverageA > 350000)) return existingFactor;
+  const at350 = ratingIndex(zip, fallbackZip, 350000, "1%", "2%");
+  const atCov = ratingIndex(zip, fallbackZip, coverageA, "1%", "2%");
+  if (!(at350 > 0) || !(atCov > 0)) return existingFactor;
+  return atCov / at350;
+}
+
 function computeAdvancedAdjustment(input) {
   // Subtle, transparent adjustments when the user customizes Advanced options
   // away from the standard HelpInsure assumptions (1% AOP / 2% wind-hail, ~10yr roof, no extra discounts)
   let mult = 1.0;
 
-  // Deductibles
-  const aop = String(input.aopDed || "1%");
-  const aopMap = { "$1,000": 1.06, "1%": 1.0, "$2,500": 1.02, "$5,000": 0.94, "2%": 0.92, "3%": 0.87, "5%": 0.81, "$10,000": 0.85 };
-  if (aopMap[aop]) mult *= aopMap[aop];
-
-  const wh = String(input.whDed || "2%");
-  const whMap = { "1%": 1.09, "$5,000": 1.02, "2%": 1.0, "$10,000": 0.93, "3%": 0.92, "5%": 0.84 };
-  if (whMap[wh]) mult *= whMap[wh];
+  // Deductibles are applied separately, using the dwelling amount and detailed deductible curves.
 
   // Roof age & impact class
   const roofAgeNum = input.roofAge === "30+" ? 30 : Number(input.roofAge ?? 10);
@@ -331,11 +388,14 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
 
     if (!baseW && !baseNW) continue;
 
-    const rcMult = interpolateCoverageFactor(coverageA, isCondo ? pf.condoRc : pf.rc, isCondo);
+    let rcMult = interpolateCoverageFactor(coverageA, isCondo ? pf.condoRc : pf.rc, isCondo);
+    const curveZip = zipEntry ? cleanZip : (fb?.z || cleanZip);
+    if (!isCondo) rcMult = largeHomeCoverageFactor(curveZip, fb?.z, coverageA, rcMult);
+    const dedMult = deductibleRelativity(curveZip, fb?.z, coverageA, input.aopDed || "1%", input.whDed || "2%");
     const ageMult = isCondo ? 1.0 : (pf.age?.[ageCode] ?? 1.0);
     const creditMult = isCondo ? (pf.condoCredit?.[creditCode] ?? 1.0) : (pf.credit?.[creditCode] ?? 1.0);
     const claimMult = isCondo ? (pf.condoClaim?.[claimCode] ?? 1.0) : (pf.claim?.[claimCode] ?? 1.0);
-    const totalProfileMult = extMult * ageMult * rcMult * creditMult * claimMult * advMult;
+    const totalProfileMult = extMult * ageMult * rcMult * creditMult * claimMult * advMult * dedMult;
 
     // Reliability grounded strictly in measured holdout error (NEVER inflated by currentBill!)
     const medErr = isCoastal
