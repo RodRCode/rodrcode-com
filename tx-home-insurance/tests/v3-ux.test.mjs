@@ -68,7 +68,7 @@ test("v3 UX & From-Scratch checks on mobile (390x844) and desktop (1280x900)", {
       assert.equal(await b.value("input-zip"), "77573");
       assert.equal(await b.visible("twia-banner"), true, "TWIA banner visible for Galveston");
       assert.match(await b.text("twia-banner-body"), /Texas Windstorm Insurance Association/);
-      assert.match(await b.text("estimated-results"), /Wind\/hail may be separate \(TWIA\)/);
+      assert.match(await b.text("estimated-results"), /Wind & hail may need a separate policy/);
       // Desktop comparison table must also carry the wind label
       const deskWindCount = await b.ev("document.querySelectorAll('#estimated-results .est-table .pill-wind').length");
       assert.ok(deskWindCount >= 3, "Desktop table must show wind pills for coastal rows, got " + deskWindCount);

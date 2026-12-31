@@ -780,7 +780,7 @@ function renderGroupRows(containerEl, rows, isEstimatedGroup) {
           : "Range " + fmtRange(r.range);
         const meta =
           policyExceptionPill(r.formGroup) +
-          (r.windExcluded ? '<span class="pill pill-wind">Wind/hail may be separate (TWIA)</span>' : "") +
+          (r.windExcluded ? '<span class="pill pill-wind">Wind & hail may need a separate policy</span>' : "") +
           (showConfidence ? '<span class="pill ' + confidenceClass(r.confidence) + '">' + escapeHtml(confOf(r)) + "</span>" : "") +
           (r.amBest ? '<span class="pill pill-neutral">Financial strength ' + escapeHtml(r.amBest) + "</span>" : "");
         return (
@@ -825,7 +825,7 @@ function renderGroupRows(containerEl, rows, isEstimatedGroup) {
           escapeHtml(r.insurer) +
           "</strong>" +
           (r.isSelected ? ' <span class="pill pill-form">Selected</span>' : "") +
-          (r.windExcluded ? ' <span class="pill pill-wind">Wind/hail may be separate (TWIA)</span>' : "") +
+          (r.windExcluded ? ' <span class="pill pill-wind">Wind & hail may need a separate policy</span>' : "") +
           (r.eligibilityNote ? '<div class="field-help">' + escapeHtml(r.eligibilityNote) + "</div>" : "") +
           "</td>" +
           (showPolicy ? "<td>" + policyExceptionPill(r.formGroup) + "</td>" : "") +
@@ -874,13 +874,12 @@ function renderMarketRangeAndDrivers(comp, input, anchor, activeCal) {
       twiaEl.classList.remove("hidden");
       twiaTitle.textContent = "Coastal windstorm coverage (" + comp.county + " County)";
       twiaBody.textContent =
-        comp.county + " County is eligible for the Texas Windstorm Insurance Association (TWIA). " +
-        "Our county baselines use the state's wind-included sample prices, though HelpInsure also publishes separate wind-excluded coastal rates for TWIA areas. A few insurers below have unusually low coastal sample prices and are labeled 'Wind/hail may be separate (TWIA).' Always confirm whether a quote includes windstorm coverage or requires a separate TWIA policy.";
+        "In " + comp.county + " County, wind and hail coverage is often bought separately from the state's windstorm pool (the Texas Windstorm Insurance Association). The prices here include wind and hail. A few insurers marked 'Wind & hail may need a separate policy' look unusually cheap because their price may leave it out. Always ask whether a quote includes wind and hail.";
     } else if (comp.twia === "partial") {
       twiaEl.classList.remove("hidden");
       twiaTitle.textContent = "Coastal windstorm note (east Harris County)";
       twiaBody.textContent =
-        "Parts of Harris County east of Highway 146 are eligible for the Texas Windstorm Insurance Association (TWIA). If your home is east of Hwy 146, ask whether wind and hail coverage is included in the policy or bought separately through TWIA.";
+        "If your home is east of Highway 146, wind and hail coverage may need to be bought separately from the state's windstorm pool. Ask whether a quote includes wind and hail.";
     } else {
       twiaEl.classList.add("hidden");
     }
