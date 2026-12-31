@@ -30,7 +30,13 @@ const state = {
   },
   roofMaterial: "asphalt",
   covCPct: 50,
-  addOns: { earthquake: false, slab: false, waterDamage: false, mold: false },
+  addOns: { earthquake: false, slab: false, waterDamage: false, mold: false, homeProtector: false, technology: false },
+  liability: 300000,
+  medPay: 5000,
+  otherStructuresPct: 10,
+  lossOfUsePct: 20,
+  insuredPct: 100,
+  multiProduct: { bank: false, vpp: false },
   dealMode: "sync", // "sync" | "generic"
   activeTab: "open", // "open" | "restricted"
   showAllOpen: false,
@@ -269,6 +275,15 @@ function detailChoice() {
     slab: state.addOns.slab,
     waterDamage: state.addOns.waterDamage,
     mold: state.addOns.mold,
+    homeProtector: state.addOns.homeProtector,
+    technology: state.addOns.technology,
+    liability: state.liability,
+    medPay: state.medPay,
+    otherStructuresPct: state.otherStructuresPct,
+    lossOfUsePct: state.lossOfUsePct,
+    insuredPct: state.insuredPct,
+    multiProductBank: state.multiProduct.bank,
+    multiProductVpp: state.multiProduct.vpp,
   };
 }
 
@@ -355,7 +370,7 @@ function renderDetailStatus(result) {
   const st = result.detailStatus;
   if (!st || !st.active) { el.textContent = ""; return; }
   if (st.condo) {
-    el.textContent = "Roof material, belongings limits, and add-on coverages are not included in condo estimates.";
+    el.textContent = "Coverage amounts, roof material, and add-on coverages are not included in condo estimates.";
   } else if (!detailedModelsReady()) {
     el.textContent = "Loading detailed pricing for these choices…";
   } else {
@@ -366,6 +381,8 @@ function renderDetailStatus(result) {
 function render() {
   if (!zipDataset || !profilesDataset) return;
   const result = applyDetailChoices(estimateZipMarket(buildInput(), zipDataset, profilesDataset), buildInput());
+  updateChangedSummary();
+  syncUrl();
   if (!zipDataset.zips?.[state.zip]) {
     const shown = result.countyUnknown ? "" : result.county;
     if ($("input-county").value !== shown && document.activeElement !== $("input-county")) $("input-county").value = shown;
@@ -549,6 +566,247 @@ function render() {
 // =========================================================================
 // PICKERS, FIRST-TAP HELP, STICKY BAR, AND EVENT WIRING
 // =========================================================================
+
+// ---- Advanced topic groups, changed-settings summary, and URL / back-button sync ----
+const ADV_DEFAULTS = {
+  yearBuilt: 2006, claimsFree: true, covCPct: 50, liability: 300000, medPay: 5000,
+  otherStructuresPct: 10, lossOfUsePct: 20, whDed: "2%", aopDed: "1%", impactClass: 0, roofAge: 10,
+  roofMaterial: "asphalt", connectedHome: false, autoHomeBasic: false, loyalty60Mo: false,
+  earthquake: false, slab: false, waterDamage: false, mold: false, homeProtector: false, technology: false,
+  insuredPct: 100, bank: false, vpp: false,
+};
+const GROUP_FIELDS = {
+  coverage: ["covCPct", "liability", "medPay", "otherStructuresPct", "lossOfUsePct"],
+  deductibles: ["whDed", "aopDed"],
+  roof: ["impactClass", "roofAge", "roofMaterial"],
+  home: ["connectedHome"],
+  discounts: ["autoHomeBasic", "loyalty60Mo"],
+  addons: ["earthquake", "slab", "waterDamage", "mold", "homeProtector", "technology"],
+  other: ["insuredPct", "bank", "vpp"],
+};
+const GROUP_TITLES = { coverage: "Your coverage amounts", deductibles: "Deductibles", roof: "Roof", home: "Home features & safety", discounts: "Discounts", addons: "Add-on coverages", other: "Other" };
+
+function advValue(key) {
+  if (key === "connectedHome" || key === "autoHomeBasic" || key === "loyalty60Mo") return state.discounts[key];
+  if (key === "bank" || key === "vpp") return state.multiProduct[key];
+  if (key in state.addOns) return state.addOns[key];
+  return state[key];
+}
+function advSet(key, value) {
+  if (key === "connectedHome" || key === "autoHomeBasic" || key === "loyalty60Mo") state.discounts[key] = value;
+  else if (key === "bank" || key === "vpp") state.multiProduct[key] = value;
+  else if (key in state.addOns) state.addOns[key] = value;
+  else state[key] = value;
+}
+function changedKeys() {
+  const keys = [];
+  for (const list of Object.values(GROUP_FIELDS)) {
+    for (const k of list) if (advValue(k) !== ADV_DEFAULTS[k]) keys.push(k);
+  }
+  if (state.yearBuilt !== ADV_DEFAULTS.yearBuilt) keys.push("yearBuilt");
+  if (state.claimsFree !== ADV_DEFAULTS.claimsFree) keys.push("claimsFree");
+  return keys;
+}
+function updateChangedSummary() {
+  const el = $("settings-changed");
+  if (!el) return;
+  const n = changedKeys().length;
+  el.hidden = n === 0;
+  el.textContent = n === 0 ? "" : n + (n === 1 ? " setting changed" : " settings changed") + " from the standard home";
+  for (const [g, list] of Object.entries(GROUP_FIELDS)) {
+    const btn = $("btn-group-" + g);
+    if (!btn) continue;
+    const c = list.filter((k) => advValue(k) !== ADV_DEFAULTS[k]).length;
+    const open = btn.getAttribute("aria-expanded") === "true";
+    btn.textContent = GROUP_TITLES[g] + (c ? " · " + c + " changed" : "") + (open ? " ▴" : " ▾");
+  }
+}
+function syncControlsFromState() {
+  const set = (id, v) => { const el = $(id); if (el) el.value = String(v); };
+  const chk = (id, v) => { const el = $(id); if (el) el.checked = Boolean(v); };
+  set("input-zip", state.zip);
+  set("input-rebuild", fmtCommas(state.coverageA));
+  set("input-bill", state.currentBill ? fmtCommas(state.currentBill) : "");
+  set("input-county", state.county);
+  set("input-year-built", state.yearBuilt);
+  set("select-claims", state.claimsFree ? "free" : "one");
+  set("select-credit", state.creditProfile);
+  set("select-belongings", state.covCPct);
+  set("select-liability", state.liability);
+  set("select-medpay", state.medPay);
+  set("select-other-structures", state.otherStructuresPct);
+  set("select-loss-of-use", state.lossOfUsePct);
+  set("select-wh", state.whDed);
+  set("select-aop", state.aopDed);
+  set("select-impact", state.impactClass);
+  set("input-roof-age", state.roofAge);
+  set("select-roof-material", state.roofMaterial);
+  set("select-insured-share", state.insuredPct);
+  chk("chk-smart", state.discounts.connectedHome);
+  chk("chk-bundle", state.discounts.autoHomeBasic);
+  chk("chk-loyalty", state.discounts.loyalty60Mo);
+  chk("chk-earthquake", state.addOns.earthquake);
+  chk("chk-slab", state.addOns.slab);
+  chk("chk-water", state.addOns.waterDamage);
+  chk("chk-mold", state.addOns.mold);
+  chk("chk-extended", state.addOns.homeProtector);
+  chk("chk-equipment", state.addOns.technology);
+  chk("chk-bank", state.multiProduct.bank);
+  chk("chk-vpp", state.multiProduct.vpp);
+  document.querySelectorAll("[data-home-type]").forEach((b) => b.setAttribute("aria-pressed", String(b.getAttribute("data-home-type") === state.homeType)));
+  document.querySelectorAll("[data-exterior]").forEach((b) => b.setAttribute("aria-pressed", String(b.getAttribute("data-exterior") === state.exterior)));
+  if ($("field-year-built")) $("field-year-built").hidden = state.homeType === "condo";
+}
+
+// URL sync: every committed change adds a history entry, so Back returns to the previous settings.
+const URL_FIELDS = [
+  ["zip", () => state.zip, (v) => { if (/^\d{5}$/.test(v)) state.zip = v; }],
+  ["rebuild", () => state.coverageA, (v) => { const n = Number(v); if (n >= 25000 && n <= 5000000) state.coverageA = n; }],
+  ["bill", () => state.currentBill || "", (v) => { const n = Number(v); state.currentBill = n > 0 ? n : null; }],
+  ["type", () => state.homeType, (v) => { if (v === "house" || v === "condo") state.homeType = v; }],
+  ["walls", () => state.exterior, (v) => { if (["brick", "stucco", "wood"].includes(v)) state.exterior = v; }],
+  ["credit", () => state.creditProfile, (v) => { if (["good", "average", "poor"].includes(v)) state.creditProfile = v; }],
+  ["county", () => state.county, (v) => { if (v) state.county = v; }],
+  ["year", () => state.yearBuilt, (v) => { const n = Number(v); if (n >= 1900 && n <= 2026) state.yearBuilt = n; }],
+  ["claims", () => (state.claimsFree ? "free" : "one"), (v) => { state.claimsFree = v !== "one"; }],
+  ["belongings", () => state.covCPct, (v) => { if ([25, 35, 50, 75, 100].includes(Number(v))) state.covCPct = Number(v); }],
+  ["liability", () => state.liability, (v) => { if ([100000, 300000, 500000, 1000000].includes(Number(v))) state.liability = Number(v); }],
+  ["medpay", () => state.medPay, (v) => { if ([1000, 5000, 10000].includes(Number(v))) state.medPay = Number(v); }],
+  ["other", () => state.otherStructuresPct, (v) => { if ([0, 5, 10, 20, 30].includes(Number(v))) state.otherStructuresPct = Number(v); }],
+  ["living", () => state.lossOfUsePct, (v) => { if ([10, 20, 30, 40].includes(Number(v))) state.lossOfUsePct = Number(v); }],
+  ["wh", () => state.whDed, (v) => { if (["1%", "2%", "$5,000", "3%", "$10,000", "5%"].includes(v)) state.whDed = v; }],
+  ["aop", () => state.aopDed, (v) => { if (["$1,000", "1%", "$2,500", "2%", "$5,000", "3%", "5%"].includes(v)) state.aopDed = v; }],
+  ["hailroof", () => state.impactClass, (v) => { if ([0, 3, 4].includes(Number(v))) state.impactClass = Number(v); }],
+  ["roofage", () => state.roofAge, (v) => { const n = Number(v); if (n >= 0 && n <= 40) state.roofAge = n; }],
+  ["roofmat", () => state.roofMaterial, (v) => { if (["asphalt", "architectural", "metal", "tile", "slate", "wood"].includes(v)) state.roofMaterial = v; }],
+  ["alarm", () => (state.discounts.connectedHome ? 1 : 0), (v) => { state.discounts.connectedHome = v === "1"; }],
+  ["bundle", () => (state.discounts.autoHomeBasic ? 1 : 0), (v) => { state.discounts.autoHomeBasic = v === "1"; }],
+  ["loyalty", () => (state.discounts.loyalty60Mo ? 1 : 0), (v) => { state.discounts.loyalty60Mo = v === "1"; }],
+  ["quake", () => (state.addOns.earthquake ? 1 : 0), (v) => { state.addOns.earthquake = v === "1"; }],
+  ["slab", () => (state.addOns.slab ? 1 : 0), (v) => { state.addOns.slab = v === "1"; }],
+  ["water", () => (state.addOns.waterDamage ? 1 : 0), (v) => { state.addOns.waterDamage = v === "1"; }],
+  ["mold", () => (state.addOns.mold ? 1 : 0), (v) => { state.addOns.mold = v === "1"; }],
+  ["extrarebuild", () => (state.addOns.homeProtector ? 1 : 0), (v) => { state.addOns.homeProtector = v === "1"; }],
+  ["equipment", () => (state.addOns.technology ? 1 : 0), (v) => { state.addOns.technology = v === "1"; }],
+  ["insured", () => state.insuredPct, (v) => { if ([100, 90, 80].includes(Number(v))) state.insuredPct = Number(v); }],
+  ["bank", () => (state.multiProduct.bank ? 1 : 0), (v) => { state.multiProduct.bank = v === "1"; }],
+  ["morepolicies", () => (state.multiProduct.vpp ? 1 : 0), (v) => { state.multiProduct.vpp = v === "1"; }],
+];
+const URL_DEFAULTS = { zip: "75068", rebuild: 350000, bill: "", type: "house", walls: "brick", credit: "average", year: 2006, claims: "free", belongings: 50, liability: 300000, medpay: 5000, other: 10, living: 20, wh: "2%", aop: "1%", hailroof: 0, roofage: 10, roofmat: "asphalt", alarm: 0, bundle: 0, loyalty: 0, quake: 0, slab: 0, water: 0, mold: 0, extrarebuild: 0, equipment: 0, insured: 100, bank: 0, morepolicies: 0 };
+let urlReady = false;
+let lastUrl = null;
+let applyingUrl = false;
+
+function currentQuery() {
+  const q = new URLSearchParams();
+  for (const [name, get] of URL_FIELDS) {
+    const v = get();
+    if (name === "county") {
+      const zipCounty = zipDataset?.zips?.[state.zip]?.c;
+      if (!v || (zipCounty && v === zipCounty)) continue;
+    } else if (String(v) === String(URL_DEFAULTS[name])) continue;
+    q.set(name, String(v));
+  }
+  const str = q.toString();
+  return str ? "?" + str : "";
+}
+// While someone is typing in a text or number box, the first keystroke adds one history
+// entry and later keystrokes update that same entry, so Back returns to the value before typing.
+let typingInField = false;
+let typingEntryActive = false;
+const isTextBox = (t) => t && t.matches && t.matches("input[type=text], input[type=number], input:not([type])");
+let typingTarget = null;
+document.addEventListener("input", (e) => {
+  if (!isTextBox(e.target)) return;
+  if (typingTarget !== e.target) typingEntryActive = false;
+  typingTarget = e.target;
+  typingInField = true;
+}, true);
+for (const evName of ["change", "focusout"]) {
+  document.addEventListener(evName, () => { typingInField = false; typingEntryActive = false; }, true);
+}
+
+function syncUrl() {
+  if (!urlReady || applyingUrl) return;
+  const q = currentQuery();
+  if (q === lastUrl) return;
+  try {
+    if (typingInField && typingEntryActive) history.replaceState({ txEstimator: true }, "", location.pathname + q + location.hash);
+    else history.pushState({ txEstimator: true }, "", location.pathname + q + location.hash);
+    typingEntryActive = typingInField;
+    lastUrl = q;
+  } catch {
+    // History may be unavailable; the estimator still works.
+  }
+}
+function applyUrl() {
+  const q = new URLSearchParams(location.search);
+  state.zip = "75068"; state.coverageA = 350000; state.currentBill = null; state.homeType = "house"; state.exterior = "brick";
+  state.creditProfile = "average"; state.yearBuilt = 2006; state.claimsFree = true; state.covCPct = 50;
+  state.liability = 300000; state.medPay = 5000; state.otherStructuresPct = 10; state.lossOfUsePct = 20;
+  state.whDed = "2%"; state.aopDed = "1%"; state.impactClass = 0; state.roofAge = 10; state.roofMaterial = "asphalt";
+  state.discounts = { autoHomeBasic: false, loyalty60Mo: false, connectedHome: false };
+  state.addOns = { earthquake: false, slab: false, waterDamage: false, mold: false, homeProtector: false, technology: false };
+  state.insuredPct = 100; state.multiProduct = { bank: false, vpp: false };
+  state.county = "Denton";
+  for (const [name, , set] of URL_FIELDS) if (q.has(name)) set(q.get(name));
+  if (!q.has("county")) state.county = zipDataset?.zips?.[state.zip]?.c || state.county;
+  if (q.has("type") && !q.has("rebuild")) state.coverageA = state.homeType === "condo" ? 100000 : 350000;
+}
+function setupUrlSync() {
+  applyingUrl = true;
+  applyUrl();
+  syncControlsFromState();
+  applyingUrl = false;
+  urlReady = true;
+  lastUrl = currentQuery();
+  try { history.replaceState({ txEstimator: true }, "", location.pathname + lastUrl + location.hash); } catch {}
+  window.addEventListener("popstate", () => {
+    applyingUrl = true;
+    applyUrl();
+    syncControlsFromState();
+    if (detailChoicesActive(detailChoice()) && !detailedModelsReady()) loadDetailedModels().then(() => render()).catch(() => {});
+    render();
+    lastUrl = currentQuery();
+    applyingUrl = false;
+  });
+}
+
+function setGroup(key, open) {
+  const panel = $("group-" + key);
+  const btn = $("btn-group-" + key);
+  if (!panel || !btn) return;
+  panel.hidden = !open;
+  btn.setAttribute("aria-expanded", String(open));
+  updateChangedSummary();
+}
+function ensureDetails() {
+  if (!detailedModelsReady()) loadDetailedModels().then(() => render()).catch(() => {});
+}
+function setupAdvancedGroups() {
+  document.querySelectorAll(".group-toggle").forEach((btn) => {
+    const key = btn.id.replace("btn-group-", "");
+    btn.addEventListener("click", () => setGroup(key, btn.getAttribute("aria-expanded") !== "true"));
+  });
+  document.querySelectorAll("[data-reset-group]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      for (const k of GROUP_FIELDS[btn.getAttribute("data-reset-group")] || []) advSet(k, ADV_DEFAULTS[k]);
+      syncControlsFromState();
+      render();
+    });
+  });
+  const detailIds = [
+    ["select-liability", "liability"], ["select-medpay", "medPay"],
+    ["select-other-structures", "otherStructuresPct"], ["select-loss-of-use", "lossOfUsePct"],
+    ["select-insured-share", "insuredPct"],
+  ];
+  for (const [id, key] of detailIds) {
+    $(id)?.addEventListener("change", (e) => { advSet(key, Number(e.target.value)); ensureDetails(); render(); });
+  }
+  for (const [id, key] of [["chk-extended", "homeProtector"], ["chk-equipment", "technology"], ["chk-bank", "bank"], ["chk-vpp", "vpp"]]) {
+    $(id)?.addEventListener("change", (e) => { advSet(key, e.target.checked); ensureDetails(); render(); });
+  }
+}
 
 function setupHelpExplainers() {
   // Desktop mouse (hover: hover + pointer: fine): hovering or keyboard focus shows the explainer;
@@ -793,11 +1051,14 @@ function wireControls() {
     // Advanced opens every details section.
     setMoreHome(true);
     setEvenMore(true);
+    Object.keys(GROUP_FIELDS).forEach((g) => setGroup(g, true));
   });
   if (getViewMode() === "advanced") {
     setMoreHome(true);
     setEvenMore(true);
+    Object.keys(GROUP_FIELDS).forEach((g) => setGroup(g, true));
   }
+  setupAdvancedGroups();
   setViewMode(getViewMode());
 
   // ZIP input
@@ -915,7 +1176,7 @@ function wireControls() {
     if (open && !detailedModelsReady()) {
       loadDetailedModels().then(() => render()).catch(() => {
         const el = $("detail-status");
-        if (el) el.textContent = "Detailed pricing could not be loaded, so roof material, belongings, and add-on choices cannot change the estimates right now.";
+        if (el) el.textContent = "Detailed pricing could not be loaded, so coverage amounts, roof material, and add-on choices cannot change the estimates right now.";
       });
     }
   }
@@ -997,7 +1258,14 @@ function wireControls() {
     $("chk-smart").checked = false;
     state.roofMaterial = "asphalt";
     state.covCPct = 50;
-    state.addOns = { earthquake: false, slab: false, waterDamage: false, mold: false };
+    state.addOns = { earthquake: false, slab: false, waterDamage: false, mold: false, homeProtector: false, technology: false };
+    state.liability = 300000;
+    state.medPay = 5000;
+    state.otherStructuresPct = 10;
+    state.lossOfUsePct = 20;
+    state.insuredPct = 100;
+    state.multiProduct = { bank: false, vpp: false };
+    syncControlsFromState();
     $("select-roof-material").value = "asphalt";
     $("select-belongings").value = "50";
     $("chk-earthquake").checked = false;
@@ -1025,6 +1293,8 @@ async function init() {
     .sort((a, b) => a.zip.localeCompare(b.zip));
   allCountiesSorted = Object.keys(zipDataset.countyFallback || {}).sort();
 
+  setupUrlSync();
+  if (detailChoicesActive(detailChoice())) { try { await loadDetailedModels(); } catch {} }
   render();
   window.addEventListener("pageshow", () => {
     $("input-rebuild").value = fmtCommas(state.coverageA);

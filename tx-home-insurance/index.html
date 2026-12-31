@@ -167,6 +167,7 @@
           Assumptions: House (standard policy), Brick / Stone, 10–34 years old, Average credit, claim-free 5 years, standard deductibles.
         </p>
         <button type="button" id="btn-more-home" class="btn-link" aria-expanded="false" aria-controls="more-home-panel">More home details ▾</button>
+        <p id="settings-changed" class="settings-changed" aria-live="polite" hidden></p>
       </div>
 
       <div id="more-home-panel" class="more-panel" hidden>
@@ -193,8 +194,104 @@
       <div class="even-more-wrap">
         <button type="button" id="btn-even-more" class="btn-link" aria-expanded="false" aria-controls="even-more-panel">Even more details ▾</button>
         <div id="even-more-panel" class="more-panel even-more-panel" hidden>
-          <div class="more-grid">
+          <p class="field-def">Open a topic to fine-tune it. Anything you leave alone stays at the standard setting.</p>
+        <div class="adv-group" data-group="coverage">
+          <button type="button" class="btn-link group-toggle" id="btn-group-coverage" aria-expanded="false" aria-controls="group-coverage">Your coverage amounts ▾</button>
+          <div id="group-coverage" class="group-panel" hidden>
+            <div class="more-grid">
+<div class="field-group">
+              <div class="label-row">
+                <label for="select-belongings">Personal belongings coverage</label>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-belongings" aria-label="Explain personal belongings coverage">?</button>
+              </div>
+              <select id="select-belongings">
+                <option value="50" selected>Standard (half of rebuild cost)</option>
+                <option value="75">Higher (three-quarters of rebuild cost)</option>
+                <option value="100">Highest (same as rebuild cost)</option>
+              </select>
+              <p class="field-def">Covers furniture, clothes, electronics, and other belongings.</p>
+              <p class="field-def detail-note">Changes the estimate only for companies where we have detailed pricing.</p>
+              <div id="help-belongings" class="help-pop" role="region" hidden>
+                Covers your furniture, clothes, electronics, and other belongings. Standard policies usually cover belongings up to about half of the rebuild cost; you can raise that limit. Changes the estimate only for companies where we have detailed pricing.
+              </div>
+            </div>
             <div class="field-group">
+              <div class="label-row">
+                <label for="select-liability">Personal liability limit</label>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-liability" aria-label="Explain personal liability">?</button>
+              </div>
+              <select id="select-liability">
+                <option value="100000">$100,000</option>
+                <option value="300000" selected>$300,000 (standard)</option>
+                <option value="500000">$500,000</option>
+                <option value="1000000">$1,000,000</option>
+              </select>
+              <p class="field-def">Pays if you are responsible for someone getting hurt or for damage to their property.</p>
+              <p class="field-def detail-note">Changes the estimate only for companies where we have detailed pricing.</p>
+              <div id="help-liability" class="help-pop" role="region" hidden>
+                If someone is hurt at your home or you accidentally damage someone else's property, this is the most the policy pays for their claims and your legal defense. $300,000 is the usual starting amount. Changes the estimate only for companies where we have detailed pricing.
+              </div>
+            </div>
+            <div class="field-group">
+              <div class="label-row">
+                <label for="select-medpay">Medical payments to guests</label>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-medpay" aria-label="Explain medical payments to guests">?</button>
+              </div>
+              <select id="select-medpay">
+                <option value="1000">$1,000</option>
+                <option value="5000" selected>$5,000 (standard)</option>
+                <option value="10000">$10,000</option>
+              </select>
+              <p class="field-def">Small medical bills for a guest hurt at your home, no matter who is at fault.</p>
+              <p class="field-def detail-note">Changes the estimate only for companies where we have detailed pricing.</p>
+              <div id="help-medpay" class="help-pop" role="region" hidden>
+                A small amount that pays a guest's medical bills if they are hurt at your home, even when it was not your fault. $5,000 is the usual amount. Changes the estimate only for companies where we have detailed pricing.
+              </div>
+            </div>
+            <div class="field-group">
+              <div class="label-row">
+                <label for="select-other-structures">Other structures (fences, sheds, detached garage)</label>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-other-structures" aria-label="Explain other structures">?</button>
+              </div>
+              <select id="select-other-structures">
+                <option value="0">None (0%)</option>
+                <option value="5">5% of rebuild cost</option>
+                <option value="10" selected>10% of rebuild cost (standard)</option>
+                <option value="20">20% of rebuild cost</option>
+                <option value="30">30% of rebuild cost</option>
+              </select>
+              <p class="field-def">Covers fences, sheds, and a detached garage.</p>
+              <p class="field-def detail-note">Changes the estimate only for companies where we have detailed pricing.</p>
+              <div id="help-other-structures" class="help-pop" role="region" hidden>
+                Covers buildings on your property that are not attached to the house, such as a fence, shed, or detached garage. Standard policies usually include 10% of the rebuild cost. Changes the estimate only for companies where we have detailed pricing.
+              </div>
+            </div>
+            <div class="field-group">
+              <div class="label-row">
+                <label for="select-loss-of-use">Living expenses if you cannot stay home</label>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-loss-of-use" aria-label="Explain living expenses">?</button>
+              </div>
+              <select id="select-loss-of-use">
+                <option value="10">10% of rebuild cost</option>
+                <option value="20" selected>20% of rebuild cost (standard)</option>
+                <option value="30">30% of rebuild cost</option>
+                <option value="40">40% of rebuild cost</option>
+              </select>
+              <p class="field-def">Hotel and extra living costs while your home is repaired after a covered loss.</p>
+              <p class="field-def detail-note">Changes the estimate only for companies where we have detailed pricing.</p>
+              <div id="help-loss-of-use" class="help-pop" role="region" hidden>
+                Pays hotel, rent, and extra food costs if a covered loss, such as a fire, makes your home unlivable while it is repaired. Standard policies usually include 20% of the rebuild cost. Changes the estimate only for companies where we have detailed pricing.
+              </div>
+            </div>
+            </div>
+            <div class="group-foot"><button type="button" class="btn-subtle btn-reset-group" data-reset-group="coverage">Reset this section</button></div>
+          </div>
+        </div>
+        <div class="adv-group" data-group="deductibles">
+          <button type="button" class="btn-link group-toggle" id="btn-group-deductibles" aria-expanded="false" aria-controls="group-deductibles">Deductibles ▾</button>
+          <div id="group-deductibles" class="group-panel" hidden>
+            <div class="more-grid">
+<div class="field-group">
               <div class="label-row">
                 <label for="select-wh">Wind and hail deductible (what you pay first)</label>
                 <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-wh" aria-label="Explain the wind and hail deductible">?</button>
@@ -207,11 +304,12 @@
                 <option value="$10,000">$10,000</option>
                 <option value="5%">5%</option>
               </select>
+              <p class="field-def">What you pay first when wind or hail damages your home.</p>
               <div id="help-wh" class="help-pop" role="region" hidden>
                 The amount you pay yourself when wind or hail damages your home, often a percentage of your rebuild cost. A higher deductible usually lowers the yearly price. The state sample prices assume 2%.
               </div>
             </div>
-            <div class="field-group">
+<div class="field-group">
               <div class="label-row">
                 <label for="select-aop">Deductible (what you pay first) for most other claims</label>
                 <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-aop" aria-label="Explain the deductible for most claims">?</button>
@@ -225,11 +323,20 @@
                 <option value="3%">3%</option>
                 <option value="5%">5%</option>
               </select>
+              <p class="field-def">What you pay first on other claims, such as fire, theft, or a burst pipe.</p>
               <div id="help-aop" class="help-pop" role="region" hidden>
                 The amount you pay yourself on claims other than wind and hail, such as fire, theft, or a burst pipe. A higher deductible usually lowers the yearly price. The state sample prices assume 1%.
               </div>
             </div>
-            <div class="field-group">
+            </div>
+            <div class="group-foot"><button type="button" class="btn-subtle btn-reset-group" data-reset-group="deductibles">Reset this section</button></div>
+          </div>
+        </div>
+        <div class="adv-group" data-group="roof">
+          <button type="button" class="btn-link group-toggle" id="btn-group-roof" aria-expanded="false" aria-controls="group-roof">Roof ▾</button>
+          <div id="group-roof" class="group-panel" hidden>
+            <div class="more-grid">
+<div class="field-group">
               <div class="label-row">
                 <label for="select-impact">Hail-resistant roof</label>
                 <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-impact" aria-label="Explain hail-resistant roofs">?</button>
@@ -244,17 +351,18 @@
                 Some roofs are rated for how well they stand up to hail. Class 4 is the toughest rating and often earns a discount; Class 3 is one step below. Your roofer or insurer can tell you your roof's class.
               </div>
             </div>
-            <div class="field-group">
+<div class="field-group">
               <div class="label-row">
                 <label for="input-roof-age">Roof age (years)</label>
                 <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-roof-age" aria-label="Explain roof age">?</button>
               </div>
               <input type="number" id="input-roof-age" min="0" max="40" value="10" />
+              <p class="field-def">Years since the roof was put on. The estimates assume about 10 years.</p>
               <div id="help-roof-age" class="help-pop" role="region" hidden>
                 How many years since the roof was put on. Newer roofs usually cost less to insure. The estimates assume a roof about 10 years old.
               </div>
             </div>
-            <div class="field-group">
+<div class="field-group">
               <div class="label-row">
                 <label for="select-roof-material">Roof material</label>
                 <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-roof-material" aria-label="Explain roof material">?</button>
@@ -267,57 +375,155 @@
                 <option value="slate">Slate</option>
                 <option value="wood">Wood shake or shingles</option>
               </select>
+              <p class="field-def">What your roof is made of, such as asphalt shingles, metal, or tile.</p>
               <p class="field-def detail-note">Changes the estimate only for companies where we have detailed pricing.</p>
               <div id="help-roof-material" class="help-pop" role="region" hidden>
                 What your roof is made of. Some companies price metal, tile, or wood roofs differently from asphalt shingles. Changes the estimate only for companies where we have detailed pricing; the others stay based on the state sample prices.
               </div>
             </div>
+            </div>
+            <div class="group-foot"><button type="button" class="btn-subtle btn-reset-group" data-reset-group="roof">Reset this section</button></div>
+          </div>
+        </div>
+        <div class="adv-group" data-group="home">
+          <button type="button" class="btn-link group-toggle" id="btn-group-home" aria-expanded="false" aria-controls="group-home">Home features &amp; safety ▾</button>
+          <div id="group-home" class="group-panel" hidden>
+            <div class="more-grid">
             <div class="field-group">
               <div class="label-row">
-                <label for="select-belongings">Personal belongings coverage</label>
-                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-belongings" aria-label="Explain personal belongings coverage">?</button>
+                <span class="quick-label">Protective devices</span>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-safety" aria-label="Explain protective devices">?</button>
               </div>
-              <select id="select-belongings">
-                <option value="50" selected>Standard (half of rebuild cost)</option>
-                <option value="75">Higher (three-quarters of rebuild cost)</option>
-                <option value="100">Highest (same as rebuild cost)</option>
-              </select>
-              <p class="field-def detail-note">Changes the estimate only for companies where we have detailed pricing.</p>
-              <div id="help-belongings" class="help-pop" role="region" hidden>
-                Covers your furniture, clothes, electronics, and other belongings. Standard policies usually cover belongings up to about half of the rebuild cost; you can raise that limit. Changes the estimate only for companies where we have detailed pricing.
+              <div class="check-row check-col">
+                <div class="check-block">
+                  <label class="check-item"><input type="checkbox" id="chk-smart" /> Monitored alarm / smart home</label>
+                  <p class="field-def">A monitored burglar or fire alarm, or smart-home devices that can alert you.</p>
+                </div>
               </div>
-            </div>
-            <div class="field-group add-ons-group">
-              <div class="label-row">
-                <span class="quick-label">Add-on coverages</span>
-                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-addons" aria-label="Explain add-on coverages">?</button>
-              </div>
-              <div class="check-row">
-                <label class="check-item"><input type="checkbox" id="chk-earthquake" /> Earthquake</label>
-                <label class="check-item"><input type="checkbox" id="chk-slab" /> Foundation (slab)</label>
-                <label class="check-item"><input type="checkbox" id="chk-water" /> Water damage and leaks</label>
-                <label class="check-item"><input type="checkbox" id="chk-mold" /> Mold</label>
-              </div>
-              <p class="field-def detail-note">Changes the estimate only for companies where we have detailed pricing.</p>
-              <div id="help-addons" class="help-pop" role="region" hidden>
-                Optional extra coverages. Earthquake covers earthquake damage. Foundation (slab) covers damage to the concrete slab under the house from leaking pipes. Water damage and leaks covers sudden water leaks, such as from burst pipes, beyond the basic policy. Mold covers mold cleanup, which basic policies often limit. Changes the estimate only for companies where we have detailed pricing.
+              <p class="field-def">Exterior walls and year built are set above. They also affect the price.</p>
+              <div id="help-safety" class="help-pop" role="region" hidden>
+                A monitored alarm or smart-home devices can earn a small discount. Actual discounts vary by company.
               </div>
             </div>
+            </div>
+            <div class="group-foot"><button type="button" class="btn-subtle btn-reset-group" data-reset-group="home">Reset this section</button></div>
+          </div>
+        </div>
+        <div class="adv-group" data-group="discounts">
+          <button type="button" class="btn-link group-toggle" id="btn-group-discounts" aria-expanded="false" aria-controls="group-discounts">Discounts ▾</button>
+          <div id="group-discounts" class="group-panel" hidden>
+            <div class="more-grid">
             <div class="field-group">
               <div class="label-row">
                 <span class="quick-label">Optional discounts</span>
                 <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-discounts" aria-label="Explain optional discounts">?</button>
               </div>
-              <div class="check-row">
-                <label class="check-item"><input type="checkbox" id="chk-bundle" /> Auto + Home bundle</label>
-                <label class="check-item"><input type="checkbox" id="chk-loyalty" /> 5+ years of loyalty</label>
-                <label class="check-item"><input type="checkbox" id="chk-smart" /> Monitored alarm / smart home</label>
+              <div class="check-row check-col">
+                <div class="check-block">
+                  <label class="check-item"><input type="checkbox" id="chk-bundle" /> Auto + Home bundle</label>
+                  <p class="field-def">You insure your car and home with the same company.</p>
+                </div>
+                <div class="check-block">
+                  <label class="check-item"><input type="checkbox" id="chk-loyalty" /> 5+ years of loyalty</label>
+                  <p class="field-def">You have stayed with the same company for 5 or more years.</p>
+                </div>
               </div>
               <div id="help-discounts" class="help-pop" role="region" hidden>
-                Common discounts: bundling auto and home insurance with the same company, staying with the same company for 5 or more years, and having a monitored alarm or smart-home devices. Actual discounts vary by company.
+                Common discounts: bundling auto and home insurance with the same company, and staying with the same company for 5 or more years. Claims history is set under More home details. Actual discounts vary by company.
               </div>
             </div>
+            </div>
+            <div class="group-foot"><button type="button" class="btn-subtle btn-reset-group" data-reset-group="discounts">Reset this section</button></div>
           </div>
+        </div>
+        <div class="adv-group" data-group="addons">
+          <button type="button" class="btn-link group-toggle" id="btn-group-addons" aria-expanded="false" aria-controls="group-addons">Add-on coverages ▾</button>
+          <div id="group-addons" class="group-panel" hidden>
+            <div class="more-grid">
+            <div class="field-group add-ons-group">
+              <div class="label-row">
+                <span class="quick-label">Add-on coverages</span>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-addons" aria-label="Explain add-on coverages">?</button>
+              </div>
+              <div class="check-row check-col">
+                <div class="check-block">
+                  <label class="check-item"><input type="checkbox" id="chk-earthquake" /> Earthquake</label>
+                  <p class="field-def">Covers earthquake damage, which a basic policy leaves out.</p>
+                </div>
+                <div class="check-block">
+                  <label class="check-item"><input type="checkbox" id="chk-slab" /> Foundation (slab)</label>
+                  <p class="field-def">Covers damage to the concrete slab under the house from leaking pipes.</p>
+                </div>
+                <div class="check-block">
+                  <label class="check-item"><input type="checkbox" id="chk-water" /> Water damage and leaks</label>
+                  <p class="field-def">Adds or widens coverage for sudden water leaks, such as a burst pipe.</p>
+                </div>
+                <div class="check-block">
+                  <label class="check-item"><input type="checkbox" id="chk-mold" /> Mold</label>
+                  <p class="field-def">Covers mold cleanup, which basic policies often limit.</p>
+                </div>
+                <div class="check-block">
+                  <label class="check-item"><input type="checkbox" id="chk-extended" /> Extra rebuild coverage (pays above your rebuild cost)</label>
+                  <p class="field-def">Pays extra if rebuilding costs more than your coverage amount after a widespread disaster.</p>
+                </div>
+                <div class="check-block">
+                  <label class="check-item"><input type="checkbox" id="chk-equipment" /> Home equipment breakdown</label>
+                  <p class="field-def">Covers sudden breakdown of home systems such as air conditioning, heating, or appliances.</p>
+                </div>
+              </div>
+              <p class="field-def detail-note">Changes the estimate only for companies where we have detailed pricing.</p>
+              <div id="help-addons" class="help-pop" role="region" hidden>
+                Optional extra coverages. Earthquake covers earthquake damage. Foundation (slab) covers damage to the concrete slab under the house from leaking pipes. Water damage and leaks covers sudden water leaks, such as from burst pipes, beyond the basic policy. Mold covers mold cleanup, which basic policies often limit. Extra rebuild coverage pays above your rebuild cost if rebuilding costs more after a widespread disaster. Home equipment breakdown covers sudden breakdown of systems such as air conditioning or appliances. Changes the estimate only for companies where we have detailed pricing.
+              </div>
+            </div>
+            </div>
+            <div class="group-foot"><button type="button" class="btn-subtle btn-reset-group" data-reset-group="addons">Reset this section</button></div>
+          </div>
+        </div>
+        <div class="adv-group" data-group="other">
+          <button type="button" class="btn-link group-toggle" id="btn-group-other" aria-expanded="false" aria-controls="group-other">Other ▾</button>
+          <div id="group-other" class="group-panel" hidden>
+            <div class="more-grid">
+            <div class="field-group">
+              <div class="label-row">
+                <label for="select-insured-share">Share of the rebuild cost you insure</label>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-insured-share" aria-label="Explain the share of rebuild cost you insure">?</button>
+              </div>
+              <select id="select-insured-share">
+                <option value="100" selected>100% (standard)</option>
+                <option value="90">90%</option>
+                <option value="80">80%</option>
+              </select>
+              <p class="field-def">Most homes are insured for the full rebuild cost. Lowering this can leave repairs underpaid.</p>
+              <p class="field-def detail-note">Changes the estimate only for companies where we have detailed pricing.</p>
+              <div id="help-insured-share" class="help-pop" role="region" hidden>
+                Most homes are insured for the full cost to rebuild. If the insured amount is well below the rebuild cost, some companies change the price, and a claim may not pay the full repair. 100% is the standard. Changes the estimate only for companies where we have detailed pricing.
+              </div>
+            </div>
+            <div class="field-group">
+              <div class="label-row">
+                <span class="quick-label">Other multi-policy discounts</span>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-other-disc" aria-label="Explain other multi-policy discounts">?</button>
+              </div>
+              <div class="check-row check-col">
+                <div class="check-block">
+                  <label class="check-item"><input type="checkbox" id="chk-bank" /> Banking or other accounts with the same company</label>
+                  <p class="field-def">Some companies give a discount when you also bank or hold other accounts with them.</p>
+                </div>
+                <div class="check-block">
+                  <label class="check-item"><input type="checkbox" id="chk-vpp" /> Several other policies with the same company</label>
+                  <p class="field-def">Some companies give an extra discount when you have several other policies with them, beyond auto.</p>
+                </div>
+              </div>
+              <p class="field-def detail-note">Changes the estimate only for companies where we have detailed pricing.</p>
+              <div id="help-other-disc" class="help-pop" role="region" hidden>
+                A few companies give extra discounts for banking with them or for holding several other policies. Changes the estimate only for companies where we have detailed pricing.
+              </div>
+            </div>
+            </div>
+            <div class="group-foot"><button type="button" class="btn-subtle btn-reset-group" data-reset-group="other">Reset this section</button></div>
+          </div>
+        </div>
           <p id="detail-status" class="field-def" aria-live="polite"></p>
         </div>
       </div>

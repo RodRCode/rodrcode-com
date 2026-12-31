@@ -63,36 +63,43 @@ export function hasDetailedModel(modelId) {
   return plugins.has(modelId);
 }
 
-function detailInput(base, choice) {
+function detailInput(base, choice, standard) {
+  const c = standard ? {} : choice;
+  const rebuild = base.rebuildCost && base.rebuildCost > 0 ? base.rebuildCost : base.coverageA;
+  const share = Number(c.insuredPct ?? 100) || 100;
   return {
-    coverageA: base.coverageA,
-    rebuildCost: base.coverageA,
-    covCPct: choice.covCPct,
-    liability: 300000,
-    medPay: 5000,
+    coverageA: share === 100 ? base.coverageA : Math.round(rebuild * share / 100),
+    rebuildCost: rebuild,
+    covCPct: c.covCPct ?? 50,
+    liability: Number(c.liability ?? 300000),
+    medPay: Number(c.medPay ?? 5000),
+    otherStructuresPct: Number(c.otherStructuresPct ?? 10),
+    lossOfUsePct: Number(c.lossOfUsePct ?? 20),
     aopDed: base.aopDed || "1%",
     whDed: base.whDed || "2%",
     yearBuilt: base.yearBuilt || 2006,
     ratingYear: 2026,
     roofAge: base.roofAge ?? 10,
     impactClass: Number(base.impactClass ?? 0),
-    roofMaterial: choice.roofMaterial,
+    roofMaterial: c.roofMaterial || "asphalt",
     county: base.county || "Denton",
     zip: base.zip || "75068",
     creditProfile: base.creditProfile || "average",
     endorsements: {
-      homeProtector: false,
-      technology: false,
-      earthquake: Boolean(choice.earthquake),
-      slab: Boolean(choice.slab),
-      waterDamage: Boolean(choice.waterDamage),
-      mold: Boolean(choice.mold),
+      homeProtector: Boolean(c.homeProtector),
+      technology: Boolean(c.technology),
+      earthquake: Boolean(c.earthquake),
+      slab: Boolean(c.slab),
+      waterDamage: Boolean(c.waterDamage),
+      mold: Boolean(c.mold),
     },
     discounts: {
       claimsFree: base.claimsFree !== false,
       autoHomeBasic: Boolean(base.discounts?.autoHomeBasic),
       loyalty60Mo: Boolean(base.discounts?.loyalty60Mo),
       connectedHome: Boolean(base.discounts?.connectedHome),
+      multiProductBank: Boolean(c.multiProductBank),
+      multiProductVpp: Boolean(c.multiProductVpp),
     },
   };
 }
@@ -101,7 +108,13 @@ export function detailChoicesActive(choice) {
   return Boolean(
     (choice.roofMaterial && choice.roofMaterial !== "asphalt") ||
     (choice.covCPct && Number(choice.covCPct) !== 50) ||
-    choice.earthquake || choice.slab || choice.waterDamage || choice.mold
+    choice.earthquake || choice.slab || choice.waterDamage || choice.mold ||
+    choice.homeProtector || choice.technology || choice.multiProductBank || choice.multiProductVpp ||
+    (choice.liability != null && Number(choice.liability) !== 300000) ||
+    (choice.medPay != null && Number(choice.medPay) !== 5000) ||
+    (choice.otherStructuresPct != null && Number(choice.otherStructuresPct) !== 10) ||
+    (choice.lossOfUsePct != null && Number(choice.lossOfUsePct) !== 20) ||
+    (choice.insuredPct != null && Number(choice.insuredPct) !== 100)
   );
 }
 
@@ -111,8 +124,8 @@ export function detailMultiplier(modelId, base, choice) {
   if (!plugin) return null;
   if (!detailChoicesActive(choice)) return 1;
   try {
-    const ref = plugin.estimate(detailInput(base, { covCPct: 50, roofMaterial: "asphalt" })).total;
-    const cur = plugin.estimate(detailInput(base, choice)).total;
+    const ref = plugin.estimate(detailInput(base, choice, true)).total;
+    const cur = plugin.estimate(detailInput(base, choice, false)).total;
     if (!(ref > 0) || !(cur > 0) || !Number.isFinite(ref) || !Number.isFinite(cur)) return null;
     const ratio = cur / ref;
     return Math.max(0.5, Math.min(2.5, ratio));
