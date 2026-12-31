@@ -488,7 +488,7 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
       const cheaperSuffix = cheapestOpen != null && currentBill - cheapestOpen >= 250
         ? ", though a few brands still estimate lower."
         : ".";
-      detail = `You are paying less than most comparable estimates (${marketLow.toLocaleString()}–${marketHigh.toLocaleString()}/year) in this area${cheaperSuffix}`;
+      detail = `You are paying less than most comparable estimates ($${marketLow.toLocaleString()}–$${marketHigh.toLocaleString()}/year) in this area${cheaperSuffix}`;
     }
     billComparison = {
       currentBill,

@@ -35,7 +35,7 @@ test("savingsVsBill is negative when brand estimate exceeds currentBill (e.g. 77
 test("Bill looks low detail notes when a few brands still estimate lower (75068 with $4,500 bill)", () => {
   const res = estimateZipMarket({ zip: "75068", coverageA: 350000, currentBill: 4500 }, zipData, profilesData);
   assert.equal(res.billComparison.status, "low");
-  assert.match(res.billComparison.detail, /a few brands still estimate lower/);
+  assert.match(res.billComparison.detail, /\$[\d,]+–\$[\d,]+\/year.*a few brands still estimate lower/);
 });
 
 test("Flood reliabilityNote uses plain language instead of 'held-out' ML jargon", () => {
