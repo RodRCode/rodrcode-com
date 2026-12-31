@@ -52,3 +52,18 @@ Standard Texas homeowners and condo policies do not cover flood damage, so the p
 ```bash
 node scripts/refresh-fema-flood.mjs
 ```
+
+## Paid-Premium Scaling, Per-Insurer Calibration & Rate Changes
+
+- `data/paid-premium-scales.json` / `engine/paidScales.js` — county factors that scale the June 1, 2025 state sample prices to 2025 Texas paid-premium averages, plus shrunk per-insurer calibration factors (`insurerFactors`, clamped by `insurerFactorClamp`). Fallback order: ZIP (when available) → county (≥ 250 policies) → region → statewide.
+- `data/rate-trends.json` / `engine/rateTrends.js` — cumulative rate changes since June 1, 2025, by insurer, with county values where a public county table exists. Fallback order: county value → insurer statewide value → market-wide weighted average. Factors are clamped (default 0.70–1.50).
+- `data/rate-trend-county-exhibits.json` — public county rate-change tables used by the rate-change refresh.
+
+Refresh (run from `tx-home-insurance/`; each script writes temp files and swaps them in only after every check passes, so a failed run leaves the current data untouched):
+
+```bash
+node scripts/refresh-rate-trends.mjs            # uses data/rate-trend-county-exhibits.json
+node scripts/refresh-paid-scales.mjs            # run after the rate-change refresh
+```
+
+After refreshing, run `node --test tests/*.test.mjs` and update the "Prices updated for rate changes through <month year>" badge in `index.html` if the month changed.

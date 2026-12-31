@@ -5,7 +5,7 @@
   "helpInsureBaselineDate": "2025-06-01",
   "retrievedDate": "2026-12-31",
   "source": "Texas Department of Insurance (TDI) public Homeowners rate-change records (data.texas.gov, iubg-btfs) and public county rate-change exhibits",
-  "sourceUrl": "https://data.texas.gov/dataset/Home-and-auto-rate-filings/iubg-btfs",
+  "sourceUrl": "https://data.texas.gov/d/iubg-btfs",
   "clamp": [
     0.7,
     1.5

@@ -247,6 +247,40 @@ function percentile(arr, p) {
   return s[idx];
 }
 
+function writeAtomicPair(files) {
+  const tmps = [];
+  const backups = [];
+  const swapped = [];
+  try {
+    for (const [target, contents] of files) {
+      const tmp = target + ".tmp";
+      fs.writeFileSync(tmp, contents);
+      tmps.push([tmp, target]);
+    }
+    for (const [, target] of tmps) {
+      if (!fs.existsSync(target)) continue;
+      const bak = target + ".bak";
+      fs.copyFileSync(target, bak);
+      backups.push([bak, target]);
+    }
+    try {
+      for (const [tmp, target] of tmps) {
+        fs.renameSync(tmp, target);
+        swapped.push(target);
+      }
+    } catch (err) {
+      for (const target of swapped) {
+        const bak = target + ".bak";
+        if (fs.existsSync(bak)) fs.copyFileSync(bak, target);
+      }
+      throw err;
+    }
+  } finally {
+    for (const [tmp] of tmps) if (fs.existsSync(tmp)) fs.rmSync(tmp, { force: true });
+    for (const [bak] of backups) if (fs.existsSync(bak)) fs.rmSync(bak, { force: true });
+  }
+}
+
 async function main() {
   console.log(`HelpInsure Refresh starting (concurrency=${CONCURRENCY}, delay=${DELAY_MS}ms, cache=${CACHE_FILE})`);
   const cache = loadCache(CACHE_FILE);
@@ -774,8 +808,17 @@ async function main() {
     holdoutSummary,
   };
 
-  fs.writeFileSync(path.join(DATA_DIR, "helpinsure-zips.json"), JSON.stringify(zipsDataset));
-  fs.writeFileSync(path.join(DATA_DIR, "helpinsure-profiles.json"), JSON.stringify(profilesDataset, null, 2));
+  // Refuse to replace good data with a partial download, then write both files
+  // to temp files and swap them in so an interrupted run cannot leave a half-written file.
+  const zipCount = Object.keys(zipsOut).length;
+  if (zipCount < 2000 || counties.length < 250 || Object.keys(insurers).length < 30) {
+    throw new Error("Refresh looks incomplete (ZIPs " + zipCount + ", counties " + counties.length + ", insurers " + Object.keys(insurers).length + "); existing data left unchanged");
+  }
+  const pendingWrites = [
+    [path.join(DATA_DIR, "helpinsure-zips.json"), JSON.stringify(zipsDataset)],
+    [path.join(DATA_DIR, "helpinsure-profiles.json"), JSON.stringify(profilesDataset, null, 2)],
+  ];
+  writeAtomicPair(pendingWrites);
 
   const zipSizeKB = (fs.statSync(path.join(DATA_DIR, "helpinsure-zips.json")).size / 1024).toFixed(1);
   const profSizeKB = (fs.statSync(path.join(DATA_DIR, "helpinsure-profiles.json")).size / 1024).toFixed(1);

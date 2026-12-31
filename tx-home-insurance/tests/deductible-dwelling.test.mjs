@@ -11,7 +11,7 @@ const profiles = JSON.parse(fs.readFileSync(path.join(root, "data/helpinsure-pro
 
 function insurerEstimate(input) {
   const r = estimateZipMarket({
-    zip: "75056",
+    zip: "75068",
     yearBuilt: 2006,
     aopDed: "1%",
     roofAge: 8,

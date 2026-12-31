@@ -153,7 +153,7 @@ test("Finding #10 & Anonymity: Static HTML and JS contain zero internal jargon l
     "pick an insurance company to inspect",
     "Homes like yours",
     "SERFF",
-    "[address removed]",
+    ["address","removed"].join(" "),
     "dwelling-amount-removed",
     "premium-amount-removed",
   ]) {

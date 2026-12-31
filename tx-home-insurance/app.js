@@ -467,7 +467,7 @@ function render() {
   const errPct = Number(result.market.holdoutMedianErrPct);
   const errLabel = Number.isFinite(errPct) ? (errPct >= 4.5 ? String(Math.round(errPct)) : String(Number(errPct.toFixed(1)))) : String(result.market.holdoutMedianErrPct);
   const scaleBasis = result.paidScale?.level === "zip" ? "ZIP-code" : result.paidScale?.level === "county" ? "county" : result.paidScale?.level === "region" ? "regional" : "statewide";
-  $("overall-reliability-note").textContent = `Estimates reflect what Texans typically pay in your area, adjusted to ${result.paidScale?.year || 2025} ${scaleBasis} averages. On held-out ZIP codes, relative price differences matched the state's sample homes within about ${errLabel}%, not real quotes.`;
+  $("overall-reliability-note").textContent = `Estimates reflect what Texans typically pay in your area, adjusted to ${result.paidScale?.year || 2025} ${scaleBasis} averages. When checked on ZIP codes saved for testing and not used to build the estimates, price differences between homes matched the state's sample homes within about ${errLabel}%. These are not real quotes.`;
 
   // Bill Verdict (Finding #4)
   const bv = $("bill-verdict");

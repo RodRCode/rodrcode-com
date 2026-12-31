@@ -64,7 +64,8 @@ test("Repo Clean 3: unknown ZIPs use their own county hint or statewide prices, 
 test("Repo Clean 3: refresh script refuses partial writes, prefers Census county, and throttles politely", () => {
   const src = fs.readFileSync(path.join(txDir, "scripts/refresh-helpinsure.mjs"), "utf8");
   assert.match(src, /Refresh incomplete/);
-  assert.ok(src.indexOf("Refresh incomplete") < src.indexOf("fs.writeFileSync(path.join(DATA_DIR, \"helpinsure-zips.json\")"));
+  assert.ok(src.indexOf("Refresh incomplete") < src.indexOf("[path.join(DATA_DIR, \"helpinsure-zips.json\")"));
+  assert.match(src, /renameSync\(tmp, target\)/, "outputs are swapped in from temp files");
   assert.match(src, /censusCounty\[zip\]/);
   assert.match(src, /zipCountyHints/);
   assert.doesNotMatch(src, /api[_-]?key|secret|password|Authorization/i);

@@ -40,7 +40,7 @@ test("Fallback order: ZIP -> county -> region -> statewide", () => {
     },
     zips: {
       "75068": { factor: 0.48, policies: 8000, region: "dfw", county: "Denton" },
-      "75056": { factor: 0.40, policies: 50, region: "dfw", county: "Denton" }, // thin ZIP -> falls back to county
+      "75034": { factor: 0.40, policies: 50, region: "dfw", county: "Denton" }, // thin ZIP -> falls back to county
     },
     counties: {
       Denton: { factor: 0.51, level: "county", region: "dfw", policies: 200000 },
@@ -54,7 +54,7 @@ test("Fallback order: ZIP -> county -> region -> statewide", () => {
   assert.equal(z.factor, 0.48);
 
   // 2. Thin ZIP falls back to county
-  const c = resolvePaidScale("75056", "Denton", mock);
+  const c = resolvePaidScale("75034", "Denton", mock);
   assert.equal(c.level, "county");
   assert.equal(c.factor, 0.51);
 
@@ -136,7 +136,7 @@ test("insurerFactors in paid-premium-scales.json are clamped, numeric, and proto
 });
 
 test("Per-carrier calibration scales paid estimate without altering unscaled sampleEstimate", () => {
-  const input = { zip: "75056", coverageA: 450000, yearBuilt: 2010, exterior: "brick", aopDed: "1%", whDed: "2%" };
+  const input = { zip: "75034", coverageA: 450000, yearBuilt: 2010, exterior: "brick", aopDed: "1%", whDed: "2%" };
   const withCal = estimateZipMarket(input, zipData, profiles, PAID_SCALES);
   const noCal = estimateZipMarket(input, zipData, profiles, { ...PAID_SCALES, insurerFactors: {} });
   const targetId = Object.keys(PAID_SCALES.insurerFactors)[0];
