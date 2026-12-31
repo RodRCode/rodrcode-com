@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { estimateZipMarket, resolvePaidScale } from "../engine/zipEstimator.js";
+import { estimateZipMarket, resolvePaidScale, resolveInsurerPaidFactor } from "../engine/zipEstimator.js";
 import { PAID_SCALES } from "../engine/paidScales.js";
 import { estimateFlood } from "../engine/flood.js";
 
@@ -113,4 +113,39 @@ test("Flood estimator stays completely separate and unscaled", () => {
   const f2 = estimateFlood(floodData, { zip: "77550", county: "Galveston", rebuildCost: 350000 });
   assert.ok(f1.mid > 0 && f1.high >= f1.low);
   assert.ok(f2.mid > f1.mid);
+});
+
+test("insurerFactors in paid-premium-scales.json are clamped, numeric, and prototype-safe", () => {
+  assert.ok(Array.isArray(scalesJson.insurerFactorClamp));
+  const [lo, hi] = scalesJson.insurerFactorClamp;
+  assert.ok(lo >= 0.7 && hi <= 1.5 && lo < hi);
+  assert.ok(scalesJson.insurerFactors && typeof scalesJson.insurerFactors === "object");
+  for (const [id, val] of Object.entries(scalesJson.insurerFactors)) {
+    assert.match(id, /^\d+$/, `insurerFactors key ${id} should be a numeric carrier ID`);
+    assert.ok(Number.isFinite(val) && val >= lo && val <= hi, `insurer factor ${id}=${val} out of bounds`);
+    assert.equal(resolveInsurerPaidFactor(id, PAID_SCALES), val);
+  }
+  assert.equal(resolveInsurerPaidFactor("__proto__", PAID_SCALES), 1.0);
+  assert.equal(resolveInsurerPaidFactor("constructor", PAID_SCALES), 1.0);
+  assert.equal(resolveInsurerPaidFactor("toString", PAID_SCALES), 1.0);
+  assert.equal(resolveInsurerPaidFactor("99999", PAID_SCALES), 1.0);
+  assert.equal(resolveInsurerPaidFactor("137", { disabled: true, insurerFactors: { "137": 1.36 } }), 1.0);
+  assert.equal(resolveInsurerPaidFactor("137", { insurerFactorClamp: [0.80, 1.40], insurerFactors: { "137": 3.5 } }), 1.40);
+  assert.equal(resolveInsurerPaidFactor("137", { insurerFactorClamp: [0.80, 1.40], insurerFactors: { "137": 0.2 } }), 0.80);
+  assert.equal(resolveInsurerPaidFactor("137", { insurerFactorClamp: [-1, 2], insurerFactors: { "137": 0.2 } }), 0.80);
+});
+
+test("Per-carrier calibration scales paid estimate without altering unscaled sampleEstimate", () => {
+  const input = { zip: "75056", coverageA: 450000, yearBuilt: 2010, exterior: "brick", aopDed: "1%", whDed: "2%" };
+  const withCal = estimateZipMarket(input, zipData, profiles, PAID_SCALES);
+  const noCal = estimateZipMarket(input, zipData, profiles, { ...PAID_SCALES, insurerFactors: {} });
+  const targetId = Object.keys(PAID_SCALES.insurerFactors)[0];
+  const findById = (res, id) => [...res.openBrands, ...res.restrictedBrands]
+    .flatMap((b) => (Array.isArray(b.affiliates) && b.affiliates.length ? b.affiliates : [b]))
+    .find((m) => String(m.insurerId) === String(id));
+  const rowCal = findById(withCal, targetId);
+  const rowNo = findById(noCal, targetId);
+  assert.ok(rowCal && rowNo, "calibrated carrier row present");
+  assert.equal(rowCal.sampleEstimate, rowNo.sampleEstimate, "sampleEstimate stays unscaled");
+  assert.notEqual(rowCal.estimate, rowNo.estimate, "paid estimate reflects carrier calibration");
 });

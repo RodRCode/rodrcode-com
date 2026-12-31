@@ -294,6 +294,23 @@ function getStatewideFallback(zipDataset) {
 }
 
 
+export function resolveInsurerPaidFactor(insurerId, paidScalesDataset = PAID_SCALES) {
+  if (!paidScalesDataset || (paidScalesDataset.disabled && !paidScalesDataset.applyInsurerFactorsOnly)) {
+    return 1.0;
+  }
+  const factors = paidScalesDataset.insurerFactors;
+  if (!factors || typeof factors !== "object") return 1.0;
+  const key = String(insurerId ?? "");
+  if (!key || !Object.hasOwn(factors, key)) return 1.0;
+  const raw = Number(factors[key]);
+  if (!Number.isFinite(raw) || raw <= 0) return 1.0;
+  const rawClamp = paidScalesDataset.insurerFactorClamp;
+  const [lo, hi] = Array.isArray(rawClamp) && rawClamp.length === 2 && Number.isFinite(rawClamp[0]) && Number.isFinite(rawClamp[1]) && rawClamp[0] > 0 && rawClamp[0] <= rawClamp[1]
+    ? rawClamp
+    : [0.80, 1.40];
+  return Number(Math.max(lo, Math.min(hi, raw)).toFixed(4));
+}
+
 export function resolvePaidScale(zip, county, paidScalesDataset = PAID_SCALES) {
   if (!paidScalesDataset || paidScalesDataset.disabled) {
     return {
@@ -522,10 +539,12 @@ export function estimateZipMarket(input, zipDataset, profilesDataset, paidScales
       ? isSuspiciousCoastalCondoRate(baseW, baseNW || 0)
       : isSuspiciousCoastalWindRate(baseW, baseNW || 0, inlandMedians[id] || 0, coastalMedianW));
 
+    const insurerPaidFactor = resolveInsurerPaidFactor(id, paidScalesDataset);
+
     if (baseW != null && !suspiciousWind) {
       const rawSample = baseW * totalProfileMult;
       const sampleEstimate = roundEstimate(rawSample);
-      const rawEst = rawSample * paidScale.factor;
+      const rawEst = rawSample * paidScale.factor * insurerPaidFactor;
       const estimate = roundEstimate(rawEst);
       const low = roundEstimate(rawEst * (1 - halfWidth));
       const high = roundEstimate(rawEst * (1 + halfWidth));
@@ -557,7 +576,7 @@ export function estimateZipMarket(input, zipDataset, profilesDataset, paidScales
       const rawBase = baseNW ?? baseW;
       const rawSample = rawBase * totalProfileMult;
       const sampleEstimate = roundEstimate(rawSample);
-      const rawEst = rawSample * paidScale.factor;
+      const rawEst = rawSample * paidScale.factor * insurerPaidFactor;
       const policyOnly = roundEstimate(rawEst);
       const combinedWithTwia = twiaEstimate ? roundEstimate(policyOnly + twiaEstimate) : null;
       const savingsVsBill = currentBill != null && combinedWithTwia != null

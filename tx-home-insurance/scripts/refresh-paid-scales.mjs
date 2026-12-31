@@ -28,6 +28,14 @@ const TDI_OVERVIEW_URL = "https://www.tdi.texas.gov/general/texas-homeowners-ins
 const MIN_POLICIES_COUNTY = 250;
 const CLAMP_MIN = 0.25;
 const CLAMP_MAX = 0.90;
+const INSURER_FACTOR_CLAMP = [0.80, 1.40];
+// Shrunk per-carrier paid-bill calibration factors keyed by carrier ID
+// (fitted only where public high/medium-quality bill counts are sufficient and
+// directionally consistent, shrunk toward 1.0 with k=8 and clamped to [0.80, 1.40]).
+const INSURER_FACTORS = {
+  "49": 1.14,
+  "137": 1.36,
+};
 
 const COUNTY_NAME_MAP = {
   "DeWitt": "De Witt",
@@ -151,7 +159,12 @@ async function main() {
     zipsByCounty.get(entry.c).push(z);
   }
 
-  const disabledScales = { disabled: true };
+  const disabledScales = {
+    disabled: true,
+    applyInsurerFactorsOnly: true,
+    insurerFactorClamp: INSURER_FACTOR_CLAMP,
+    insurerFactors: INSURER_FACTORS,
+  };
   const evaluated = [];
 
   for (const row of rawCounties) {
@@ -263,6 +276,8 @@ async function main() {
     tableSourceUrl: SOURCE_URL,
     minPoliciesForCounty: MIN_POLICIES_COUNTY,
     clamp: [CLAMP_MIN, CLAMP_MAX],
+    insurerFactorClamp: INSURER_FACTOR_CLAMP,
+    insurerFactors: INSURER_FACTORS,
     zipLevelAvailable: false,
     zipLevelNote: "TDI publishes policy counts by ZIP code, not paid premiums by ZIP; current official paid averages are county-level.",
     coverage: {
@@ -292,6 +307,8 @@ async function main() {
     source: payload.source,
     minPoliciesForCounty: payload.minPoliciesForCounty,
     clamp: payload.clamp,
+    insurerFactorClamp: payload.insurerFactorClamp,
+    insurerFactors: payload.insurerFactors,
     statewide: payload.statewide,
     regions: payload.regions,
     zips: payload.zips,
