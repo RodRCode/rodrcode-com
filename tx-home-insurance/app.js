@@ -424,7 +424,8 @@ function render() {
   }
 
   // Price date (Finding #3)
-  $("price-date-badge").textContent = `Adjusted to ${result.paidScale?.year || 2025} Texas paid averages`;
+  const rateTrendLabel = result.rateTrends?.asOfLabel || "December 2026";
+  $("price-date-badge").textContent = `Prices updated for rate changes through ${rateTrendLabel}`;
   $("footer-price-date").textContent = `effective ${result.effectiveDateFormatted}`;
 
   // ZIP status line

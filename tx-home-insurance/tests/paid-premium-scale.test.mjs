@@ -101,7 +101,7 @@ test("Real dataset routes major counties to county level and thin counties to re
 
 test("Unscaled mode (disabled: true) matches sampleEstimate on scaled result", () => {
   const scaled = estimateZipMarket({ zip: "75068", coverageA: 350000 }, zipData, profiles);
-  const unscaled = estimateZipMarket({ zip: "75068", coverageA: 350000 }, zipData, profiles, { disabled: true });
+  const unscaled = estimateZipMarket({ zip: "75068", coverageA: 350000 }, zipData, profiles, { disabled: true }, { disabled: true });
   assert.equal(unscaled.paidScale.level, "unscaled");
   assert.equal(unscaled.paidScale.factor, 1);
   assert.equal(scaled.sampleMarket.median, unscaled.market.median);

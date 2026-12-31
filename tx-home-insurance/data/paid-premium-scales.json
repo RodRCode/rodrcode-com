@@ -16,7 +16,7 @@
   ],
   "insurerFactors": {
     "49": 1.14,
-    "137": 1.36
+    "137": 1.3
   },
   "zipLevelAvailable": false,
   "zipLevelNote": "TDI publishes policy counts by ZIP code, not paid premiums by ZIP; current official paid averages are county-level.",
@@ -33,62 +33,62 @@
     }
   },
   "statewide": {
-    "factor": 0.5727,
+    "factor": 0.5485,
     "avgPremium": 3533,
     "policies": 5417857
   },
   "regions": {
     "east-texas": {
       "label": "East Texas",
-      "factor": 0.5685,
+      "factor": 0.556,
       "counties": 36,
       "policies": 303193
     },
     "west-panhandle": {
       "label": "West Texas & Panhandle",
-      "factor": 0.571,
+      "factor": 0.5431,
       "counties": 87,
       "policies": 536369
     },
     "gulf-coast": {
       "label": "Texas Gulf Coast",
-      "factor": 0.3585,
+      "factor": 0.3509,
       "counties": 14,
       "policies": 909397
     },
     "san-antonio": {
       "label": "San Antonio area",
-      "factor": 0.604,
+      "factor": 0.5806,
       "counties": 9,
       "policies": 581392
     },
     "houston": {
       "label": "Greater Houston",
-      "factor": 0.503,
+      "factor": 0.5022,
       "counties": 9,
       "policies": 412261
     },
     "austin-central": {
       "label": "Austin & Central Texas",
-      "factor": 0.6251,
+      "factor": 0.5898,
       "counties": 21,
       "policies": 755714
     },
     "south-valley": {
       "label": "South Texas & Rio Grande Valley",
-      "factor": 0.6655,
+      "factor": 0.6519,
       "counties": 25,
       "policies": 192760
     },
     "central-other": {
       "label": "Central Texas",
-      "factor": 0.5752,
+      "factor": 0.5609,
       "counties": 12,
       "policies": 46428
     },
     "dfw": {
       "label": "Dallas-Fort Worth",
-      "factor": 0.5074,
+      "factor": 0.4849,
       "counties": 19,
       "policies": 1677471
     }
@@ -96,84 +96,84 @@
   "zips": {},
   "counties": {
     "Anderson": {
-      "factor": 0.5871,
-      "rawFactor": 0.5871,
+      "factor": 0.5544,
+      "rawFactor": 0.5544,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 2994,
       "avgInsuredValue": 313000,
       "policies": 8191,
-      "estMedian": 5100
+      "estMedian": 5400
     },
     "Andrews": {
-      "factor": 0.6598,
-      "rawFactor": 0.6598,
+      "factor": 0.6362,
+      "rawFactor": 0.6362,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3563,
       "avgInsuredValue": 343000,
       "policies": 2862,
-      "estMedian": 5400
+      "estMedian": 5600
     },
     "Angelina": {
-      "factor": 0.627,
-      "rawFactor": 0.627,
+      "factor": 0.6038,
+      "rawFactor": 0.6038,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 2853,
       "avgInsuredValue": 310000,
       "policies": 14574,
-      "estMedian": 4550
+      "estMedian": 4725
     },
     "Aransas": {
-      "factor": 0.361,
-      "rawFactor": 0.361,
+      "factor": 0.3757,
+      "rawFactor": 0.3757,
       "level": "county",
       "region": "gulf-coast",
       "avgPremium": 5560,
       "avgInsuredValue": 396000,
       "policies": 1144,
-      "estMedian": 15400
+      "estMedian": 14800
     },
     "Archer": {
-      "factor": 0.4518,
-      "rawFactor": 0.4518,
+      "factor": 0.446,
+      "rawFactor": 0.446,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3434,
       "avgInsuredValue": 314000,
       "policies": 1127,
-      "estMedian": 7600
+      "estMedian": 7700
     },
     "Armstrong": {
-      "factor": 0.47,
-      "rawFactor": 0.47,
+      "factor": 0.4581,
+      "rawFactor": 0.4581,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3619,
       "avgInsuredValue": 316000,
       "policies": 424,
-      "estMedian": 7700
+      "estMedian": 7900
     },
     "Atascosa": {
-      "factor": 0.6475,
-      "rawFactor": 0.6475,
+      "factor": 0.6167,
+      "rawFactor": 0.6167,
       "level": "county",
       "region": "san-antonio",
       "avgPremium": 2590,
       "avgInsuredValue": 301000,
       "policies": 6997,
-      "estMedian": 4000
+      "estMedian": 4200
     },
     "Austin": {
-      "factor": 0.5835,
-      "rawFactor": 0.5835,
+      "factor": 0.5511,
+      "rawFactor": 0.5511,
       "level": "county",
       "region": "houston",
       "avgPremium": 3472,
       "avgInsuredValue": 401000,
       "policies": 5394,
-      "estMedian": 5950
+      "estMedian": 6300
     },
     "Bailey": {
       "factor": 0.5744,
@@ -186,94 +186,94 @@
       "estMedian": 6100
     },
     "Bandera": {
-      "factor": 0.5863,
-      "rawFactor": 0.5863,
+      "factor": 0.5804,
+      "rawFactor": 0.5804,
       "level": "county",
       "region": "san-antonio",
       "avgPremium": 2902,
       "avgInsuredValue": 389000,
       "policies": 5511,
-      "estMedian": 4950
+      "estMedian": 5000
     },
     "Bastrop": {
-      "factor": 0.5844,
-      "rawFactor": 0.5844,
+      "factor": 0.5463,
+      "rawFactor": 0.5463,
       "level": "county",
       "region": "austin-central",
       "avgPremium": 2513,
       "avgInsuredValue": 367000,
       "policies": 20378,
-      "estMedian": 4300
+      "estMedian": 4600
     },
     "Baylor": {
-      "factor": 0.544,
-      "rawFactor": 0.544,
+      "factor": 0.527,
+      "rawFactor": 0.527,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3373,
       "avgInsuredValue": 265000,
       "policies": 610,
-      "estMedian": 6200
+      "estMedian": 6400
     },
     "Bee": {
-      "factor": 0.6655,
-      "rawFactor": 0.6655,
+      "factor": 0.6588,
+      "rawFactor": 0.6588,
       "level": "county",
       "region": "south-valley",
       "avgPremium": 3261,
       "avgInsuredValue": 276000,
       "policies": 2418,
-      "estMedian": 4900
+      "estMedian": 4950
     },
     "Bell": {
-      "factor": 0.6155,
-      "rawFactor": 0.6155,
+      "factor": 0.5642,
+      "rawFactor": 0.5642,
       "level": "county",
       "region": "austin-central",
       "avgPremium": 2708,
       "avgInsuredValue": 375000,
       "policies": 78865,
-      "estMedian": 4400
+      "estMedian": 4800
     },
     "Bexar": {
-      "factor": 0.6844,
-      "rawFactor": 0.6844,
+      "factor": 0.6602,
+      "rawFactor": 0.6602,
       "level": "county",
       "region": "san-antonio",
       "avgPremium": 2806,
       "avgInsuredValue": 398000,
       "policies": 416938,
-      "estMedian": 4100
+      "estMedian": 4250
     },
     "Blanco": {
-      "factor": 0.5715,
-      "rawFactor": 0.5715,
+      "factor": 0.5447,
+      "rawFactor": 0.5447,
       "level": "county",
       "region": "austin-central",
       "avgPremium": 3486,
       "avgInsuredValue": 545000,
       "policies": 3138,
-      "estMedian": 6100
+      "estMedian": 6400
     },
     "Borden": {
-      "factor": 0.571,
-      "rawFactor": 0.5468,
+      "factor": 0.5431,
+      "rawFactor": 0.5367,
       "level": "region",
       "region": "west-panhandle",
       "avgPremium": 2898,
       "avgInsuredValue": 213000,
       "policies": 32,
-      "estMedian": 5300
+      "estMedian": 5400
     },
     "Bosque": {
-      "factor": 0.5563,
-      "rawFactor": 0.5563,
+      "factor": 0.5392,
+      "rawFactor": 0.5392,
       "level": "county",
       "region": "central-other",
       "avgPremium": 3505,
       "avgInsuredValue": 352000,
       "policies": 4017,
-      "estMedian": 6300
+      "estMedian": 6500
     },
     "Bowie": {
       "factor": 0.5333,
@@ -296,124 +296,124 @@
       "estMedian": 11900
     },
     "Brazos": {
-      "factor": 0.608,
-      "rawFactor": 0.608,
+      "factor": 0.5958,
+      "rawFactor": 0.5958,
       "level": "county",
       "region": "austin-central",
       "avgPremium": 2949,
       "avgInsuredValue": 418000,
       "policies": 36963,
-      "estMedian": 4850
+      "estMedian": 4950
     },
     "Brewster": {
-      "factor": 0.6462,
-      "rawFactor": 0.6462,
+      "factor": 0.6544,
+      "rawFactor": 0.6544,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 2585,
       "avgInsuredValue": 331000,
       "policies": 1732,
-      "estMedian": 4000
+      "estMedian": 3950
     },
     "Briscoe": {
-      "factor": 0.571,
-      "rawFactor": 0.5357,
+      "factor": 0.5431,
+      "rawFactor": 0.4974,
       "level": "region",
       "region": "west-panhandle",
       "avgPremium": 3482,
       "avgInsuredValue": 275000,
       "policies": 217,
-      "estMedian": 6500
+      "estMedian": 7000
     },
     "Brooks": {
-      "factor": 0.7455,
-      "rawFactor": 0.7455,
+      "factor": 0.7198,
+      "rawFactor": 0.7198,
       "level": "county",
       "region": "south-valley",
       "avgPremium": 3131,
       "avgInsuredValue": 263000,
       "policies": 495,
-      "estMedian": 4200
+      "estMedian": 4350
     },
     "Brown": {
-      "factor": 0.6372,
-      "rawFactor": 0.6372,
+      "factor": 0.6127,
+      "rawFactor": 0.6127,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3186,
       "avgInsuredValue": 309000,
       "policies": 6274,
-      "estMedian": 5000
+      "estMedian": 5200
     },
     "Burleson": {
-      "factor": 0.6718,
-      "rawFactor": 0.6718,
+      "factor": 0.6313,
+      "rawFactor": 0.6313,
       "level": "county",
       "region": "austin-central",
       "avgPremium": 2620,
       "avgInsuredValue": 283000,
       "policies": 2890,
-      "estMedian": 3900
+      "estMedian": 4150
     },
     "Burnet": {
-      "factor": 0.6299,
-      "rawFactor": 0.6299,
+      "factor": 0.5898,
+      "rawFactor": 0.5898,
       "level": "county",
       "region": "austin-central",
       "avgPremium": 3244,
       "avgInsuredValue": 468000,
       "policies": 11708,
-      "estMedian": 5150
+      "estMedian": 5500
     },
     "Caldwell": {
-      "factor": 0.611,
-      "rawFactor": 0.611,
+      "factor": 0.5775,
+      "rawFactor": 0.5775,
       "level": "county",
       "region": "austin-central",
       "avgPremium": 2108,
       "avgInsuredValue": 310000,
       "policies": 7965,
-      "estMedian": 3450
+      "estMedian": 3650
     },
     "Calhoun": {
-      "factor": 0.4796,
-      "rawFactor": 0.4796,
+      "factor": 0.4491,
+      "rawFactor": 0.4491,
       "level": "county",
       "region": "gulf-coast",
       "avgPremium": 4940,
       "avgInsuredValue": 273000,
       "policies": 741,
-      "estMedian": 10300
+      "estMedian": 11000
     },
     "Callahan": {
-      "factor": 0.6308,
-      "rawFactor": 0.6308,
+      "factor": 0.5274,
+      "rawFactor": 0.5274,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3217,
       "avgInsuredValue": 299000,
       "policies": 2371,
-      "estMedian": 5100
+      "estMedian": 6100
     },
     "Cameron": {
-      "factor": 0.3219,
-      "rawFactor": 0.3219,
+      "factor": 0.3101,
+      "rawFactor": 0.3101,
       "level": "county",
       "region": "gulf-coast",
       "avgPremium": 2543,
       "avgInsuredValue": 297000,
       "policies": 39743,
-      "estMedian": 7900
+      "estMedian": 8200
     },
     "Camp": {
-      "factor": 0.5374,
-      "rawFactor": 0.5374,
+      "factor": 0.5287,
+      "rawFactor": 0.5287,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 3278,
       "avgInsuredValue": 327000,
       "policies": 2862,
-      "estMedian": 6100
+      "estMedian": 6200
     },
     "Carson": {
       "factor": 0.4936,
@@ -446,124 +446,124 @@
       "estMedian": 5900
     },
     "Chambers": {
-      "factor": 0.3521,
-      "rawFactor": 0.3521,
+      "factor": 0.3397,
+      "rawFactor": 0.3397,
       "level": "county",
       "region": "gulf-coast",
       "avgPremium": 3873,
       "avgInsuredValue": 377000,
       "policies": 5238,
-      "estMedian": 11000
+      "estMedian": 11400
     },
     "Cherokee": {
-      "factor": 0.5226,
-      "rawFactor": 0.5226,
+      "factor": 0.4965,
+      "rawFactor": 0.4965,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 2979,
       "avgInsuredValue": 357000,
       "policies": 10986,
-      "estMedian": 5700
+      "estMedian": 6000
     },
     "Childress": {
-      "factor": 0.5651,
-      "rawFactor": 0.5651,
+      "factor": 0.4976,
+      "rawFactor": 0.4976,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3334,
       "avgInsuredValue": 252000,
       "policies": 997,
-      "estMedian": 5900
+      "estMedian": 6700
     },
     "Clay": {
-      "factor": 0.4966,
-      "rawFactor": 0.4966,
+      "factor": 0.4747,
+      "rawFactor": 0.4747,
       "level": "county",
       "region": "central-other",
       "avgPremium": 3228,
       "avgInsuredValue": 260000,
       "policies": 1444,
-      "estMedian": 6500
+      "estMedian": 6800
     },
     "Cochran": {
-      "factor": 0.571,
-      "rawFactor": 0.7076,
+      "factor": 0.5431,
+      "rawFactor": 0.6729,
       "level": "region",
       "region": "west-panhandle",
       "avgPremium": 3432,
       "avgInsuredValue": 241000,
       "policies": 202,
-      "estMedian": 4850
+      "estMedian": 5100
     },
     "Coke": {
-      "factor": 0.5528,
-      "rawFactor": 0.5528,
+      "factor": 0.5327,
+      "rawFactor": 0.5327,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 2930,
       "avgInsuredValue": 248000,
       "policies": 420,
-      "estMedian": 5300
+      "estMedian": 5500
     },
     "Coleman": {
-      "factor": 0.5181,
-      "rawFactor": 0.5181,
+      "factor": 0.4847,
+      "rawFactor": 0.4847,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3005,
       "avgInsuredValue": 269000,
       "policies": 1087,
-      "estMedian": 5800
+      "estMedian": 6200
     },
     "Collin": {
-      "factor": 0.5109,
-      "rawFactor": 0.5109,
+      "factor": 0.467,
+      "rawFactor": 0.467,
       "level": "county",
       "region": "dfw",
       "avgPremium": 4343,
       "avgInsuredValue": 569000,
       "policies": 276766,
-      "estMedian": 8500
+      "estMedian": 9300
     },
     "Collingsworth": {
-      "factor": 0.5156,
-      "rawFactor": 0.5156,
+      "factor": 0.5016,
+      "rawFactor": 0.5016,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3712,
       "avgInsuredValue": 266000,
       "policies": 359,
-      "estMedian": 7200
+      "estMedian": 7400
     },
     "Colorado": {
-      "factor": 0.6644,
-      "rawFactor": 0.6644,
+      "factor": 0.6407,
+      "rawFactor": 0.6407,
       "level": "county",
       "region": "central-other",
       "avgPremium": 3588,
       "avgInsuredValue": 393000,
       "policies": 2859,
-      "estMedian": 5400
+      "estMedian": 5600
     },
     "Comal": {
-      "factor": 0.5496,
-      "rawFactor": 0.5496,
+      "factor": 0.5289,
+      "rawFactor": 0.5289,
       "level": "county",
       "region": "san-antonio",
       "avgPremium": 2803,
       "avgInsuredValue": 490000,
       "policies": 66437,
-      "estMedian": 5100
+      "estMedian": 5300
     },
     "Comanche": {
-      "factor": 0.5796,
-      "rawFactor": 0.5796,
+      "factor": 0.5416,
+      "rawFactor": 0.5416,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3304,
       "avgInsuredValue": 294000,
       "policies": 1797,
-      "estMedian": 5700
+      "estMedian": 6100
     },
     "Concho": {
       "factor": 0.5196,
@@ -576,44 +576,44 @@
       "estMedian": 5700
     },
     "Cooke": {
-      "factor": 0.5485,
-      "rawFactor": 0.5485,
+      "factor": 0.52,
+      "rawFactor": 0.52,
       "level": "county",
       "region": "dfw",
       "avgPremium": 4004,
       "avgInsuredValue": 383000,
       "policies": 7550,
-      "estMedian": 7300
+      "estMedian": 7700
     },
     "Coryell": {
-      "factor": 0.5782,
-      "rawFactor": 0.5782,
+      "factor": 0.506,
+      "rawFactor": 0.506,
       "level": "county",
       "region": "austin-central",
       "avgPremium": 2631,
       "avgInsuredValue": 325000,
       "policies": 13451,
-      "estMedian": 4550
+      "estMedian": 5200
     },
     "Cottle": {
-      "factor": 0.571,
-      "rawFactor": 0.5098,
+      "factor": 0.5431,
+      "rawFactor": 0.4807,
       "level": "region",
       "region": "west-panhandle",
       "avgPremium": 3365,
       "avgInsuredValue": 274000,
       "policies": 172,
-      "estMedian": 6600
+      "estMedian": 7000
     },
     "Crane": {
-      "factor": 0.6549,
-      "rawFactor": 0.6549,
+      "factor": 0.6484,
+      "rawFactor": 0.6484,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3242,
       "avgInsuredValue": 292000,
       "policies": 575,
-      "estMedian": 4950
+      "estMedian": 5000
     },
     "Crockett": {
       "factor": 0.5725,
@@ -626,64 +626,64 @@
       "estMedian": 5100
     },
     "Crosby": {
-      "factor": 0.5459,
-      "rawFactor": 0.5459,
+      "factor": 0.5368,
+      "rawFactor": 0.5368,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3221,
       "avgInsuredValue": 243000,
       "policies": 703,
-      "estMedian": 5900
+      "estMedian": 6000
     },
     "Culberson": {
-      "factor": 0.571,
-      "rawFactor": 0.7593,
+      "factor": 0.5431,
+      "rawFactor": 0.722,
       "level": "region",
       "region": "west-panhandle",
       "avgPremium": 2202,
       "avgInsuredValue": 246000,
       "policies": 199,
-      "estMedian": 2900
+      "estMedian": 3050
     },
     "Dallam": {
-      "factor": 0.5819,
-      "rawFactor": 0.5819,
+      "factor": 0.535,
+      "rawFactor": 0.535,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3317,
       "avgInsuredValue": 302000,
       "policies": 1691,
-      "estMedian": 5700
+      "estMedian": 6200
     },
     "Dallas": {
-      "factor": 0.5896,
-      "rawFactor": 0.5896,
+      "factor": 0.5817,
+      "rawFactor": 0.5817,
       "level": "county",
       "region": "dfw",
       "avgPremium": 4363,
       "avgInsuredValue": 512000,
       "policies": 400070,
-      "estMedian": 7400
+      "estMedian": 7500
     },
     "Dawson": {
-      "factor": 0.5936,
-      "rawFactor": 0.5936,
+      "factor": 0.5738,
+      "rawFactor": 0.5738,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3443,
       "avgInsuredValue": 285000,
       "policies": 1400,
-      "estMedian": 5800
+      "estMedian": 6000
     },
     "De Witt": {
-      "factor": 0.7108,
-      "rawFactor": 0.7108,
+      "factor": 0.6866,
+      "rawFactor": 0.6866,
       "level": "county",
       "region": "south-valley",
       "avgPremium": 3021,
       "avgInsuredValue": 308000,
       "policies": 2575,
-      "estMedian": 4250
+      "estMedian": 4400
     },
     "Deaf Smith": {
       "factor": 0.5951,
@@ -696,34 +696,34 @@
       "estMedian": 5500
     },
     "Delta": {
-      "factor": 0.5632,
-      "rawFactor": 0.5632,
+      "factor": 0.5257,
+      "rawFactor": 0.5257,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 3154,
       "avgInsuredValue": 284000,
       "policies": 842,
-      "estMedian": 5600
+      "estMedian": 6000
     },
     "Denton": {
-      "factor": 0.5101,
-      "rawFactor": 0.5101,
+      "factor": 0.4765,
+      "rawFactor": 0.4765,
       "level": "county",
       "region": "dfw",
       "avgPremium": 4336,
       "avgInsuredValue": 543000,
       "policies": 232569,
-      "estMedian": 8500
+      "estMedian": 9100
     },
     "Dickens": {
-      "factor": 0.571,
-      "rawFactor": 0.5816,
+      "factor": 0.5431,
+      "rawFactor": 0.5332,
       "level": "region",
       "region": "west-panhandle",
       "avgPremium": 3199,
       "avgInsuredValue": 227000,
       "policies": 244,
-      "estMedian": 5500
+      "estMedian": 6000
     },
     "Dimmit": {
       "factor": 0.7719,
@@ -736,14 +736,14 @@
       "estMedian": 3200
     },
     "Donley": {
-      "factor": 0.49,
-      "rawFactor": 0.49,
+      "factor": 0.4829,
+      "rawFactor": 0.4829,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3332,
       "avgInsuredValue": 260000,
       "policies": 583,
-      "estMedian": 6800
+      "estMedian": 6900
     },
     "Duval": {
       "factor": 0.6895,
@@ -756,34 +756,34 @@
       "estMedian": 4100
     },
     "Eastland": {
-      "factor": 0.571,
-      "rawFactor": 0.571,
+      "factor": 0.5434,
+      "rawFactor": 0.5434,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3369,
       "avgInsuredValue": 305000,
       "policies": 3014,
-      "estMedian": 5900
+      "estMedian": 6200
     },
     "Ector": {
-      "factor": 0.5705,
-      "rawFactor": 0.5705,
+      "factor": 0.5415,
+      "rawFactor": 0.5415,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3195,
       "avgInsuredValue": 328000,
       "policies": 30719,
-      "estMedian": 5600
+      "estMedian": 5900
     },
     "Edwards": {
-      "factor": 0.5941,
-      "rawFactor": 0.5941,
+      "factor": 0.609,
+      "rawFactor": 0.609,
       "level": "county",
       "region": "central-other",
       "avgPremium": 2436,
       "avgInsuredValue": 245000,
       "policies": 384,
-      "estMedian": 4100
+      "estMedian": 4000
     },
     "El Paso": {
       "factor": 0.5865,
@@ -796,84 +796,84 @@
       "estMedian": 3100
     },
     "Ellis": {
-      "factor": 0.5059,
-      "rawFactor": 0.5059,
+      "factor": 0.4849,
+      "rawFactor": 0.4849,
       "level": "county",
       "region": "dfw",
       "avgPremium": 3491,
       "avgInsuredValue": 432000,
       "policies": 54590,
-      "estMedian": 6900
+      "estMedian": 7200
     },
     "Erath": {
-      "factor": 0.5482,
-      "rawFactor": 0.5482,
+      "factor": 0.5032,
+      "rawFactor": 0.5032,
       "level": "county",
       "region": "dfw",
       "avgPremium": 3673,
       "avgInsuredValue": 360000,
       "policies": 5481,
-      "estMedian": 6700
+      "estMedian": 7300
     },
     "Falls": {
-      "factor": 0.6726,
-      "rawFactor": 0.6726,
+      "factor": 0.6335,
+      "rawFactor": 0.6335,
       "level": "county",
       "region": "austin-central",
       "avgPremium": 2724,
       "avgInsuredValue": 263000,
       "policies": 1583,
-      "estMedian": 4050
+      "estMedian": 4300
     },
     "Fannin": {
-      "factor": 0.5016,
-      "rawFactor": 0.5016,
+      "factor": 0.4944,
+      "rawFactor": 0.4944,
       "level": "county",
       "region": "dfw",
       "avgPremium": 3461,
       "avgInsuredValue": 321000,
       "policies": 6819,
-      "estMedian": 6900
+      "estMedian": 7000
     },
     "Fayette": {
-      "factor": 0.708,
-      "rawFactor": 0.708,
+      "factor": 0.6813,
+      "rawFactor": 0.6813,
       "level": "county",
       "region": "austin-central",
       "avgPremium": 3611,
       "avgInsuredValue": 439000,
       "policies": 3519,
-      "estMedian": 5100
+      "estMedian": 5300
     },
     "Fisher": {
-      "factor": 0.5646,
-      "rawFactor": 0.5646,
+      "factor": 0.5218,
+      "rawFactor": 0.5218,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3444,
       "avgInsuredValue": 276000,
       "policies": 451,
-      "estMedian": 6100
+      "estMedian": 6600
     },
     "Floyd": {
-      "factor": 0.5405,
-      "rawFactor": 0.5405,
+      "factor": 0.5155,
+      "rawFactor": 0.5155,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3351,
       "avgInsuredValue": 274000,
       "policies": 641,
-      "estMedian": 6200
+      "estMedian": 6500
     },
     "Foard": {
-      "factor": 0.571,
-      "rawFactor": 0.5133,
+      "factor": 0.5431,
+      "rawFactor": 0.4817,
       "level": "region",
       "region": "west-panhandle",
       "avgPremium": 3131,
       "avgInsuredValue": 232000,
       "policies": 168,
-      "estMedian": 6100
+      "estMedian": 6500
     },
     "Fort Bend": {
       "factor": 0.4128,
@@ -896,14 +896,14 @@
       "estMedian": 7300
     },
     "Freestone": {
-      "factor": 0.539,
-      "rawFactor": 0.539,
+      "factor": 0.5133,
+      "rawFactor": 0.5133,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 3234,
       "avgInsuredValue": 344000,
       "policies": 3169,
-      "estMedian": 6000
+      "estMedian": 6300
     },
     "Frio": {
       "factor": 0.6886,
@@ -916,14 +916,14 @@
       "estMedian": 3700
     },
     "Gaines": {
-      "factor": 0.6181,
-      "rawFactor": 0.6181,
+      "factor": 0.585,
+      "rawFactor": 0.585,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3276,
       "avgInsuredValue": 311000,
       "policies": 3093,
-      "estMedian": 5300
+      "estMedian": 5600
     },
     "Galveston": {
       "factor": 0.2808,
@@ -936,74 +936,74 @@
       "estMedian": 15900
     },
     "Garza": {
-      "factor": 0.5858,
-      "rawFactor": 0.5858,
+      "factor": 0.5772,
+      "rawFactor": 0.5772,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3925,
       "avgInsuredValue": 319000,
       "policies": 664,
-      "estMedian": 6700
+      "estMedian": 6800
     },
     "Gillespie": {
-      "factor": 0.6077,
-      "rawFactor": 0.6077,
+      "factor": 0.5797,
+      "rawFactor": 0.5797,
       "level": "county",
       "region": "austin-central",
       "avgPremium": 3768,
       "avgInsuredValue": 624000,
       "policies": 6526,
-      "estMedian": 6200
+      "estMedian": 6500
     },
     "Glasscock": {
-      "factor": 0.571,
-      "rawFactor": 0.5812,
+      "factor": 0.5431,
+      "rawFactor": 0.5724,
       "level": "region",
       "region": "west-panhandle",
       "avgPremium": 3778,
       "avgInsuredValue": 330000,
       "policies": 67,
-      "estMedian": 6500
+      "estMedian": 6600
     },
     "Goliad": {
-      "factor": 0.6309,
-      "rawFactor": 0.6309,
+      "factor": 0.6196,
+      "rawFactor": 0.6196,
       "level": "county",
       "region": "south-valley",
       "avgPremium": 3470,
       "avgInsuredValue": 304000,
       "policies": 714,
-      "estMedian": 5500
+      "estMedian": 5600
     },
     "Gonzales": {
-      "factor": 0.6747,
-      "rawFactor": 0.6747,
+      "factor": 0.6519,
+      "rawFactor": 0.6519,
       "level": "county",
       "region": "south-valley",
       "avgPremium": 2901,
       "avgInsuredValue": 310000,
       "policies": 2040,
-      "estMedian": 4300
+      "estMedian": 4450
     },
     "Gray": {
-      "factor": 0.4495,
-      "rawFactor": 0.4495,
+      "factor": 0.4435,
+      "rawFactor": 0.4435,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3326,
       "avgInsuredValue": 289000,
       "policies": 3456,
-      "estMedian": 7400
+      "estMedian": 7500
     },
     "Grayson": {
-      "factor": 0.494,
-      "rawFactor": 0.494,
+      "factor": 0.4503,
+      "rawFactor": 0.4503,
       "level": "county",
       "region": "dfw",
       "avgPremium": 3557,
       "avgInsuredValue": 368000,
       "policies": 34897,
-      "estMedian": 7200
+      "estMedian": 7900
     },
     "Gregg": {
       "factor": 0.5418,
@@ -1026,84 +1026,84 @@
       "estMedian": 5900
     },
     "Guadalupe": {
-      "factor": 0.5372,
-      "rawFactor": 0.5372,
+      "factor": 0.5113,
+      "rawFactor": 0.5113,
       "level": "county",
       "region": "san-antonio",
       "avgPremium": 2659,
       "avgInsuredValue": 397000,
       "policies": 40760,
-      "estMedian": 4950
+      "estMedian": 5200
     },
     "Hale": {
-      "factor": 0.5698,
-      "rawFactor": 0.5698,
+      "factor": 0.5515,
+      "rawFactor": 0.5515,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3419,
       "avgInsuredValue": 284000,
       "policies": 4423,
-      "estMedian": 6000
+      "estMedian": 6200
     },
     "Hall": {
-      "factor": 0.5336,
-      "rawFactor": 0.5336,
+      "factor": 0.5097,
+      "rawFactor": 0.5097,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3415,
       "avgInsuredValue": 245000,
       "policies": 373,
-      "estMedian": 6400
+      "estMedian": 6700
     },
     "Hamilton": {
-      "factor": 0.5369,
-      "rawFactor": 0.5369,
+      "factor": 0.5038,
+      "rawFactor": 0.5038,
       "level": "county",
       "region": "central-other",
       "avgPremium": 3275,
       "avgInsuredValue": 320000,
       "policies": 1263,
-      "estMedian": 6100
+      "estMedian": 6500
     },
     "Hansford": {
-      "factor": 0.5109,
-      "rawFactor": 0.5109,
+      "factor": 0.4978,
+      "rawFactor": 0.4978,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3883,
       "avgInsuredValue": 307000,
       "policies": 876,
-      "estMedian": 7600
+      "estMedian": 7800
     },
     "Hardeman": {
-      "factor": 0.5433,
-      "rawFactor": 0.5433,
+      "factor": 0.5113,
+      "rawFactor": 0.5113,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3477,
       "avgInsuredValue": 242000,
       "policies": 463,
-      "estMedian": 6400
+      "estMedian": 6800
     },
     "Hardin": {
-      "factor": 0.5658,
-      "rawFactor": 0.5658,
+      "factor": 0.5751,
+      "rawFactor": 0.5751,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 3508,
       "avgInsuredValue": 315000,
       "policies": 12397,
-      "estMedian": 6200
+      "estMedian": 6100
     },
     "Harris": {
-      "factor": 0.4993,
-      "rawFactor": 0.4993,
+      "factor": 0.4875,
+      "rawFactor": 0.4875,
       "level": "county",
       "region": "gulf-coast",
       "avgPremium": 4144,
       "avgInsuredValue": 463000,
       "policies": 742727,
-      "estMedian": 8300
+      "estMedian": 8500
     },
     "Harrison": {
       "factor": 0.5767,
@@ -1116,7 +1116,7 @@
       "estMedian": 5400
     },
     "Hartley": {
-      "factor": 0.571,
+      "factor": 0.5431,
       "rawFactor": 0.5731,
       "level": "region",
       "region": "west-panhandle",
@@ -1126,44 +1126,44 @@
       "estMedian": 5900
     },
     "Haskell": {
-      "factor": 0.613,
-      "rawFactor": 0.613,
+      "factor": 0.5819,
+      "rawFactor": 0.5819,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3433,
       "avgInsuredValue": 259000,
       "policies": 823,
-      "estMedian": 5600
+      "estMedian": 5900
     },
     "Hays": {
-      "factor": 0.6251,
-      "rawFactor": 0.6251,
+      "factor": 0.5843,
+      "rawFactor": 0.5843,
       "level": "county",
       "region": "austin-central",
       "avgPremium": 2688,
       "avgInsuredValue": 471000,
       "policies": 66755,
-      "estMedian": 4300
+      "estMedian": 4600
     },
     "Hemphill": {
-      "factor": 0.4517,
-      "rawFactor": 0.4517,
+      "factor": 0.437,
+      "rawFactor": 0.437,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 4020,
       "avgInsuredValue": 356000,
       "policies": 596,
-      "estMedian": 8900
+      "estMedian": 9200
     },
     "Henderson": {
-      "factor": 0.5378,
-      "rawFactor": 0.5378,
+      "factor": 0.5215,
+      "rawFactor": 0.5215,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 3442,
       "avgInsuredValue": 404000,
       "policies": 21489,
-      "estMedian": 6400
+      "estMedian": 6600
     },
     "Hidalgo": {
       "factor": 0.5478,
@@ -1176,14 +1176,14 @@
       "estMedian": 4350
     },
     "Hill": {
-      "factor": 0.5268,
-      "rawFactor": 0.5268,
+      "factor": 0.5098,
+      "rawFactor": 0.5098,
       "level": "county",
       "region": "central-other",
       "avgPremium": 3161,
       "avgInsuredValue": 309000,
       "policies": 6171,
-      "estMedian": 6000
+      "estMedian": 6200
     },
     "Hockley": {
       "factor": 0.6255,
@@ -1196,207 +1196,207 @@
       "estMedian": 5500
     },
     "Hood": {
-      "factor": 0.5108,
-      "rawFactor": 0.5108,
+      "factor": 0.4909,
+      "rawFactor": 0.4909,
       "level": "county",
       "region": "dfw",
       "avgPremium": 3780,
       "avgInsuredValue": 438000,
       "policies": 18807,
-      "estMedian": 7400
+      "estMedian": 7700
     },
     "Hopkins": {
-      "factor": 0.5291,
-      "rawFactor": 0.5291,
+      "factor": 0.5209,
+      "rawFactor": 0.5209,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 3386,
       "avgInsuredValue": 340000,
       "policies": 6134,
-      "estMedian": 6400
+      "estMedian": 6500
     },
     "Houston": {
-      "factor": 0.6058,
-      "rawFactor": 0.6058,
+      "factor": 0.5869,
+      "rawFactor": 0.5869,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 2817,
       "avgInsuredValue": 298000,
       "policies": 3496,
-      "estMedian": 4650
+      "estMedian": 4800
     },
     "Howard": {
-      "factor": 0.6405,
-      "rawFactor": 0.6405,
+      "factor": 0.6074,
+      "rawFactor": 0.6074,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3523,
       "avgInsuredValue": 306000,
       "policies": 4704,
-      "estMedian": 5500
+      "estMedian": 5800
     },
     "Hudspeth": {
-      "factor": 0.571,
-      "rawFactor": 0.8973,
+      "factor": 0.5431,
+      "rawFactor": 0.9736,
       "level": "region",
       "region": "west-panhandle",
       "avgPremium": 2288,
       "avgInsuredValue": 189000,
       "policies": 112,
-      "estMedian": 2550
+      "estMedian": 2350
     },
     "Hunt": {
-      "factor": 0.4843,
-      "rawFactor": 0.4843,
+      "factor": 0.4636,
+      "rawFactor": 0.4636,
       "level": "county",
       "region": "dfw",
       "avgPremium": 3245,
       "avgInsuredValue": 335000,
       "policies": 18160,
-      "estMedian": 6700
+      "estMedian": 7000
     },
     "Hutchinson": {
-      "factor": 0.5202,
-      "rawFactor": 0.5202,
+      "factor": 0.4972,
+      "rawFactor": 0.4972,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3381,
       "avgInsuredValue": 276000,
       "policies": 4217,
-      "estMedian": 6500
+      "estMedian": 6800
     },
     "Irion": {
-      "factor": 0.571,
-      "rawFactor": 0.6163,
+      "factor": 0.5431,
+      "rawFactor": 0.5954,
       "level": "region",
       "region": "west-panhandle",
       "avgPremium": 3513,
       "avgInsuredValue": 283000,
       "policies": 197,
-      "estMedian": 5700
+      "estMedian": 5900
     },
     "Jack": {
-      "factor": 0.5908,
-      "rawFactor": 0.5908,
+      "factor": 0.557,
+      "rawFactor": 0.557,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3899,
       "avgInsuredValue": 324000,
       "policies": 1103,
-      "estMedian": 6600
+      "estMedian": 7000
     },
     "Jackson": {
-      "factor": 0.7161,
-      "rawFactor": 0.7161,
+      "factor": 0.6919,
+      "rawFactor": 0.6919,
       "level": "county",
       "region": "south-valley",
       "avgPremium": 4082,
       "avgInsuredValue": 281000,
       "policies": 1635,
-      "estMedian": 5700
+      "estMedian": 5900
     },
     "Jasper": {
-      "factor": 0.6766,
-      "rawFactor": 0.6766,
+      "factor": 0.6428,
+      "rawFactor": 0.6428,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 3214,
       "avgInsuredValue": 281000,
       "policies": 6766,
-      "estMedian": 4750
+      "estMedian": 5000
     },
     "Jeff Davis": {
-      "factor": 0.638,
-      "rawFactor": 0.638,
+      "factor": 0.6155,
+      "rawFactor": 0.6155,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 2616,
       "avgInsuredValue": 329000,
       "policies": 518,
-      "estMedian": 4100
+      "estMedian": 4250
     },
     "Jefferson": {
-      "factor": 0.5729,
-      "rawFactor": 0.5729,
+      "factor": 0.5493,
+      "rawFactor": 0.5493,
       "level": "county",
       "region": "gulf-coast",
       "avgPremium": 4010,
       "avgInsuredValue": 358000,
       "policies": 13242,
-      "estMedian": 7000
+      "estMedian": 7300
     },
     "Jim Hogg": {
-      "factor": 0.7065,
-      "rawFactor": 0.7065,
+      "factor": 0.6978,
+      "rawFactor": 0.6978,
       "level": "county",
       "region": "south-valley",
       "avgPremium": 2826,
       "avgInsuredValue": 291000,
       "policies": 358,
-      "estMedian": 4000
+      "estMedian": 4050
     },
     "Jim Wells": {
-      "factor": 0.7006,
-      "rawFactor": 0.7006,
+      "factor": 0.679,
+      "rawFactor": 0.679,
       "level": "county",
       "region": "south-valley",
       "avgPremium": 3293,
       "avgInsuredValue": 283000,
       "policies": 5015,
-      "estMedian": 4700
+      "estMedian": 4850
     },
     "Johnson": {
-      "factor": 0.4817,
-      "rawFactor": 0.4817,
+      "factor": 0.4432,
+      "rawFactor": 0.4432,
       "level": "county",
       "region": "dfw",
       "avgPremium": 3324,
       "avgInsuredValue": 381000,
       "policies": 48391,
-      "estMedian": 6900
+      "estMedian": 7500
     },
     "Jones": {
-      "factor": 0.6703,
-      "rawFactor": 0.6703,
+      "factor": 0.5911,
+      "rawFactor": 0.5911,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3251,
       "avgInsuredValue": 265000,
       "policies": 2090,
-      "estMedian": 4850
+      "estMedian": 5500
     },
     "Karnes": {
-      "factor": 0.6465,
-      "rawFactor": 0.6465,
+      "factor": 0.6212,
+      "rawFactor": 0.6212,
       "level": "county",
       "region": "south-valley",
       "avgPremium": 3168,
       "avgInsuredValue": 330000,
       "policies": 1223,
-      "estMedian": 4900
+      "estMedian": 5100
     },
     "Kaufman": {
-      "factor": 0.4705,
-      "rawFactor": 0.4705,
+      "factor": 0.4307,
+      "rawFactor": 0.4307,
       "level": "county",
       "region": "dfw",
       "avgPremium": 3058,
       "avgInsuredValue": 384000,
       "policies": 45004,
-      "estMedian": 6500
+      "estMedian": 7100
     },
     "Kendall": {
-      "factor": 0.605,
-      "rawFactor": 0.605,
+      "factor": 0.5769,
+      "rawFactor": 0.5769,
       "level": "county",
       "region": "san-antonio",
       "avgPremium": 3721,
       "avgInsuredValue": 687000,
       "policies": 14633,
-      "estMedian": 6150
+      "estMedian": 6450
     },
     "Kenedy": {
-      "factor": 0.3585,
+      "factor": 0.3509,
       "rawFactor": 0.3181,
       "level": "region",
       "region": "gulf-coast",
@@ -1406,54 +1406,54 @@
       "estMedian": 13000
     },
     "Kent": {
-      "factor": 0.571,
-      "rawFactor": 0.5575,
+      "factor": 0.5431,
+      "rawFactor": 0.5292,
       "level": "region",
       "region": "west-panhandle",
       "avgPremium": 3122,
       "avgInsuredValue": 242000,
       "policies": 95,
-      "estMedian": 5600
+      "estMedian": 5900
     },
     "Kerr": {
-      "factor": 0.6614,
-      "rawFactor": 0.6614,
+      "factor": 0.6233,
+      "rawFactor": 0.6233,
       "level": "county",
       "region": "san-antonio",
       "avgPremium": 3241,
       "avgInsuredValue": 450000,
       "policies": 12605,
-      "estMedian": 4900
+      "estMedian": 5200
     },
     "Kimble": {
-      "factor": 0.5088,
-      "rawFactor": 0.5088,
+      "factor": 0.4915,
+      "rawFactor": 0.4915,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 2900,
       "avgInsuredValue": 339000,
       "policies": 494,
-      "estMedian": 5700
+      "estMedian": 5900
     },
     "King": {
-      "factor": 0.571,
-      "rawFactor": 0.4726,
+      "factor": 0.5431,
+      "rawFactor": 0.4427,
       "level": "region",
       "region": "west-panhandle",
       "avgPremium": 3497,
       "avgInsuredValue": 334000,
       "policies": 14,
-      "estMedian": 7400
+      "estMedian": 7900
     },
     "Kinney": {
-      "factor": 0.6441,
-      "rawFactor": 0.6441,
+      "factor": 0.611,
+      "rawFactor": 0.611,
       "level": "county",
       "region": "south-valley",
       "avgPremium": 2383,
       "avgInsuredValue": 286000,
       "policies": 566,
-      "estMedian": 3700
+      "estMedian": 3900
     },
     "Kleberg": {
       "factor": 0.3948,
@@ -1466,174 +1466,174 @@
       "estMedian": 8100
     },
     "Knox": {
-      "factor": 0.5,
-      "rawFactor": 0.5,
+      "factor": 0.4769,
+      "rawFactor": 0.4769,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3100,
       "avgInsuredValue": 242000,
       "policies": 479,
-      "estMedian": 6200
+      "estMedian": 6500
     },
     "La Salle": {
-      "factor": 0.7081,
-      "rawFactor": 0.7081,
+      "factor": 0.6621,
+      "rawFactor": 0.6621,
       "level": "county",
       "region": "south-valley",
       "avgPremium": 2549,
       "avgInsuredValue": 238000,
       "policies": 385,
-      "estMedian": 3600
+      "estMedian": 3850
     },
     "Lamar": {
-      "factor": 0.5365,
-      "rawFactor": 0.5365,
+      "factor": 0.5197,
+      "rawFactor": 0.5197,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 3326,
       "avgInsuredValue": 319000,
       "policies": 8859,
-      "estMedian": 6200
+      "estMedian": 6400
     },
     "Lamb": {
-      "factor": 0.6471,
-      "rawFactor": 0.6471,
+      "factor": 0.6111,
+      "rawFactor": 0.6111,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3300,
       "avgInsuredValue": 258000,
       "policies": 1613,
-      "estMedian": 5100
+      "estMedian": 5400
     },
     "Lampasas": {
-      "factor": 0.6726,
-      "rawFactor": 0.6726,
+      "factor": 0.6096,
+      "rawFactor": 0.6096,
       "level": "county",
       "region": "austin-central",
       "avgPremium": 2926,
       "avgInsuredValue": 363000,
       "policies": 5212,
-      "estMedian": 4350
+      "estMedian": 4800
     },
     "Lavaca": {
-      "factor": 0.6272,
-      "rawFactor": 0.6272,
+      "factor": 0.6031,
+      "rawFactor": 0.6031,
       "level": "county",
       "region": "south-valley",
       "avgPremium": 3136,
       "avgInsuredValue": 334000,
       "policies": 1563,
-      "estMedian": 5000
+      "estMedian": 5200
     },
     "Lee": {
-      "factor": 0.6703,
-      "rawFactor": 0.6703,
+      "factor": 0.6224,
+      "rawFactor": 0.6224,
       "level": "county",
       "region": "austin-central",
       "avgPremium": 3050,
       "avgInsuredValue": 342000,
       "policies": 2165,
-      "estMedian": 4550
+      "estMedian": 4900
     },
     "Leon": {
-      "factor": 0.6137,
-      "rawFactor": 0.6137,
+      "factor": 0.5716,
+      "rawFactor": 0.5716,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 2915,
       "avgInsuredValue": 301000,
       "policies": 3403,
-      "estMedian": 4750
+      "estMedian": 5100
     },
     "Liberty": {
-      "factor": 0.503,
-      "rawFactor": 0.503,
+      "factor": 0.4877,
+      "rawFactor": 0.4877,
       "level": "county",
       "region": "houston",
       "avgPremium": 3219,
       "avgInsuredValue": 275000,
       "policies": 15500,
-      "estMedian": 6400
+      "estMedian": 6600
     },
     "Limestone": {
-      "factor": 0.6338,
-      "rawFactor": 0.6338,
+      "factor": 0.5826,
+      "rawFactor": 0.5826,
       "level": "county",
       "region": "central-other",
       "avgPremium": 2884,
       "avgInsuredValue": 279000,
       "policies": 3214,
-      "estMedian": 4550
+      "estMedian": 4950
     },
     "Lipscomb": {
-      "factor": 0.4815,
-      "rawFactor": 0.4815,
+      "factor": 0.4562,
+      "rawFactor": 0.4562,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3467,
       "avgInsuredValue": 275000,
       "policies": 454,
-      "estMedian": 7200
+      "estMedian": 7600
     },
     "Live Oak": {
-      "factor": 0.7013,
-      "rawFactor": 0.7013,
+      "factor": 0.6936,
+      "rawFactor": 0.6936,
       "level": "county",
       "region": "south-valley",
       "avgPremium": 3156,
       "avgInsuredValue": 289000,
       "policies": 817,
-      "estMedian": 4500
+      "estMedian": 4550
     },
     "Llano": {
-      "factor": 0.5996,
-      "rawFactor": 0.5996,
+      "factor": 0.5516,
+      "rawFactor": 0.5516,
       "level": "county",
       "region": "austin-central",
       "avgPremium": 4137,
       "avgInsuredValue": 661000,
       "policies": 10021,
-      "estMedian": 6900
+      "estMedian": 7500
     },
     "Loving": {
-      "factor": 0.571,
-      "rawFactor": 0.7366,
+      "factor": 0.5431,
+      "rawFactor": 0.7003,
       "level": "region",
       "region": "west-panhandle",
       "avgPremium": 2136,
       "avgInsuredValue": 175000,
       "policies": 4,
-      "estMedian": 2900
+      "estMedian": 3050
     },
     "Lubbock": {
-      "factor": 0.5271,
-      "rawFactor": 0.5271,
+      "factor": 0.5113,
+      "rawFactor": 0.5113,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3426,
       "avgInsuredValue": 371000,
       "policies": 63166,
-      "estMedian": 6500
+      "estMedian": 6700
     },
     "Lynn": {
-      "factor": 0.5142,
-      "rawFactor": 0.5142,
+      "factor": 0.4939,
+      "rawFactor": 0.4939,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3754,
       "avgInsuredValue": 376000,
       "policies": 1059,
-      "estMedian": 7300
+      "estMedian": 7600
     },
     "Madison": {
-      "factor": 0.6544,
-      "rawFactor": 0.6544,
+      "factor": 0.64,
+      "rawFactor": 0.64,
       "level": "county",
       "region": "central-other",
       "avgPremium": 2912,
       "avgInsuredValue": 276000,
       "policies": 1424,
-      "estMedian": 4450
+      "estMedian": 4550
     },
     "Marion": {
       "factor": 0.5649,
@@ -1646,34 +1646,34 @@
       "estMedian": 5300
     },
     "Martin": {
-      "factor": 0.641,
-      "rawFactor": 0.641,
+      "factor": 0.6095,
+      "rawFactor": 0.6095,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3718,
       "avgInsuredValue": 317000,
       "policies": 812,
-      "estMedian": 5800
+      "estMedian": 6100
     },
     "Mason": {
-      "factor": 0.5707,
-      "rawFactor": 0.5707,
+      "factor": 0.4905,
+      "rawFactor": 0.4905,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3139,
       "avgInsuredValue": 391000,
       "policies": 632,
-      "estMedian": 5500
+      "estMedian": 6400
     },
     "Matagorda": {
-      "factor": 0.3425,
-      "rawFactor": 0.3425,
+      "factor": 0.3277,
+      "rawFactor": 0.3277,
       "level": "county",
       "region": "gulf-coast",
       "avgPremium": 4178,
       "avgInsuredValue": 280000,
       "policies": 1986,
-      "estMedian": 12200
+      "estMedian": 12750
     },
     "Maverick": {
       "factor": 0.6268,
@@ -1686,34 +1686,34 @@
       "estMedian": 3250
     },
     "Mcculloch": {
-      "factor": 0.6024,
-      "rawFactor": 0.6024,
+      "factor": 0.5689,
+      "rawFactor": 0.5689,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3072,
       "avgInsuredValue": 284000,
       "policies": 1123,
-      "estMedian": 5100
+      "estMedian": 5400
     },
     "Mclennan": {
-      "factor": 0.5655,
-      "rawFactor": 0.5655,
+      "factor": 0.5183,
+      "rawFactor": 0.5183,
       "level": "county",
       "region": "austin-central",
       "avgPremium": 3110,
       "avgInsuredValue": 366000,
       "policies": 47650,
-      "estMedian": 5500
+      "estMedian": 6000
     },
     "Mcmullen": {
-      "factor": 0.6655,
-      "rawFactor": 0.6348,
+      "factor": 0.6519,
+      "rawFactor": 0.617,
       "level": "region",
       "region": "south-valley",
       "avgPremium": 3301,
       "avgInsuredValue": 354000,
       "policies": 92,
-      "estMedian": 5200
+      "estMedian": 5350
     },
     "Medina": {
       "factor": 0.5806,
@@ -1726,44 +1726,44 @@
       "estMedian": 4950
     },
     "Menard": {
-      "factor": 0.5032,
-      "rawFactor": 0.5032,
+      "factor": 0.4982,
+      "rawFactor": 0.4982,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 2491,
       "avgInsuredValue": 264000,
       "policies": 308,
-      "estMedian": 4950
+      "estMedian": 5000
     },
     "Midland": {
-      "factor": 0.5577,
-      "rawFactor": 0.5577,
+      "factor": 0.5344,
+      "rawFactor": 0.5344,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3848,
       "avgInsuredValue": 436000,
       "policies": 35867,
-      "estMedian": 6900
+      "estMedian": 7200
     },
     "Milam": {
-      "factor": 0.7449,
-      "rawFactor": 0.7449,
+      "factor": 0.7062,
+      "rawFactor": 0.7062,
       "level": "county",
       "region": "austin-central",
       "avgPremium": 2719,
       "avgInsuredValue": 308000,
       "policies": 3321,
-      "estMedian": 3650
+      "estMedian": 3850
     },
     "Mills": {
-      "factor": 0.5735,
-      "rawFactor": 0.5735,
+      "factor": 0.5533,
+      "rawFactor": 0.5533,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3154,
       "avgInsuredValue": 307000,
       "policies": 605,
-      "estMedian": 5500
+      "estMedian": 5700
     },
     "Mitchell": {
       "factor": 0.5408,
@@ -1776,154 +1776,154 @@
       "estMedian": 6200
     },
     "Montague": {
-      "factor": 0.531,
-      "rawFactor": 0.531,
+      "factor": 0.5023,
+      "rawFactor": 0.5023,
       "level": "county",
       "region": "central-other",
       "avgPremium": 3717,
       "avgInsuredValue": 312000,
       "policies": 4690,
-      "estMedian": 7000
+      "estMedian": 7400
     },
     "Montgomery": {
-      "factor": 0.4421,
-      "rawFactor": 0.4421,
+      "factor": 0.4309,
+      "rawFactor": 0.4309,
       "level": "county",
       "region": "houston",
       "avgPremium": 3404,
       "avgInsuredValue": 478000,
       "policies": 169779,
-      "estMedian": 7700
+      "estMedian": 7900
     },
     "Moore": {
-      "factor": 0.5189,
-      "rawFactor": 0.5189,
+      "factor": 0.4957,
+      "rawFactor": 0.4957,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3321,
       "avgInsuredValue": 271000,
       "policies": 3256,
-      "estMedian": 6400
+      "estMedian": 6700
     },
     "Morris": {
-      "factor": 0.5567,
-      "rawFactor": 0.5567,
+      "factor": 0.5368,
+      "rawFactor": 0.5368,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 3006,
       "avgInsuredValue": 270000,
       "policies": 2393,
-      "estMedian": 5400
+      "estMedian": 5600
     },
     "Motley": {
-      "factor": 0.571,
-      "rawFactor": 0.5347,
+      "factor": 0.5431,
+      "rawFactor": 0.5032,
       "level": "region",
       "region": "west-panhandle",
       "avgPremium": 3422,
       "avgInsuredValue": 263000,
       "policies": 154,
-      "estMedian": 6400
+      "estMedian": 6800
     },
     "Nacogdoches": {
-      "factor": 0.6103,
-      "rawFactor": 0.6103,
+      "factor": 0.592,
+      "rawFactor": 0.592,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 2960,
       "avgInsuredValue": 336000,
       "policies": 10054,
-      "estMedian": 4850
+      "estMedian": 5000
     },
     "Navarro": {
-      "factor": 0.4905,
-      "rawFactor": 0.4905,
+      "factor": 0.483,
+      "rawFactor": 0.483,
       "level": "county",
       "region": "dfw",
       "avgPremium": 3188,
       "avgInsuredValue": 340000,
       "policies": 7638,
-      "estMedian": 6500
+      "estMedian": 6600
     },
     "Newton": {
-      "factor": 0.6855,
-      "rawFactor": 0.6855,
+      "factor": 0.6701,
+      "rawFactor": 0.6701,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 2982,
       "avgInsuredValue": 237000,
       "policies": 1576,
-      "estMedian": 4350
+      "estMedian": 4450
     },
     "Nolan": {
-      "factor": 0.5731,
-      "rawFactor": 0.5731,
+      "factor": 0.5449,
+      "rawFactor": 0.5449,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3324,
       "avgInsuredValue": 267000,
       "policies": 2283,
-      "estMedian": 5800
+      "estMedian": 6100
     },
     "Nueces": {
-      "factor": 0.3189,
-      "rawFactor": 0.3189,
+      "factor": 0.3129,
+      "rawFactor": 0.3129,
       "level": "county",
       "region": "gulf-coast",
       "avgPremium": 3285,
       "avgInsuredValue": 339000,
       "policies": 28734,
-      "estMedian": 10300
+      "estMedian": 10500
     },
     "Ochiltree": {
-      "factor": 0.4614,
-      "rawFactor": 0.4614,
+      "factor": 0.4555,
+      "rawFactor": 0.4555,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3507,
       "avgInsuredValue": 300000,
       "policies": 1503,
-      "estMedian": 7600
+      "estMedian": 7700
     },
     "Oldham": {
-      "factor": 0.5846,
-      "rawFactor": 0.5846,
+      "factor": 0.5748,
+      "rawFactor": 0.5748,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3449,
       "avgInsuredValue": 292000,
       "policies": 325,
-      "estMedian": 5900
+      "estMedian": 6000
     },
     "Orange": {
-      "factor": 0.4895,
-      "rawFactor": 0.4895,
+      "factor": 0.4716,
+      "rawFactor": 0.4716,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 3867,
       "avgInsuredValue": 290000,
       "policies": 16188,
-      "estMedian": 7900
+      "estMedian": 8200
     },
     "Palo Pinto": {
-      "factor": 0.5777,
-      "rawFactor": 0.5777,
+      "factor": 0.5246,
+      "rawFactor": 0.5246,
       "level": "county",
       "region": "dfw",
       "avgPremium": 4564,
       "avgInsuredValue": 440000,
       "policies": 6923,
-      "estMedian": 7900
+      "estMedian": 8700
     },
     "Panola": {
-      "factor": 0.6379,
-      "rawFactor": 0.6379,
+      "factor": 0.6121,
+      "rawFactor": 0.6121,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 3030,
       "avgInsuredValue": 301000,
       "policies": 4180,
-      "estMedian": 4750
+      "estMedian": 4950
     },
     "Parker": {
       "factor": 0.4968,
@@ -1936,14 +1936,14 @@
       "estMedian": 8100
     },
     "Parmer": {
-      "factor": 0.6041,
-      "rawFactor": 0.6041,
+      "factor": 0.5843,
+      "rawFactor": 0.5843,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3564,
       "avgInsuredValue": 300000,
       "policies": 989,
-      "estMedian": 5900
+      "estMedian": 6100
     },
     "Pecos": {
       "factor": 0.6694,
@@ -1956,14 +1956,14 @@
       "estMedian": 4250
     },
     "Polk": {
-      "factor": 0.6484,
-      "rawFactor": 0.6484,
+      "factor": 0.6417,
+      "rawFactor": 0.6417,
       "level": "county",
       "region": "central-other",
       "avgPremium": 3080,
       "avgInsuredValue": 301000,
       "policies": 9174,
-      "estMedian": 4750
+      "estMedian": 4800
     },
     "Potter": {
       "factor": 0.5341,
@@ -1976,14 +1976,14 @@
       "estMedian": 6100
     },
     "Presidio": {
-      "factor": 0.679,
-      "rawFactor": 0.679,
+      "factor": 0.662,
+      "rawFactor": 0.662,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 2648,
       "avgInsuredValue": 354000,
       "policies": 632,
-      "estMedian": 3900
+      "estMedian": 4000
     },
     "Rains": {
       "factor": 0.5358,
@@ -2016,34 +2016,34 @@
       "estMedian": 4800
     },
     "Real": {
-      "factor": 0.6098,
-      "rawFactor": 0.6098,
+      "factor": 0.5859,
+      "rawFactor": 0.5859,
       "level": "county",
       "region": "central-other",
       "avgPremium": 2988,
       "avgInsuredValue": 354000,
       "policies": 805,
-      "estMedian": 4900
+      "estMedian": 5100
     },
     "Red River": {
-      "factor": 0.5729,
-      "rawFactor": 0.5729,
+      "factor": 0.532,
+      "rawFactor": 0.532,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 2979,
       "avgInsuredValue": 253000,
       "policies": 1811,
-      "estMedian": 5200
+      "estMedian": 5600
     },
     "Reeves": {
-      "factor": 0.6159,
-      "rawFactor": 0.6159,
+      "factor": 0.6239,
+      "rawFactor": 0.6239,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 2402,
       "avgInsuredValue": 271000,
       "policies": 1218,
-      "estMedian": 3900
+      "estMedian": 3850
     },
     "Refugio": {
       "factor": 0.5476,
@@ -2056,74 +2056,74 @@
       "estMedian": 7200
     },
     "Roberts": {
-      "factor": 0.571,
-      "rawFactor": 0.4654,
+      "factor": 0.5431,
+      "rawFactor": 0.443,
       "level": "region",
       "region": "west-panhandle",
       "avgPremium": 3677,
       "avgInsuredValue": 305000,
       "policies": 134,
-      "estMedian": 7900
+      "estMedian": 8300
     },
     "Robertson": {
-      "factor": 0.6542,
-      "rawFactor": 0.6542,
+      "factor": 0.6241,
+      "rawFactor": 0.6241,
       "level": "county",
       "region": "austin-central",
       "avgPremium": 2715,
       "avgInsuredValue": 291000,
       "policies": 2505,
-      "estMedian": 4150
+      "estMedian": 4350
     },
     "Rockwall": {
-      "factor": 0.5074,
-      "rawFactor": 0.5074,
+      "factor": 0.489,
+      "rawFactor": 0.489,
       "level": "county",
       "region": "dfw",
       "avgPremium": 4059,
       "avgInsuredValue": 521000,
       "policies": 39608,
-      "estMedian": 8000
+      "estMedian": 8300
     },
     "Runnels": {
-      "factor": 0.5134,
-      "rawFactor": 0.5134,
+      "factor": 0.522,
+      "rawFactor": 0.522,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3132,
       "avgInsuredValue": 278000,
       "policies": 1471,
-      "estMedian": 6100
+      "estMedian": 6000
     },
     "Rusk": {
-      "factor": 0.5961,
-      "rawFactor": 0.5961,
+      "factor": 0.5846,
+      "rawFactor": 0.5846,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 3040,
       "avgInsuredValue": 310000,
       "policies": 7693,
-      "estMedian": 5100
+      "estMedian": 5200
     },
     "Sabine": {
-      "factor": 0.6438,
-      "rawFactor": 0.6438,
+      "factor": 0.6298,
+      "rawFactor": 0.6298,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 2897,
       "avgInsuredValue": 270000,
       "policies": 2486,
-      "estMedian": 4500
+      "estMedian": 4600
     },
     "San Augustine": {
-      "factor": 0.66,
-      "rawFactor": 0.66,
+      "factor": 0.6297,
+      "rawFactor": 0.6297,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 2739,
       "avgInsuredValue": 262000,
       "policies": 1331,
-      "estMedian": 4150
+      "estMedian": 4350
     },
     "San Jacinto": {
       "factor": 0.5433,
@@ -2136,54 +2136,54 @@
       "estMedian": 5800
     },
     "San Patricio": {
-      "factor": 0.356,
-      "rawFactor": 0.356,
+      "factor": 0.3384,
+      "rawFactor": 0.3384,
       "level": "county",
       "region": "gulf-coast",
       "avgPremium": 3418,
       "avgInsuredValue": 296000,
       "policies": 5541,
-      "estMedian": 9600
+      "estMedian": 10100
     },
     "San Saba": {
-      "factor": 0.6413,
-      "rawFactor": 0.6413,
+      "factor": 0.6079,
+      "rawFactor": 0.6079,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 2918,
       "avgInsuredValue": 301000,
       "policies": 637,
-      "estMedian": 4550
+      "estMedian": 4800
     },
     "Schleicher": {
-      "factor": 0.5688,
-      "rawFactor": 0.5688,
+      "factor": 0.5571,
+      "rawFactor": 0.5571,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 2702,
       "avgInsuredValue": 265000,
       "policies": 269,
-      "estMedian": 4750
+      "estMedian": 4850
     },
     "Scurry": {
-      "factor": 0.5633,
-      "rawFactor": 0.5633,
+      "factor": 0.5183,
+      "rawFactor": 0.5183,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3887,
       "avgInsuredValue": 311000,
       "policies": 2287,
-      "estMedian": 6900
+      "estMedian": 7500
     },
     "Shackelford": {
-      "factor": 0.5825,
-      "rawFactor": 0.5825,
+      "factor": 0.5431,
+      "rawFactor": 0.5431,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 4019,
       "avgInsuredValue": 350000,
       "policies": 568,
-      "estMedian": 6900
+      "estMedian": 7400
     },
     "Shelby": {
       "factor": 0.6284,
@@ -2206,64 +2206,64 @@
       "estMedian": 6800
     },
     "Smith": {
-      "factor": 0.5336,
-      "rawFactor": 0.5336,
+      "factor": 0.5247,
+      "rawFactor": 0.5247,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 3148,
       "avgInsuredValue": 398000,
       "policies": 47676,
-      "estMedian": 5900
+      "estMedian": 6000
     },
     "Somervell": {
-      "factor": 0.515,
-      "rawFactor": 0.515,
+      "factor": 0.4773,
+      "rawFactor": 0.4773,
       "level": "county",
       "region": "dfw",
       "avgPremium": 3914,
       "avgInsuredValue": 426000,
       "policies": 1634,
-      "estMedian": 7600
+      "estMedian": 8200
     },
     "Starr": {
-      "factor": 0.5879,
-      "rawFactor": 0.5879,
+      "factor": 0.5797,
+      "rawFactor": 0.5797,
       "level": "county",
       "region": "south-valley",
       "avgPremium": 2087,
       "avgInsuredValue": 276000,
       "policies": 4335,
-      "estMedian": 3550
+      "estMedian": 3600
     },
     "Stephens": {
-      "factor": 0.5821,
-      "rawFactor": 0.5821,
+      "factor": 0.5433,
+      "rawFactor": 0.5433,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3260,
       "avgInsuredValue": 275000,
       "policies": 1482,
-      "estMedian": 5600
+      "estMedian": 6000
     },
     "Sterling": {
-      "factor": 0.571,
-      "rawFactor": 0.5225,
+      "factor": 0.5431,
+      "rawFactor": 0.5153,
       "level": "region",
       "region": "west-panhandle",
       "avgPremium": 3762,
       "avgInsuredValue": 352000,
       "policies": 120,
-      "estMedian": 7200
+      "estMedian": 7300
     },
     "Stonewall": {
-      "factor": 0.571,
-      "rawFactor": 0.5451,
+      "factor": 0.5431,
+      "rawFactor": 0.4819,
       "level": "region",
       "region": "west-panhandle",
       "avgPremium": 3325,
       "avgInsuredValue": 266000,
       "policies": 190,
-      "estMedian": 6100
+      "estMedian": 6900
     },
     "Sutton": {
       "factor": 0.5819,
@@ -2276,44 +2276,44 @@
       "estMedian": 5400
     },
     "Swisher": {
-      "factor": 0.5611,
-      "rawFactor": 0.5611,
+      "factor": 0.5433,
+      "rawFactor": 0.5433,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3423,
       "avgInsuredValue": 272000,
       "policies": 723,
-      "estMedian": 6100
+      "estMedian": 6300
     },
     "Tarrant": {
-      "factor": 0.5396,
-      "rawFactor": 0.5396,
+      "factor": 0.5183,
+      "rawFactor": 0.5183,
       "level": "county",
       "region": "dfw",
       "avgPremium": 3939,
       "avgInsuredValue": 453000,
       "policies": 416417,
-      "estMedian": 7300
+      "estMedian": 7600
     },
     "Taylor": {
-      "factor": 0.5415,
-      "rawFactor": 0.5415,
+      "factor": 0.5157,
+      "rawFactor": 0.5157,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3249,
       "avgInsuredValue": 355000,
       "policies": 29457,
-      "estMedian": 6000
+      "estMedian": 6300
     },
     "Terrell": {
-      "factor": 0.571,
-      "rawFactor": 0.5663,
+      "factor": 0.5431,
+      "rawFactor": 0.5181,
       "level": "region",
       "region": "west-panhandle",
       "avgPremium": 2435,
       "avgInsuredValue": 264000,
       "policies": 149,
-      "estMedian": 4300
+      "estMedian": 4700
     },
     "Terry": {
       "factor": 0.612,
@@ -2326,24 +2326,24 @@
       "estMedian": 5500
     },
     "Throckmorton": {
-      "factor": 0.571,
-      "rawFactor": 0.4984,
+      "factor": 0.5431,
+      "rawFactor": 0.4715,
       "level": "region",
       "region": "west-panhandle",
       "avgPremium": 3489,
       "avgInsuredValue": 289000,
       "policies": 185,
-      "estMedian": 7000
+      "estMedian": 7400
     },
     "Titus": {
-      "factor": 0.5711,
-      "rawFactor": 0.5711,
+      "factor": 0.5517,
+      "rawFactor": 0.5517,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 3255,
       "avgInsuredValue": 326000,
       "policies": 4607,
-      "estMedian": 5700
+      "estMedian": 5900
     },
     "Tom Green": {
       "factor": 0.5357,
@@ -2356,24 +2356,24 @@
       "estMedian": 5800
     },
     "Travis": {
-      "factor": 0.6301,
-      "rawFactor": 0.6301,
+      "factor": 0.59,
+      "rawFactor": 0.59,
       "level": "county",
       "region": "austin-central",
       "avgPremium": 3245,
       "avgInsuredValue": 557000,
       "policies": 272866,
-      "estMedian": 5150
+      "estMedian": 5500
     },
     "Trinity": {
-      "factor": 0.6157,
-      "rawFactor": 0.6157,
+      "factor": 0.5954,
+      "rawFactor": 0.5954,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 2709,
       "avgInsuredValue": 276000,
       "policies": 2870,
-      "estMedian": 4400
+      "estMedian": 4550
     },
     "Tyler": {
       "factor": 0.6859,
@@ -2386,14 +2386,14 @@
       "estMedian": 4250
     },
     "Upshur": {
-      "factor": 0.5159,
-      "rawFactor": 0.5159,
+      "factor": 0.5071,
+      "rawFactor": 0.5071,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 2992,
       "avgInsuredValue": 313000,
       "policies": 7745,
-      "estMedian": 5800
+      "estMedian": 5900
     },
     "Upton": {
       "factor": 0.6378,
@@ -2406,64 +2406,64 @@
       "estMedian": 4550
     },
     "Uvalde": {
-      "factor": 0.66,
-      "rawFactor": 0.66,
+      "factor": 0.6375,
+      "rawFactor": 0.6375,
       "level": "county",
       "region": "south-valley",
       "avgPremium": 2805,
       "avgInsuredValue": 325000,
       "policies": 3725,
-      "estMedian": 4250
+      "estMedian": 4400
     },
     "Val Verde": {
-      "factor": 0.6089,
-      "rawFactor": 0.6089,
+      "factor": 0.5942,
+      "rawFactor": 0.5942,
       "level": "county",
       "region": "south-valley",
       "avgPremium": 2466,
       "avgInsuredValue": 317000,
       "policies": 7248,
-      "estMedian": 4050
+      "estMedian": 4150
     },
     "Van Zandt": {
-      "factor": 0.535,
-      "rawFactor": 0.535,
+      "factor": 0.4878,
+      "rawFactor": 0.4878,
       "level": "county",
       "region": "central-other",
       "avgPremium": 3317,
       "avgInsuredValue": 336000,
       "policies": 10983,
-      "estMedian": 6200
+      "estMedian": 6800
     },
     "Victoria": {
-      "factor": 0.6305,
-      "rawFactor": 0.6305,
+      "factor": 0.6198,
+      "rawFactor": 0.6198,
       "level": "county",
       "region": "south-valley",
       "avgPremium": 3657,
       "avgInsuredValue": 334000,
       "policies": 14587,
-      "estMedian": 5800
+      "estMedian": 5900
     },
     "Walker": {
-      "factor": 0.6169,
-      "rawFactor": 0.6169,
+      "factor": 0.5984,
+      "rawFactor": 0.5984,
       "level": "county",
       "region": "houston",
       "avgPremium": 2992,
       "avgInsuredValue": 349000,
       "policies": 10357,
-      "estMedian": 4850
+      "estMedian": 5000
     },
     "Waller": {
-      "factor": 0.4522,
-      "rawFactor": 0.4522,
+      "factor": 0.4453,
+      "rawFactor": 0.4453,
       "level": "county",
       "region": "houston",
       "avgPremium": 2939,
       "avgInsuredValue": 397000,
       "policies": 10211,
-      "estMedian": 6500
+      "estMedian": 6600
     },
     "Ward": {
       "factor": 0.6518,
@@ -2476,14 +2476,14 @@
       "estMedian": 4500
     },
     "Washington": {
-      "factor": 0.708,
-      "rawFactor": 0.708,
+      "factor": 0.6617,
+      "rawFactor": 0.6617,
       "level": "county",
       "region": "austin-central",
       "avgPremium": 3540,
       "avgInsuredValue": 424000,
       "policies": 6226,
-      "estMedian": 5000
+      "estMedian": 5350
     },
     "Webb": {
       "factor": 0.5566,
@@ -2496,104 +2496,104 @@
       "estMedian": 3850
     },
     "Wharton": {
-      "factor": 0.5474,
-      "rawFactor": 0.5474,
+      "factor": 0.54,
+      "rawFactor": 0.54,
       "level": "county",
       "region": "houston",
       "avgPremium": 3996,
       "avgInsuredValue": 316000,
       "policies": 4579,
-      "estMedian": 7300
+      "estMedian": 7400
     },
     "Wheeler": {
-      "factor": 0.4968,
-      "rawFactor": 0.4968,
+      "factor": 0.4769,
+      "rawFactor": 0.4769,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3577,
       "avgInsuredValue": 274000,
       "policies": 607,
-      "estMedian": 7200
+      "estMedian": 7500
     },
     "Wichita": {
-      "factor": 0.5467,
-      "rawFactor": 0.5467,
+      "factor": 0.5125,
+      "rawFactor": 0.5125,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3280,
       "avgInsuredValue": 312000,
       "policies": 27843,
-      "estMedian": 6000
+      "estMedian": 6400
     },
     "Wilbarger": {
-      "factor": 0.6469,
-      "rawFactor": 0.6469,
+      "factor": 0.6007,
+      "rawFactor": 0.6007,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3364,
       "avgInsuredValue": 257000,
       "policies": 1601,
-      "estMedian": 5200
+      "estMedian": 5600
     },
     "Willacy": {
-      "factor": 0.3759,
-      "rawFactor": 0.3759,
+      "factor": 0.3622,
+      "rawFactor": 0.3622,
       "level": "county",
       "region": "gulf-coast",
       "avgPremium": 2970,
       "avgInsuredValue": 248000,
       "policies": 1183,
-      "estMedian": 7900
+      "estMedian": 8200
     },
     "Williamson": {
-      "factor": 0.5381,
-      "rawFactor": 0.5381,
+      "factor": 0.4925,
+      "rawFactor": 0.4925,
       "level": "county",
       "region": "austin-central",
       "avgPremium": 2758,
       "avgInsuredValue": 466000,
       "policies": 152007,
-      "estMedian": 5125
+      "estMedian": 5600
     },
     "Wilson": {
-      "factor": 0.604,
-      "rawFactor": 0.604,
+      "factor": 0.598,
+      "rawFactor": 0.598,
       "level": "county",
       "region": "san-antonio",
       "avgPremium": 2990,
       "avgInsuredValue": 402000,
       "policies": 9191,
-      "estMedian": 4950
+      "estMedian": 5000
     },
     "Winkler": {
-      "factor": 0.6796,
-      "rawFactor": 0.6796,
+      "factor": 0.6646,
+      "rawFactor": 0.6646,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3024,
       "avgInsuredValue": 272000,
       "policies": 956,
-      "estMedian": 4450
+      "estMedian": 4550
     },
     "Wise": {
-      "factor": 0.5021,
-      "rawFactor": 0.5021,
+      "factor": 0.4711,
+      "rawFactor": 0.4711,
       "level": "county",
       "region": "dfw",
       "avgPremium": 3816,
       "avgInsuredValue": 381000,
       "policies": 16677,
-      "estMedian": 7600
+      "estMedian": 8100
     },
     "Wood": {
-      "factor": 0.5582,
-      "rawFactor": 0.5582,
+      "factor": 0.5303,
+      "rawFactor": 0.5303,
       "level": "county",
       "region": "east-texas",
       "avgPremium": 3182,
       "avgInsuredValue": 334000,
       "policies": 12087,
-      "estMedian": 5700
+      "estMedian": 6000
     },
     "Yoakum": {
       "factor": 0.5716,
@@ -2606,34 +2606,34 @@
       "estMedian": 6100
     },
     "Young": {
-      "factor": 0.5765,
-      "rawFactor": 0.5765,
+      "factor": 0.51,
+      "rawFactor": 0.51,
       "level": "county",
       "region": "west-panhandle",
       "avgPremium": 3978,
       "avgInsuredValue": 339000,
       "policies": 3827,
-      "estMedian": 6900
+      "estMedian": 7800
     },
     "Zapata": {
-      "factor": 0.5667,
-      "rawFactor": 0.5667,
+      "factor": 0.5595,
+      "rawFactor": 0.5595,
       "level": "county",
       "region": "south-valley",
       "avgPremium": 2210,
       "avgInsuredValue": 270000,
       "policies": 1178,
-      "estMedian": 3900
+      "estMedian": 3950
     },
     "Zavala": {
-      "factor": 0.8224,
-      "rawFactor": 0.8224,
+      "factor": 0.782,
+      "rawFactor": 0.782,
       "level": "county",
       "region": "south-valley",
       "avgPremium": 2385,
       "avgInsuredValue": 215000,
       "policies": 785,
-      "estMedian": 2900
+      "estMedian": 3050
     }
   }
 }

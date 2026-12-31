@@ -1,5 +1,6 @@
 import { RATING_CURVES } from "./ratingCurves.js";
 import { PAID_SCALES } from "./paidScales.js";
+import { RATE_TRENDS } from "./rateTrends.js";
 /**
  * v4 ZIP-Level Multi-Profile Texas Homeowners Insurance Estimator
  *
@@ -294,6 +295,38 @@ function getStatewideFallback(zipDataset) {
 }
 
 
+
+export function resolveRateTrendFactor(insurerId, county, rateTrendsDataset = RATE_TRENDS) {
+  if (!rateTrendsDataset || rateTrendsDataset.disabled) {
+    return { factor: 1.0, basis: "disabled" };
+  }
+  const rawClamp = rateTrendsDataset.clamp;
+  const [lo, hi] = Array.isArray(rawClamp) && rawClamp.length === 2 && Number.isFinite(rawClamp[0]) && Number.isFinite(rawClamp[1]) && rawClamp[0] > 0 && rawClamp[0] <= rawClamp[1]
+    ? rawClamp
+    : [0.70, 1.50];
+  const clampFactor = (v) => Number(Math.max(lo, Math.min(hi, v)).toFixed(4));
+  const insurers = rateTrendsDataset.insurers || {};
+  const key = String(insurerId ?? "");
+  const entry = key && Object.hasOwn(insurers, key) ? insurers[key] : null;
+  if (entry) {
+    if (county && entry.counties && Object.hasOwn(entry.counties, county)) {
+      const cf = Number(entry.counties[county]);
+      if (Number.isFinite(cf) && cf > 0) {
+        return { factor: clampFactor(cf), basis: "county" };
+      }
+    }
+    const sf = Number(entry.factor);
+    if (Number.isFinite(sf) && sf > 0) {
+      return { factor: clampFactor(sf), basis: entry.basis || "statewide" };
+    }
+  }
+  const fb = Number(rateTrendsDataset.marketFallbackFactor);
+  if (Number.isFinite(fb) && fb > 0) {
+    return { factor: clampFactor(fb), basis: "market-fallback" };
+  }
+  return { factor: 1.0, basis: "default" };
+}
+
 export function resolveInsurerPaidFactor(insurerId, paidScalesDataset = PAID_SCALES) {
   if (!paidScalesDataset || (paidScalesDataset.disabled && !paidScalesDataset.applyInsurerFactorsOnly)) {
     return 1.0;
@@ -409,7 +442,7 @@ export function resolvePaidScale(zip, county, paidScalesDataset = PAID_SCALES) {
   };
 }
 
-export function estimateZipMarket(input, zipDataset, profilesDataset, paidScalesDataset = PAID_SCALES) {
+export function estimateZipMarket(input, zipDataset, profilesDataset, paidScalesDataset = PAID_SCALES, rateTrendsDataset = RATE_TRENDS) {
   const cleanZip = String(input.zip || "75068").trim().slice(0, 5);
   const zipsObj = zipDataset.zips || {};
   const fbObj = zipDataset.countyFallback || {};
@@ -540,11 +573,12 @@ export function estimateZipMarket(input, zipDataset, profilesDataset, paidScales
       : isSuspiciousCoastalWindRate(baseW, baseNW || 0, inlandMedians[id] || 0, coastalMedianW));
 
     const insurerPaidFactor = resolveInsurerPaidFactor(id, paidScalesDataset);
+    const rateTrend = resolveRateTrendFactor(id, countyUnknown ? null : county, rateTrendsDataset);
 
     if (baseW != null && !suspiciousWind) {
       const rawSample = baseW * totalProfileMult;
       const sampleEstimate = roundEstimate(rawSample);
-      const rawEst = rawSample * paidScale.factor * insurerPaidFactor;
+      const rawEst = rawSample * rateTrend.factor * paidScale.factor * insurerPaidFactor;
       const estimate = roundEstimate(rawEst);
       const low = roundEstimate(rawEst * (1 - halfWidth));
       const high = roundEstimate(rawEst * (1 + halfWidth));
@@ -576,7 +610,7 @@ export function estimateZipMarket(input, zipDataset, profilesDataset, paidScales
       const rawBase = baseNW ?? baseW;
       const rawSample = rawBase * totalProfileMult;
       const sampleEstimate = roundEstimate(rawSample);
-      const rawEst = rawSample * paidScale.factor * insurerPaidFactor;
+      const rawEst = rawSample * rateTrend.factor * paidScale.factor * insurerPaidFactor;
       const policyOnly = roundEstimate(rawEst);
       const combinedWithTwia = twiaEstimate ? roundEstimate(policyOnly + twiaEstimate) : null;
       const savingsVsBill = currentBill != null && combinedWithTwia != null
@@ -714,6 +748,11 @@ export function estimateZipMarket(input, zipDataset, profilesDataset, paidScales
     effectiveDate: zipDataset.effectiveDate,
     effectiveDateFormatted: formatEffectiveDate(zipDataset.effectiveDate),
     paidScale,
+    rateTrends: {
+      asOfDate: rateTrendsDataset?.asOfDate ?? null,
+      asOfLabel: rateTrendsDataset?.asOfLabel ?? null,
+      disabled: Boolean(rateTrendsDataset?.disabled),
+    },
     sampleMarket,
     assumptions: {
       homeType: isCondo ? "Condo policy" : "House (standard policy)",

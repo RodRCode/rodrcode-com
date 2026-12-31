@@ -34,7 +34,7 @@ const INSURER_FACTOR_CLAMP = [0.80, 1.40];
 // directionally consistent, shrunk toward 1.0 with k=8 and clamped to [0.80, 1.40]).
 const INSURER_FACTORS = {
   "49": 1.14,
-  "137": 1.36,
+  "137": 1.30,
 };
 
 const COUNTY_NAME_MAP = {
