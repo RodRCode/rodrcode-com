@@ -915,3 +915,14 @@ a:focus-visible {
   .brand-price-col { grid-column: 2; grid-row: 2; align-items: flex-start; text-align: left; }
   .brand-badge-col { grid-column: 2; grid-row: 3; }
 }
+
+/* Help explainers: keep inside the viewport */
+.help-pop { max-width: 100%; overflow-wrap: anywhere; }
+.help-pop-shift-left { position: relative; right: 0; }
+
+/* Even more details */
+.even-more-wrap { margin-top: 0.75rem; }
+.even-more-panel { margin-top: 0.5rem; }
+.detail-note { font-style: italic; }
+.check-item { min-height: 44px; display: inline-flex; align-items: center; gap: 0.4rem; }
+.btn-link { min-height: 44px; }

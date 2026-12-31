@@ -64,6 +64,14 @@ function nearestPct(table, pct) {
             best = e;
     return table[best.k];
 }
+const ROOF_MATERIAL_08 = {
+    asphalt: "Asphalt/Fiberglass",
+    architectural: "Architectural Shingles",
+    metal: "Steel Roofing",
+    tile: "Clay Tile",
+    slate: "Slate",
+    wood: "Wood Shake",
+};
 export function createModel08Plugin(data) {
     const d = data.defaults;
     function resolveZipRecord(zip, county) {
@@ -159,7 +167,7 @@ export function createModel08Plugin(data) {
             const PP = nearestPct(data.tables.personalProperty, input.covCPct);
             const OS = nearestPct(data.tables.otherStructures, input.otherStructuresPct ?? 10);
             const ALE = nearestPct(data.tables.livingExpense, input.lossOfUsePct ?? 20);
-            const RT = data.tables.roofType["Asphalt/Fiberglass"] ?? ONE;
+            const RT = data.tables.roofType[ROOF_MATERIAL_08[input.roofMaterial] ?? "Asphalt/Fiberglass"] ?? data.tables.roofType["Asphalt/Fiberglass"] ?? ONE;
             const dedA = dedVec("1", cov, input.aopDed);
             // Estimated roof-age and impact-resistant roof adjustments on Wind/Hail components (6 & 7)
             // Normalized to 1.00 at roofAge=10, impactClass=0 so Denton baseline stays aligned.

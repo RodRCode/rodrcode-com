@@ -39,8 +39,10 @@ function getArg(name, fallback) {
 }
 
 const CACHE_FILE = getArg("--cache", "/tmp/helpinsure-v4-cache.jsonl");
-const CONCURRENCY = Math.max(1, Math.min(8, Number(getArg("--concurrency", "6"))));
-const DELAY_MS = Math.max(20, Number(getArg("--delay", "50")));
+const concurrencyArg = Number(getArg("--concurrency", "4"));
+const delayArg = Number(getArg("--delay", "120"));
+const CONCURRENCY = Math.max(1, Math.min(6, Number.isFinite(concurrencyArg) ? concurrencyArg : 4));
+const DELAY_MS = Math.max(50, Number.isFinite(delayArg) ? delayArg : 120);
 
 const API_BASE = "https://www.helpinsure.com/api";
 
@@ -228,6 +230,7 @@ async function runBatch(tasks, cache, cacheStream, label) {
   }
 
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  return errors;
 }
 
 function median(arr) {
@@ -281,7 +284,8 @@ async function main() {
       });
     }
   }
-  await runBatch(allZipTasks, cache, cacheStream, "A:All-2339-ZIPs-Base");
+  let fetchErrors = 0;
+  fetchErrors += (await runBatch(allZipTasks, cache, cacheStream, "A:All-2339-ZIPs-Base")) || 0;
 
   // 3. Task Group B: 254 county representative ZIPs for Frame (Wood) exterior (captures Travelers + wood relativity statewide) & Condo ($100k)
   const countyFrameTasks = [];
@@ -311,8 +315,8 @@ async function main() {
       replacementCost_condo: "6",
     });
   }
-  await runBatch(countyFrameTasks, cache, cacheStream, "B1:254-Counties-Frame");
-  await runBatch(countyCondoTasks, cache, cacheStream, "B2:254-Counties-Condo");
+  fetchErrors += (await runBatch(countyFrameTasks, cache, cacheStream, "B1:254-Counties-Frame")) || 0;
+  fetchErrors += (await runBatch(countyCondoTasks, cache, cacheStream, "B2:254-Counties-Condo")) || 0;
 
   // 4. Task Group C: ALL 252 HelpInsure profile combinations across 4 diverse fitting ZIPs (inland urban, coastal, west, central)
   // Fitting ZIPs: Dallas 75201, Harris 77002, Travis 78701, Galveston 77550
@@ -351,7 +355,7 @@ async function main() {
       }
     }
   }
-  await runBatch(fitTasks, cache, cacheStream, "C:Full-252-Profiles-Fit");
+  fetchErrors += (await runBatch(fitTasks, cache, cacheStream, "C:Full-252-Profiles-Fit")) || 0;
 
   // 5. Task Group D: Strictly HELD-OUT ZIPs & non-baseline profiles (NEVER used for fitting)
   const HOLDOUT_ZIPS = [
@@ -398,9 +402,17 @@ async function main() {
       holdoutTasks.push(payload);
     }
   }
-  await runBatch(holdoutTasks, cache, cacheStream, "D:Holdout-Validation");
+  fetchErrors += (await runBatch(holdoutTasks, cache, cacheStream, "D:Holdout-Validation")) || 0;
 
-  cacheStream.end();
+  await new Promise((resolve) => cacheStream.end(resolve));
+
+  // Never overwrite the shipped dataset with a partial refresh.
+  const allTasks = [...allZipTasks, ...countyFrameTasks, ...countyCondoTasks, ...fitTasks, ...holdoutTasks];
+  const missing = allTasks.filter((t) => !cache.has(cacheKey(t)));
+  if (fetchErrors > 0 || missing.length > 0) {
+    console.error(`Refresh incomplete: ${fetchErrors} fetch errors, ${missing.length} requests missing from cache. Existing data files were left unchanged. Re-run to resume.`);
+    process.exit(1);
+  }
 
   // =========================================================================
   // BUILD COMPACT OUTPUT DATASETS FROM CACHE
@@ -410,6 +422,7 @@ async function main() {
   const insurers = {};
   const effDateCounts = {};
   const zipsOut = {};
+  const zipCandidates = {};
   const countyFallback = {};
 
   function recordInsurer(r, isCondo = false) {
@@ -462,7 +475,16 @@ async function main() {
     }
     const entry = { c: t.county, w };
     if (Object.keys(nw).length > 0) entry.nw = nw;
-    zipsOut[t.zip] = entry;
+    (zipCandidates[t.zip] ??= []).push(entry);
+  }
+
+  // A ZIP can sit in more than one county, and HelpInsure prices differ by county.
+  // Keep the county the Census ZIP-to-county map assigns (largest share of residents),
+  // not whichever county happened to be processed last.
+  const censusCounty = txCounties.zipToCounty || {};
+  for (const [zip, entries] of Object.entries(zipCandidates)) {
+    const preferred = censusCounty[zip];
+    zipsOut[zip] = entries.find((e) => e.c === preferred) || entries[entries.length - 1];
   }
 
   // County fallbacks + county Frame (Wood) & Condo baselines
@@ -715,6 +737,11 @@ async function main() {
   const effectiveDate = Object.entries(effDateCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "2025-06-01";
   const retrievedDate = new Date().toISOString().slice(0, 10);
 
+  const zipCountyHints = {};
+  for (const [zip, county] of Object.entries(censusCounty)) {
+    if (!Object.hasOwn(zipsOut, zip) && Object.hasOwn(countyFallback, county)) zipCountyHints[zip] = county;
+  }
+
   const zipsDataset = {
     version: 4,
     source: "Texas Department of Insurance (TDI) & OPIC HelpInsure.com",
@@ -734,6 +761,7 @@ async function main() {
     insurers,
     zips: zipsOut,
     countyFallback,
+    zipCountyHints,
   };
 
   const profilesDataset = {

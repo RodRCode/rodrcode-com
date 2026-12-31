@@ -189,51 +189,138 @@
               <option value="one">1 recent claim</option>
             </select>
           </div>
-          <div class="field-group adv-only">
-            <label for="select-aop">Deductible (what you pay first) for most claims</label>
-            <select id="select-aop">
-              <option value="$1,000">$1,000</option>
-              <option value="1%" selected>1% (standard)</option>
-              <option value="$2,500">$2,500</option>
-              <option value="2%">2%</option>
-              <option value="$5,000">$5,000</option>
-              <option value="3%">3%</option>
-              <option value="5%">5%</option>
-            </select>
-          </div>
-          <div class="field-group adv-only">
-            <label for="select-wh">Deductible (what you pay first) for wind / hail</label>
-            <select id="select-wh">
-              <option value="1%">1%</option>
-              <option value="2%" selected>2% (standard)</option>
-              <option value="$5,000">$5,000</option>
-              <option value="3%">3%</option>
-              <option value="$10,000">$10,000</option>
-              <option value="5%">5%</option>
-            </select>
-          </div>
-          <div class="field-group adv-only">
-            <label for="input-roof-age">Roof age (years)</label>
-            <input type="number" id="input-roof-age" min="0" max="40" value="10" />
-          </div>
-          <div class="field-group adv-only">
-            <label for="select-impact">Roof built to resist hail</label>
-            <select id="select-impact" aria-describedby="impact-def">
-              <option value="0" selected>Standard roof</option>
-              <option value="3">Class 3 — strong against hail</option>
-              <option value="4">Class 4 — toughest against hail</option>
-            </select>
-            <p id="impact-def" class="field-def">Class 4 = the toughest hail-rated shingles; often earns a discount. Class 3 = strong hail protection, one step below Class 4.</p>
-          </div>
-          <div class="field-group adv-only">
-            <span class="quick-label">Optional discounts</span>
-            <div class="check-row">
-              <label class="check-item"><input type="checkbox" id="chk-bundle" /> Auto + Home bundle</label>
-              <label class="check-item"><input type="checkbox" id="chk-loyalty" /> 5+ years of loyalty</label>
-              <label class="check-item"><input type="checkbox" id="chk-smart" /> Monitored alarm / smart home</label>
+        </div>
+      <div class="even-more-wrap">
+        <button type="button" id="btn-even-more" class="btn-link" aria-expanded="false" aria-controls="even-more-panel">Even more details ▾</button>
+        <div id="even-more-panel" class="more-panel even-more-panel" hidden>
+          <div class="more-grid">
+            <div class="field-group">
+              <div class="label-row">
+                <label for="select-wh">Wind and hail deductible (what you pay first)</label>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-wh" aria-label="Explain the wind and hail deductible">?</button>
+              </div>
+              <select id="select-wh">
+                <option value="1%">1%</option>
+                <option value="2%" selected>2% (standard)</option>
+                <option value="$5,000">$5,000</option>
+                <option value="3%">3%</option>
+                <option value="$10,000">$10,000</option>
+                <option value="5%">5%</option>
+              </select>
+              <div id="help-wh" class="help-pop" role="region" hidden>
+                The amount you pay yourself when wind or hail damages your home, often a percentage of your rebuild cost. A higher deductible usually lowers the yearly price. The state sample prices assume 2%.
+              </div>
+            </div>
+            <div class="field-group">
+              <div class="label-row">
+                <label for="select-aop">Deductible (what you pay first) for most other claims</label>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-aop" aria-label="Explain the deductible for most claims">?</button>
+              </div>
+              <select id="select-aop">
+                <option value="$1,000">$1,000</option>
+                <option value="1%" selected>1% (standard)</option>
+                <option value="$2,500">$2,500</option>
+                <option value="2%">2%</option>
+                <option value="$5,000">$5,000</option>
+                <option value="3%">3%</option>
+                <option value="5%">5%</option>
+              </select>
+              <div id="help-aop" class="help-pop" role="region" hidden>
+                The amount you pay yourself on claims other than wind and hail, such as fire, theft, or a burst pipe. A higher deductible usually lowers the yearly price. The state sample prices assume 1%.
+              </div>
+            </div>
+            <div class="field-group">
+              <div class="label-row">
+                <label for="select-impact">Hail-resistant roof</label>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-impact" aria-label="Explain hail-resistant roofs">?</button>
+              </div>
+              <select id="select-impact">
+                <option value="0" selected>Standard roof</option>
+                <option value="3">Class 3 — strong against hail</option>
+                <option value="4">Class 4 — toughest against hail</option>
+              </select>
+              <p id="impact-def" class="field-def">Class 4 = the toughest hail-rated shingles; often earns a discount. Class 3 = strong hail protection, one step below Class 4.</p>
+              <div id="help-impact" class="help-pop" role="region" hidden>
+                Some roofs are rated for how well they stand up to hail. Class 4 is the toughest rating and often earns a discount; Class 3 is one step below. Your roofer or insurer can tell you your roof's class.
+              </div>
+            </div>
+            <div class="field-group">
+              <div class="label-row">
+                <label for="input-roof-age">Roof age (years)</label>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-roof-age" aria-label="Explain roof age">?</button>
+              </div>
+              <input type="number" id="input-roof-age" min="0" max="40" value="10" />
+              <div id="help-roof-age" class="help-pop" role="region" hidden>
+                How many years since the roof was put on. Newer roofs usually cost less to insure. The estimates assume a roof about 10 years old.
+              </div>
+            </div>
+            <div class="field-group">
+              <div class="label-row">
+                <label for="select-roof-material">Roof material</label>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-roof-material" aria-label="Explain roof material">?</button>
+              </div>
+              <select id="select-roof-material">
+                <option value="asphalt" selected>Asphalt shingles (most common)</option>
+                <option value="architectural">Architectural shingles</option>
+                <option value="metal">Metal</option>
+                <option value="tile">Tile (clay or concrete)</option>
+                <option value="slate">Slate</option>
+                <option value="wood">Wood shake or shingles</option>
+              </select>
+              <p class="field-def detail-note">Changes the estimate only for companies where we have detailed pricing.</p>
+              <div id="help-roof-material" class="help-pop" role="region" hidden>
+                What your roof is made of. Some companies price metal, tile, or wood roofs differently from asphalt shingles. Changes the estimate only for companies where we have detailed pricing; the others stay based on the state sample prices.
+              </div>
+            </div>
+            <div class="field-group">
+              <div class="label-row">
+                <label for="select-belongings">Personal belongings coverage</label>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-belongings" aria-label="Explain personal belongings coverage">?</button>
+              </div>
+              <select id="select-belongings">
+                <option value="50" selected>Standard (half of rebuild cost)</option>
+                <option value="75">Higher (three-quarters of rebuild cost)</option>
+                <option value="100">Highest (same as rebuild cost)</option>
+              </select>
+              <p class="field-def detail-note">Changes the estimate only for companies where we have detailed pricing.</p>
+              <div id="help-belongings" class="help-pop" role="region" hidden>
+                Covers your furniture, clothes, electronics, and other belongings. Standard policies usually cover belongings up to about half of the rebuild cost; you can raise that limit. Changes the estimate only for companies where we have detailed pricing.
+              </div>
+            </div>
+            <div class="field-group add-ons-group">
+              <div class="label-row">
+                <span class="quick-label">Add-on coverages</span>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-addons" aria-label="Explain add-on coverages">?</button>
+              </div>
+              <div class="check-row">
+                <label class="check-item"><input type="checkbox" id="chk-earthquake" /> Earthquake</label>
+                <label class="check-item"><input type="checkbox" id="chk-slab" /> Foundation (slab)</label>
+                <label class="check-item"><input type="checkbox" id="chk-water" /> Water damage and leaks</label>
+                <label class="check-item"><input type="checkbox" id="chk-mold" /> Mold</label>
+              </div>
+              <p class="field-def detail-note">Changes the estimate only for companies where we have detailed pricing.</p>
+              <div id="help-addons" class="help-pop" role="region" hidden>
+                Optional extra coverages. Earthquake covers earthquake damage. Foundation (slab) covers damage to the concrete slab under the house from leaking pipes. Water damage and leaks covers sudden water leaks, such as from burst pipes, beyond the basic policy. Mold covers mold cleanup, which basic policies often limit. Changes the estimate only for companies where we have detailed pricing.
+              </div>
+            </div>
+            <div class="field-group">
+              <div class="label-row">
+                <span class="quick-label">Optional discounts</span>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-discounts" aria-label="Explain optional discounts">?</button>
+              </div>
+              <div class="check-row">
+                <label class="check-item"><input type="checkbox" id="chk-bundle" /> Auto + Home bundle</label>
+                <label class="check-item"><input type="checkbox" id="chk-loyalty" /> 5+ years of loyalty</label>
+                <label class="check-item"><input type="checkbox" id="chk-smart" /> Monitored alarm / smart home</label>
+              </div>
+              <div id="help-discounts" class="help-pop" role="region" hidden>
+                Common discounts: bundling auto and home insurance with the same company, staying with the same company for 5 or more years, and having a monitored alarm or smart-home devices. Actual discounts vary by company.
+              </div>
             </div>
           </div>
+          <p id="detail-status" class="field-def" aria-live="polite"></p>
         </div>
+      </div>
       </div>
     </section>
 
@@ -308,7 +395,7 @@
       </div>
 
       <div id="panel-restricted" role="tabpanel" aria-labelledby="tab-restricted" hidden>
-        <p class="restricted-intro">These insurers have special eligibility rules (such as military/veteran service for USAA, or high-value home minimums for Chubb and PURE) and are shown separately so the main list reflects companies open to any Texas homeowner.</p>
+        <p class="restricted-intro">These insurers have special eligibility rules (such as military or veteran eligibility, or minimum home values) and are shown separately so the main list reflects companies open to any Texas homeowner.</p>
         <div id="restricted-brand-list" class="brand-list"></div>
       </div>
 

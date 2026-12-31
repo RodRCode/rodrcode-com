@@ -51,8 +51,16 @@ export async function openBrowser({ width = 1280, height = 900 } = {}) {
         if (m) { clearTimeout(timer); resolve(Number(m[1])); }
       });
     });
-    const targets = await (await fetch("http://127.0.0.1:" + port + "/json")).json();
-    ws = new WebSocket(targets.find((t) => t.type === "page").webSocketDebuggerUrl);
+    let pageTarget;
+    for (let i = 0; i < 50 && !pageTarget; i++) {
+      try {
+        const targets = await (await fetch("http://127.0.0.1:" + port + "/json")).json();
+        pageTarget = targets.find((t) => t.type === "page");
+      } catch {}
+      if (!pageTarget) await sleep(100);
+    }
+    if (!pageTarget) throw new Error("Chrome started but no page target appeared");
+    ws = new WebSocket(pageTarget.webSocketDebuggerUrl);
     await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
     let seq = 0;
     const pending = new Map();

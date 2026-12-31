@@ -5,6 +5,14 @@ const WH_CURVE_DEDUCTIBLES = ["1%", "2%", "3%", "5%"];
 const ALLOWED_AOP_DEDUCTIBLES = ["$1,000", "$2,500", "$5,000", "1%", "2%", "3%", "5%"];
 const ALLOWED_WH_DEDUCTIBLES = ["1%", "2%", "3%", "5%"];
 const ONE = [1, 1, 1, 1, 1];
+const ROOF_MATERIAL_09 = {
+    asphalt: "Shingle",
+    architectural: "Shingle",
+    metal: "Metal",
+    tile: "Tile",
+    slate: "Slate",
+    wood: "WoodShake",
+};
 export function createModel09Plugin(data) {
     function resolveZipVec(zip, county) {
         if (Object.hasOwn(data.tables.zip, zip))
@@ -114,6 +122,10 @@ export function createModel09Plugin(data) {
                     v = roundCents(v * (s[i] ?? 1));
                 if (i === 2 || i === 4)
                     v = roundCents(v * irWindFactor);
+                const roofTypeVec = data.tables.roofType[ROOF_MATERIAL_09[input.roofMaterial] ?? "Shingle"];
+                const roofTypeBase = data.tables.roofType["Shingle"];
+                if (roofTypeVec && roofTypeBase)
+                    v = roundCents(v * ((roofTypeVec[i] ?? 1) / (roofTypeBase[i] ?? 1)));
                 if (input.discounts.autoHomeBasic)
                     v = roundCents(v * 0.92);
                 if (input.discounts.loyalty60Mo)

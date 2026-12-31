@@ -1,4 +1,5 @@
 import { estimateZipMarket, roundEstimate } from "./engine/zipEstimator.js";
+import { loadDetailedModels, detailedModelsReady, detailMultiplier, detailChoicesActive, hasDetailedModel } from "./engine/detailAdjust.js";
 
 const VIEW_STORAGE_KEY = "rodrcode_tx_ho_view_v1";
 const SQFT_COST_PER_FT = 175;
@@ -27,6 +28,9 @@ const state = {
     loyalty60Mo: false,
     connectedHome: false,
   },
+  roofMaterial: "asphalt",
+  covCPct: 50,
+  addOns: { earthquake: false, slab: false, waterDamage: false, mold: false },
   dealMode: "sync", // "sync" | "generic"
   activeTab: "open", // "open" | "restricted"
   showAllOpen: false,
@@ -76,10 +80,11 @@ function relBadgeClass(rel) {
 }
 
 function buildInput() {
-  const isAdv = getViewMode() === "advanced";
   return {
     zip: state.zip,
-    county: state.county,
+    // For a ZIP with no state sample, let the engine use that ZIP's own county
+    // (or statewide prices) instead of whatever county was selected before.
+    county: zipDataset?.zips?.[state.zip] ? state.county : "",
     homeType: state.homeType,
     exterior: state.exterior,
     coverageA: state.coverageA,
@@ -97,7 +102,8 @@ function buildInput() {
       loyalty60Mo: state.discounts.loyalty60Mo,
       connectedHome: state.discounts.connectedHome,
     },
-    applyAdvancedAdjustments: isAdv,
+    // Fine-tuning choices apply whenever they differ from the defaults, in Simple or Advanced.
+    applyAdvancedAdjustments: true,
   };
 }
 
@@ -131,6 +137,7 @@ function makeBrandRow(row, isNoWind = false) {
   if (row.amBest) subParts.push(`Financial strength rating: ${row.amBest}`);
   if (row.eligibilityNote) subParts.push(row.eligibilityNote.replace("$1M+", "$1,000,000 or more"));
   if (row.locationBasis === "county-fallback") subParts.push("County prices used");
+  if (row.locationBasis === "statewide-fallback") subParts.push("Statewide prices used");
   const subEl = document.createElement("div");
   subEl.className = "brand-sub";
   subEl.textContent = subParts.join(" · ");
@@ -227,7 +234,8 @@ function renderAdvancedLab(result) {
   ];
 
   for (const sc of scenarios) {
-    const scRes = estimateZipMarket({ ...baseInput, aopDed: sc.aopDed, whDed: sc.whDed, applyAdvancedAdjustments: true }, zipDataset, profilesDataset);
+    const scInput = { ...baseInput, aopDed: sc.aopDed, whDed: sc.whDed, applyAdvancedAdjustments: true };
+    const scRes = applyDetailChoices(estimateZipMarket(scInput, zipDataset, profilesDataset), scInput);
     const tile = document.createElement("div");
     tile.className = "adv-tile";
 
@@ -253,9 +261,115 @@ function renderAdvancedLab(result) {
   }
 }
 
+function detailChoice() {
+  return {
+    roofMaterial: state.roofMaterial,
+    covCPct: Number(state.covCPct) || 50,
+    earthquake: state.addOns.earthquake,
+    slab: state.addOns.slab,
+    waterDamage: state.addOns.waterDamage,
+    mold: state.addOns.mold,
+  };
+}
+
+function quantileOf(arr, q) {
+  if (!arr.length) return 0;
+  const s = [...arr].sort((a, b) => a - b);
+  const pos = (s.length - 1) * q;
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  return lo === hi ? s[lo] : s[lo] + (s[hi] - s[lo]) * (pos - lo);
+}
+
+// Applies roof material, belongings limits, and add-on coverages to companies
+// that have a detailed pricing model, then re-sorts and recomputes the range.
+function applyDetailChoices(result, input) {
+  const choice = detailChoice();
+  const active = detailChoicesActive(choice);
+  const status = { active, changedRows: 0, condo: result.isCondo };
+  const bill = result.billComparison ? result.billComparison.currentBill : null;
+  const lists = [result.openBrands, result.restrictedBrands, result.noWindBrands];
+  for (const list of lists) {
+    for (const row of list) {
+      const members = Array.isArray(row.affiliates) && row.affiliates.length ? row.affiliates : [row];
+      for (const m of members) {
+        m.detailedPricing = hasDetailedModel(m.modelId);
+        if (!active || result.isCondo || !m.detailedPricing) continue;
+        const mult = detailMultiplier(m.modelId, { ...input, county: result.countyUnknown ? "Denton" : result.county, zip: result.zip }, choice);
+        if (mult == null || mult === 1) continue;
+        m.estimate = roundEstimate(m.estimate * mult);
+        if (m.low != null) m.low = roundEstimate(m.low * mult);
+        if (m.high != null) m.high = roundEstimate(m.high * mult);
+        if (m.combinedWithTwia != null) m.combinedWithTwia = roundEstimate(m.estimate + (m.twiaEstimate || 0));
+        status.changedRows++;
+      }
+      const best = members.reduce((a, b) => (b.estimate < a.estimate ? b : a), members[0]);
+      for (const k of ["estimate", "low", "high", "combinedWithTwia", "modelId", "legalName", "insurerId"]) {
+        if (k in best) row[k] = best[k];
+      }
+      row.detailedPricing = members.some((m) => m.detailedPricing);
+      if (bill != null) {
+        const basis = list === result.noWindBrands ? row.combinedWithTwia : row.estimate;
+        row.savingsVsBill = basis != null ? roundEstimate(bill - basis) : null;
+      }
+    }
+    const key = list === result.noWindBrands ? (r) => r.combinedWithTwia ?? r.estimate : (r) => r.estimate;
+    list.sort((a, b) => key(a) - key(b) || a.brand.localeCompare(b.brand));
+    list.forEach((r, i) => { r.rank = i + 1; });
+  }
+  if (active && !result.isCondo && status.changedRows > 0) {
+    let pool = result.openBrands.length >= 3 ? result.openBrands.map((r) => r.estimate) : [...result.openBrands, ...result.restrictedBrands].map((r) => r.estimate);
+    if (pool.length === 0 && result.rangeBasis === "combined-no-wind") pool = result.noWindBrands.map((r) => r.combinedWithTwia ?? r.estimate);
+    if (pool.length) {
+      result.market.low = roundEstimate(quantileOf(pool, 0.25));
+      result.market.median = roundEstimate(quantileOf(pool, 0.5));
+      result.market.high = roundEstimate(quantileOf(pool, 0.75));
+      if (result.billComparison) {
+        const b = result.billComparison.currentBill;
+        const lo = result.market.low;
+        const hi = result.market.high;
+        if (b > hi) {
+          result.billComparison.status = "high";
+          result.billComparison.headline = "Your bill looks higher than typical estimates here";
+          result.billComparison.detail = "Shopping around could potentially save roughly " + fmtDollars(roundEstimate(b - hi)) + "–" + fmtDollars(roundEstimate(b - lo)) + "/year compared to typical estimates.";
+        } else if (b < lo) {
+          result.billComparison.status = "low";
+          result.billComparison.headline = "Your bill looks lower than typical estimates here";
+          result.billComparison.detail = "You are paying less than most comparable estimates (" + fmtDollars(lo) + "–" + fmtDollars(hi) + "/year) in this area.";
+        } else {
+          result.billComparison.status = "typical";
+          result.billComparison.headline = "Your bill looks right in the typical range";
+          result.billComparison.detail = "Most comparable estimates in this area run roughly " + fmtDollars(lo) + "–" + fmtDollars(hi) + "/year.";
+        }
+      }
+    }
+  }
+  result.topPicks = result.openBrands.slice(0, 4);
+  result.detailStatus = status;
+  return result;
+}
+
+function renderDetailStatus(result) {
+  const el = $("detail-status");
+  if (!el) return;
+  const st = result.detailStatus;
+  if (!st || !st.active) { el.textContent = ""; return; }
+  if (st.condo) {
+    el.textContent = "Roof material, belongings limits, and add-on coverages are not included in condo estimates.";
+  } else if (!detailedModelsReady()) {
+    el.textContent = "Loading detailed pricing for these choices…";
+  } else {
+    el.textContent = "These choices changed " + st.changedRows + " company estimates where we have detailed pricing. Companies without detailed pricing keep their estimate from the state sample prices.";
+  }
+}
+
 function render() {
   if (!zipDataset || !profilesDataset) return;
-  const result = estimateZipMarket(buildInput(), zipDataset, profilesDataset);
+  const result = applyDetailChoices(estimateZipMarket(buildInput(), zipDataset, profilesDataset), buildInput());
+  if (!zipDataset.zips?.[state.zip]) {
+    const shown = result.countyUnknown ? "" : result.county;
+    if ($("input-county").value !== shown && document.activeElement !== $("input-county")) $("input-county").value = shown;
+  }
 
   // Price date (Finding #3)
   $("price-date-badge").textContent = `State sample prices as of ${result.effectiveDateFormatted}`;
@@ -265,6 +379,8 @@ function render() {
   const zipStatusEl = $("zip-status");
   if (result.locationBasis === "zip") {
     zipStatusEl.textContent = `${result.county} County · Direct ZIP data${result.isCoastal ? " · Coastal area" : ""}`;
+  } else if (result.locationBasis === "statewide-fallback") {
+    zipStatusEl.textContent = `ZIP ${result.zip} isn't in the state's sample list · Statewide prices used`;
   } else {
     zipStatusEl.textContent = `${result.county} County · County prices used (no state sample for this ZIP code)`;
   }
@@ -274,7 +390,9 @@ function render() {
   $("assumptions-text").textContent = `Assumptions: ${a.homeType}, ${a.exterior}, ${a.homeAge}, ${a.credit} credit, ${a.claims}.`;
 
   // One Answer Card
-  $("answer-eyebrow").textContent = `Estimated annual range · ZIP ${result.zip} (${result.county} County)`;
+  $("answer-eyebrow").textContent = result.countyUnknown
+    ? `Estimated annual range · ZIP ${result.zip} (statewide prices)`
+    : `Estimated annual range · ZIP ${result.zip} (${result.county} County)`;
   const rangeText = `${fmtDollars(result.market.low)} – ${fmtDollars(result.market.high)}`;
   const headingEl = $("answer-heading");
   headingEl.textContent = "";
@@ -311,10 +429,19 @@ function render() {
   // Coastal & Fallback banners
   $("coastal-banner").hidden = !result.isCoastal;
   const fbBanner = $("fallback-banner");
-  if (result.locationBasis === "county-fallback") {
+  if (result.locationBasis === "county-fallback" || result.locationBasis === "statewide-fallback") {
     fbBanner.hidden = false;
-    $("fallback-zip").textContent = result.zip;
-    $("fallback-county").textContent = result.county;
+    fbBanner.textContent = "";
+    const strong = document.createElement("strong");
+    if (result.locationBasis === "statewide-fallback") {
+      strong.textContent = "Statewide prices used:";
+      fbBanner.appendChild(strong);
+      fbBanner.appendChild(document.createTextNode(" We did not find ZIP " + result.zip + " in the state's sample list, and could not tell which county it is in, so these estimates use typical prices across Texas. Treat them as very rough."));
+    } else {
+      strong.textContent = "County prices used:";
+      fbBanner.appendChild(strong);
+      fbBanner.appendChild(document.createTextNode(" We did not find a direct state sample for ZIP " + result.zip + ", so these estimates use typical prices for " + result.county + " County. Ranges are widened to reflect within-county variation."));
+    }
   } else {
     fbBanner.hidden = true;
   }
@@ -416,6 +543,7 @@ function render() {
   }
 
   renderAdvancedLab(result);
+  renderDetailStatus(result);
 }
 
 // =========================================================================
@@ -423,46 +551,118 @@ function render() {
 // =========================================================================
 
 function setupHelpExplainers() {
-  // Pure click/tap toggle — opens on first tap on mobile and first click on desktop (Finding #8)
+  // Desktop mouse (hover: hover + pointer: fine): hovering or keyboard focus shows the explainer;
+  // leaving hides it unless it was pinned. A click pins it open; a click while it is only
+  // showing from hover/focus pins it instead of closing it. A second click, Escape, or a click
+  // outside closes it. Touch devices toggle on the first tap.
+  // Mouse hover is detected from the pointer event itself (pointerType "mouse"), which is only
+  // sent by devices with a mouse/trackpad. Touch and pen never trigger hover behavior.
+  const isMousePointer = (e) => !e.pointerType || e.pointerType === "mouse";
+  const pinned = new Set();
+  const hovered = new Set();
+  const focused = new Set();
+  const popFor = (btn) => {
+    const id = btn.getAttribute("aria-controls");
+    return id ? $(id) : null;
+  };
+  const btnForPop = (pop) => document.querySelector('.help-btn[aria-controls="' + pop.id + '"]');
+  function closeOthers(btn) {
+    document.querySelectorAll(".help-btn").forEach((other) => {
+      if (other === btn) return;
+      pinned.delete(other); hovered.delete(other); focused.delete(other);
+      other.setAttribute("aria-expanded", "false");
+      const pop = popFor(other);
+      if (pop) pop.hidden = true;
+    });
+  }
+  function sync(btn) {
+    const pop = popFor(btn);
+    if (!pop) return;
+    const show = pinned.has(btn) || hovered.has(btn) || focused.has(btn);
+    if (show) closeOthers(btn);
+    btn.setAttribute("aria-expanded", String(show));
+    pop.hidden = !show;
+    if (show) keepInViewport(pop);
+  }
+  function keepInViewport(pop) {
+    pop.classList.remove("help-pop-shift-left", "help-pop-shift-right");
+    const r = pop.getBoundingClientRect();
+    if (r.right > window.innerWidth - 8) pop.classList.add("help-pop-shift-left");
+    else if (r.left < 8) pop.classList.add("help-pop-shift-right");
+  }
+  function closeAll() {
+    document.querySelectorAll(".help-btn").forEach((btn) => {
+      pinned.delete(btn); hovered.delete(btn); focused.delete(btn);
+      btn.setAttribute("aria-expanded", "false");
+      const pop = popFor(btn);
+      if (pop) pop.hidden = true;
+    });
+  }
+
   document.addEventListener("click", (e) => {
     const btn = e.target.closest(".help-btn");
     if (btn) {
-      const targetId = btn.getAttribute("aria-controls");
-      const pop = targetId ? $(targetId) : null;
-      if (!pop) return;
-      const opening = btn.getAttribute("aria-expanded") !== "true";
-      // Close other open explainers first
-      document.querySelectorAll('.help-btn[aria-expanded="true"]').forEach((other) => {
-        if (other !== btn) {
-          other.setAttribute("aria-expanded", "false");
-          const oid = other.getAttribute("aria-controls");
-          if (oid && $(oid)) $(oid).hidden = true;
-        }
-      });
-      btn.setAttribute("aria-expanded", String(opening));
-      pop.hidden = !opening;
+      if (pinned.has(btn)) {
+        pinned.delete(btn); hovered.delete(btn); focused.delete(btn);
+      } else {
+        pinned.add(btn);
+      }
+      sync(btn);
       return;
     }
-    // Click outside closes any open explainer
-    if (!e.target.closest(".help-pop")) {
-      document.querySelectorAll('.help-btn[aria-expanded="true"]').forEach((openBtn) => {
-        openBtn.setAttribute("aria-expanded", "false");
-        const oid = openBtn.getAttribute("aria-controls");
-        if (oid && $(oid)) $(oid).hidden = true;
-      });
-    }
+    if (!e.target.closest(".help-pop")) closeAll();
+  });
+
+  document.addEventListener("pointerover", (e) => {
+    if (!isMousePointer(e)) return;
+    const btn = e.target.closest?.(".help-btn");
+    const pop = e.target.closest?.(".help-pop");
+    const owner = btn || (pop ? btnForPop(pop) : null);
+    if (!owner || hovered.has(owner)) return;
+    if (e.relatedTarget && (owner.contains(e.relatedTarget) || popFor(owner)?.contains(e.relatedTarget))) return;
+    hovered.add(owner);
+    sync(owner);
+  });
+  document.addEventListener("pointerout", (e) => {
+    if (!isMousePointer(e)) return;
+    const btn = e.target.closest?.(".help-btn");
+    const pop = e.target.closest?.(".help-pop");
+    const owner = btn || (pop ? btnForPop(pop) : null);
+    if (!owner || !hovered.has(owner)) return;
+    const to = e.relatedTarget;
+    if (to && (owner.contains(to) || popFor(owner)?.contains(to))) return;
+    hovered.delete(owner);
+    sync(owner);
+  });
+
+  document.addEventListener("focusin", (e) => {
+    const btn = e.target.closest?.(".help-btn");
+    if (!btn) return;
+    // Only keyboard focus shows it; mouse/touch focus is followed by a click that decides.
+    let keyboard = true;
+    try { keyboard = btn.matches(":focus-visible"); } catch { keyboard = true; }
+    if (!keyboard) return;
+    focused.add(btn);
+    sync(btn);
+  });
+  document.addEventListener("focusout", (e) => {
+    const btn = e.target.closest?.(".help-btn");
+    if (!btn || !focused.has(btn)) return;
+    focused.delete(btn);
+    sync(btn);
   });
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      document.querySelectorAll('.help-btn[aria-expanded="true"]').forEach((openBtn) => {
-        openBtn.setAttribute("aria-expanded", "false");
-        const oid = openBtn.getAttribute("aria-controls");
-        if (oid && $(oid)) $(oid).hidden = true;
-      });
+      const open = document.querySelector('.help-btn[aria-expanded="true"]');
+      closeAll();
+      if (open && open.contains(document.activeElement) === false && document.activeElement === open) open.blur();
       $("zip-dropdown").hidden = true;
       $("county-dropdown").hidden = true;
     }
+  });
+  window.addEventListener("resize", () => {
+    document.querySelectorAll(".help-pop:not([hidden])").forEach(keepInViewport);
   });
 }
 
@@ -588,7 +788,16 @@ function renderCountyDropdown(query) {
 function wireControls() {
   // View toggle
   $("btn-view-simple")?.addEventListener("click", () => setViewMode("simple"));
-  $("btn-view-advanced")?.addEventListener("click", () => setViewMode("advanced"));
+  $("btn-view-advanced")?.addEventListener("click", () => {
+    setViewMode("advanced");
+    // Advanced opens every details section.
+    setMoreHome(true);
+    setEvenMore(true);
+  });
+  if (getViewMode() === "advanced") {
+    setMoreHome(true);
+    setEvenMore(true);
+  }
   setViewMode(getViewMode());
 
   // ZIP input
@@ -697,15 +906,37 @@ function wireControls() {
     render();
   });
 
+  // Even more details (fine-tuning controls), collapsed by default
+  function setEvenMore(open) {
+    const panel = $("even-more-panel");
+    panel.hidden = !open;
+    $("btn-even-more").setAttribute("aria-expanded", String(open));
+    $("btn-even-more").textContent = open ? "Even more details ▴" : "Even more details ▾";
+    if (open && !detailedModelsReady()) {
+      loadDetailedModels().then(() => render()).catch(() => {
+        const el = $("detail-status");
+        if (el) el.textContent = "Detailed pricing could not be loaded, so roof material, belongings, and add-on choices cannot change the estimates right now.";
+      });
+    }
+  }
+  function setMoreHome(open) {
+    $("more-home-panel").hidden = !open;
+    $("btn-more-home").setAttribute("aria-expanded", String(open));
+    $("btn-more-home").textContent = open ? "Fewer home details ▴" : "More home details ▾";
+  }
+  $("btn-even-more").addEventListener("click", () => setEvenMore($("even-more-panel").hidden));
+  const ensureDetailsLoaded = () => {
+    if (!detailedModelsReady()) loadDetailedModels().then(() => render()).catch(() => {});
+  };
+  $("select-roof-material").addEventListener("change", (e) => { state.roofMaterial = e.target.value; ensureDetailsLoaded(); render(); });
+  $("select-belongings").addEventListener("change", (e) => { state.covCPct = Number(e.target.value) || 50; ensureDetailsLoaded(); render(); });
+  for (const [id, key] of [["chk-earthquake", "earthquake"], ["chk-slab", "slab"], ["chk-water", "waterDamage"], ["chk-mold", "mold"]]) {
+    $(id).addEventListener("change", (e) => { state.addOns[key] = e.target.checked; ensureDetailsLoaded(); render(); });
+  }
+
   // Per-section More home details toggle
   const moreBtn = $("btn-more-home");
-  moreBtn.addEventListener("click", () => {
-    const panel = $("more-home-panel");
-    const open = panel.hidden;
-    panel.hidden = !open;
-    moreBtn.setAttribute("aria-expanded", String(open));
-    moreBtn.textContent = open ? "Fewer home details ▴" : "More home details ▾";
-  });
+  moreBtn.addEventListener("click", () => setMoreHome($("more-home-panel").hidden));
 
   // More options fields
   $("input-year-built").addEventListener("input", (e) => {
@@ -764,6 +995,15 @@ function wireControls() {
     $("chk-bundle").checked = false;
     $("chk-loyalty").checked = false;
     $("chk-smart").checked = false;
+    state.roofMaterial = "asphalt";
+    state.covCPct = 50;
+    state.addOns = { earthquake: false, slab: false, waterDamage: false, mold: false };
+    $("select-roof-material").value = "asphalt";
+    $("select-belongings").value = "50";
+    $("chk-earthquake").checked = false;
+    $("chk-slab").checked = false;
+    $("chk-water").checked = false;
+    $("chk-mold").checked = false;
     render();
   });
 }

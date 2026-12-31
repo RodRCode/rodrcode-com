@@ -179,15 +179,70 @@ function getInlandMedians(zipDataset) {
   return map;
 }
 
+
+function isSuspiciousCoastalCondoRate(rate, noWindRate) {
+  // Condo prices are far lower than house prices, so compare only with the
+  // condo no-wind sample: a with-wind price close to the no-wind price likely excludes wind.
+  if (!rate || rate <= 0) return false;
+  if (noWindRate > 0 && rate < noWindRate * 1.35) return true;
+  return false;
+}
+
+function countyFullyCoastal(zipDataset, county) {
+  let n = 0;
+  let nw = 0;
+  for (const entry of Object.values(zipDataset.zips || {})) {
+    if (entry.c !== county) continue;
+    n++;
+    if (entry.nw && Object.keys(entry.nw).length > 0) nw++;
+  }
+  return n > 0 && nw === n;
+}
+
+let cachedStatewide = null;
+function getStatewideFallback(zipDataset) {
+  if (cachedStatewide && cachedStatewide._src === zipDataset) return cachedStatewide.fb;
+  const buckets = {};
+  for (const entry of Object.values(zipDataset.zips || {})) {
+    if (entry.nw && Object.keys(entry.nw).length > 0) continue; // inland ZIPs only
+    for (const [id, val] of Object.entries(entry.w || {})) {
+      if (val > 0) (buckets[id] ??= []).push(val);
+    }
+  }
+  const w = {};
+  for (const [id, arr] of Object.entries(buckets)) w[id] = Math.round(median(arr));
+  const fb = { w };
+  // Condo and wood/frame baselines: statewide medians of the inland county baselines.
+  for (const key of ["cw", "fw"]) {
+    const b = {};
+    for (const cfb of Object.values(zipDataset.countyFallback || {})) {
+      if (cfb.nw && Object.keys(cfb.nw).length > 0) continue;
+      for (const [id, val] of Object.entries(cfb[key] || {})) {
+        if (val > 0) (b[id] ??= []).push(val);
+      }
+    }
+    const out = {};
+    for (const [id, arr] of Object.entries(b)) out[id] = Math.round(median(arr));
+    if (Object.keys(out).length) fb[key] = out;
+  }
+  cachedStatewide = { _src: zipDataset, fb };
+  return fb;
+}
+
 export function estimateZipMarket(input, zipDataset, profilesDataset) {
   const cleanZip = String(input.zip || "75068").trim().slice(0, 5);
   const zipsObj = zipDataset.zips || {};
   const fbObj = zipDataset.countyFallback || {};
   const zipEntry = Object.hasOwn(zipsObj, cleanZip) ? zipsObj[cleanZip] : null;
+  const hints = zipDataset.zipCountyHints || {};
+  const hintCounty = !zipEntry && Object.hasOwn(hints, cleanZip) && Object.hasOwn(fbObj, hints[cleanZip]) ? hints[cleanZip] : null;
   const reqCounty = typeof input.county === "string" && Object.hasOwn(fbObj, input.county) ? input.county : null;
-  const county = zipEntry?.c || reqCounty || "Denton";
-  const fb = Object.hasOwn(fbObj, county) ? fbObj[county] : (fbObj["Denton"] || {});
-  const locationBasis = zipEntry ? "zip" : "county-fallback";
+  // Unknown ZIP: prefer the ZIP's own county (Census hint) over a leftover county selection.
+  let county = zipEntry?.c || hintCounty || reqCounty || null;
+  const countyUnknown = !county;
+  if (!county) county = "Texas";
+  const fb = countyUnknown ? getStatewideFallback(zipDataset) : (Object.hasOwn(fbObj, county) ? fbObj[county] : (fbObj["Denton"] || {}));
+  const locationBasis = zipEntry ? "zip" : (countyUnknown ? "statewide-fallback" : "county-fallback");
 
   const isCondo = String(input.homeType || "house").toLowerCase() === "condo";
   const extCode = mapExteriorCode(input.exterior);
@@ -198,15 +253,18 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
   const currentBill = Number(input.currentBill || 0) > 0 ? Number(input.currentBill) : null;
   const advMult = input.applyAdvancedAdjustments ? computeAdvancedAdjustment(input) : 1.0;
 
-  const isCoastal = Boolean(
-    (zipEntry?.nw && Object.keys(zipEntry.nw).length > 0) ||
-    (fb?.nw && Object.keys(fb.nw).length > 0)
-  );
+  // Coastal only when THIS ZIP has no-wind coastal samples. A county fallback can
+  // contain no-wind samples from the coastal part of a mixed county (Harris), so
+  // for unknown ZIPs use the county's representative ZIP instead.
+  const hasNw = (e) => Boolean(e?.nw && Object.keys(e.nw).length > 0);
+  const isCoastal = zipEntry
+    ? hasNw(zipEntry)
+    : (!countyUnknown && (hasNw(zipsObj[fb?.z]) || countyFullyCoastal(zipDataset, county)));
   const isExtrapolated = isCondo ? coverageA > 150000 : coverageA > 450000;
 
   const inlandMedians = getInlandMedians(zipDataset);
   const rawW = zipEntry?.w || fb?.w || {};
-  const rawNW = zipEntry?.nw || fb?.nw || {};
+  const rawNW = isCoastal ? (zipEntry ? (zipEntry.nw || {}) : (fb?.nw || {})) : {};
   const coastalMedianW = isCoastal ? median(Object.values(rawW).filter((v) => v > 0)) : 0;
 
   // Compute TWIA standalone windstorm estimate if available on this coastal ZIP/county (or coastal statewide median)
@@ -244,12 +302,12 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
 
     if (isCondo) {
       baseW = fb?.cw?.[id] ?? null;
-      baseNW = fb?.cnw?.[id] ?? null;
+      baseNW = isCoastal ? (fb?.cnw?.[id] ?? null) : null;
       usedFallback = true; // Condo base is county-representative ZIP
       extMult = pf.condoExt?.[extCode] ?? 1.0;
     } else {
       baseW = zipEntry?.w?.[id] ?? fb?.w?.[id] ?? null;
-      baseNW = zipEntry?.nw?.[id] ?? fb?.nw?.[id] ?? null;
+      baseNW = isCoastal ? (zipEntry ? (zipEntry.nw?.[id] ?? fb?.nw?.[id] ?? null) : (fb?.nw?.[id] ?? null)) : null;
       if (zipEntry && !zipEntry.w?.[id] && fb?.w?.[id]) usedFallback = true;
       extMult = pf.ext?.[extCode] ?? 1.0;
 
@@ -257,6 +315,7 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
       if (!baseW && !baseNW && extCode === "1") {
         baseW = fb?.fw?.[id] ?? null;
         baseNW = fb?.fnw?.[id] ?? null;
+        if (!isCoastal) baseNW = null;
         if (baseW || baseNW) {
           usedFallback = true;
           extMult = 1.0;
@@ -292,7 +351,9 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
     const halfWidth = Math.min(0.45, baseHalf + coastalPad + fallbackPad + extrapPad);
 
     // Check if wind-included is missing OR suspiciously low on a coastal ZIP
-    const suspiciousWind = isCoastal && baseW != null && isSuspiciousCoastalWindRate(baseW, baseNW || 0, inlandMedians[id] || 0, coastalMedianW);
+    const suspiciousWind = isCoastal && baseW != null && (isCondo
+      ? isSuspiciousCoastalCondoRate(baseW, baseNW || 0)
+      : isSuspiciousCoastalWindRate(baseW, baseNW || 0, inlandMedians[id] || 0, coastalMedianW));
 
     if (baseW != null && !suspiciousWind) {
       const rawEst = baseW * totalProfileMult;
@@ -385,7 +446,17 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
   const noWindGrouped = groupByBrand(noWindRows);
 
   // Market typical range from comparable open-market brands (25th to 75th percentile, rounded)
-  const pricePool = openRows.length >= 3 ? openRows.map((r) => r.estimate) : allCarrierRows.map((r) => r.estimate);
+  let pricePool = openRows.length >= 3 ? openRows.map((r) => r.estimate) : allCarrierRows.map((r) => r.estimate);
+  let rangeBasis = "wind-included";
+  if (pricePool.length === 0 && noWindGrouped.length > 0) {
+    // Every policy here excludes wind/hail: base the range on the combined cost
+    // (policy + separate wind & hail policy) instead of showing $0.
+    const combined = noWindGrouped.map((r) => r.combinedWithTwia ?? r.estimate).filter((v) => v > 0);
+    if (combined.length > 0) {
+      pricePool = combined;
+      rangeBasis = "combined-no-wind";
+    }
+  }
   const marketLow = roundEstimate(quantile(pricePool, 0.25));
   const marketMedian = roundEstimate(quantile(pricePool, 0.50));
   const marketHigh = roundEstimate(quantile(pricePool, 0.75));
@@ -426,7 +497,7 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
     ? (profilesDataset.holdoutSummary?.coastal?.medianErrPct ?? 5.0)
     : (profilesDataset.holdoutSummary?.inland?.medianErrPct ?? 3.5);
   let overallReliability = "Higher";
-  if (locationBasis === "county-fallback" || isExtrapolated) overallReliability = "Rough";
+  if (locationBasis !== "zip" || isExtrapolated) overallReliability = "Rough";
   else if (isCoastal || overallHoldoutErr > 8) overallReliability = "Moderate";
 
   return {
@@ -436,6 +507,8 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
     isCoastal,
     isCondo,
     isExtrapolated,
+    countyUnknown,
+    rangeBasis,
     effectiveDate: zipDataset.effectiveDate,
     effectiveDateFormatted: formatEffectiveDate(zipDataset.effectiveDate),
     assumptions: {
