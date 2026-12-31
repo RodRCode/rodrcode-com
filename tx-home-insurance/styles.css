@@ -869,14 +869,16 @@ input[aria-invalid="true"] {
   color: var(--est-muted);
 }
 
-/* Desktop table hidden on mobile; cards hidden on desktop */
+/* Responsive cards on both mobile and desktop */
 .desktop-table-wrap {
   display: none;
 }
 
 @media (min-width: 820px) {
   .carrier-cards {
-    display: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
   }
   .desktop-table-wrap {
     display: block;
@@ -1228,7 +1230,7 @@ input.combo-input[type="search"]::-webkit-search-cancel-button {
   position: static;
 }
 .label-row .info-btn {
-  display: inline-block;
+  display: inline-flex;
   vertical-align: middle;
 }
 .label-row .info-pop {
@@ -1503,6 +1505,9 @@ html, body {
 .info-btn::before {
   content: "";
   position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   width: 22px;
   height: 22px;
   border-radius: 999px;
