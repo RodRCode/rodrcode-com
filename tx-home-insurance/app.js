@@ -203,8 +203,6 @@ const PERIL_LABELS = {
 
 function plainPerilLabel(key) {
   if (Object.hasOwn(PERIL_LABELS, key)) return PERIL_LABELS[key];
-  const comp = key.match(/^Component (\d+)$/);
-  if (comp) return "Price part " + comp[1];
   return key.replace(/\s*\((?:HO|est\.)[^)]*\)/g, "").replace(/\s*\(est\.\)/g, "");
 }
 
@@ -782,7 +780,7 @@ function renderGroupRows(containerEl, rows, isEstimatedGroup) {
           : "Range " + fmtRange(r.range);
         const meta =
           policyExceptionPill(r.formGroup) +
-          (r.windExcluded ? '<span class="pill pill-wind">Excludes wind/hail (TWIA separate)</span>' : "") +
+          (r.windExcluded ? '<span class="pill pill-wind">Wind/hail may be separate (TWIA)</span>' : "") +
           (showConfidence ? '<span class="pill ' + confidenceClass(r.confidence) + '">' + escapeHtml(confOf(r)) + "</span>" : "") +
           (r.amBest ? '<span class="pill pill-neutral">Financial strength ' + escapeHtml(r.amBest) + "</span>" : "");
         return (
@@ -827,6 +825,7 @@ function renderGroupRows(containerEl, rows, isEstimatedGroup) {
           escapeHtml(r.insurer) +
           "</strong>" +
           (r.isSelected ? ' <span class="pill pill-form">Selected</span>' : "") +
+          (r.windExcluded ? ' <span class="pill pill-wind">Wind/hail may be separate (TWIA)</span>' : "") +
           (r.eligibilityNote ? '<div class="field-help">' + escapeHtml(r.eligibilityNote) + "</div>" : "") +
           "</td>" +
           (showPolicy ? "<td>" + policyExceptionPill(r.formGroup) + "</td>" : "") +
@@ -858,13 +857,13 @@ function renderMarketRangeAndDrivers(comp, input, anchor, activeCal) {
       fmtMoney(mr.low) + "–" + fmtMoney(mr.high) + " a year";
   }
   if (mr && subEl) {
-    const windNote = mr.twia === true && mr.hasWindExcluded ? " (wind-included policies)" : "";
+    const windNote = mr.twia === true && mr.hasWindExcluded ? " (typical wind-included coastal rates)" : "";
     subEl.textContent =
-      "Based on " + mr.validatedCount + " validated Texas insurers for similar policies" + windNote +
+      "Based on " + mr.validatedCount + " Texas insurers matched to state sample prices for similar policies" + windNote +
       " · middle estimate " + fmtMoney(mr.median) + "/yr.";
   }
   if (mr && pillEl) {
-    pillEl.textContent = mr.totalValidated + " validated";
+    pillEl.textContent = mr.totalValidated + " sample-matched";
   }
 
   const twiaEl = $("twia-banner");
@@ -876,7 +875,7 @@ function renderMarketRangeAndDrivers(comp, input, anchor, activeCal) {
       twiaTitle.textContent = "Coastal windstorm coverage (" + comp.county + " County)";
       twiaBody.textContent =
         comp.county + " County is eligible for the Texas Windstorm Insurance Association (TWIA). " +
-        "On the Texas coast, wind and hail coverage is often bought separately through TWIA, so some homeowners prices below exclude wind/hail (labeled clearly) while others include it. Always confirm whether a quote includes windstorm coverage.";
+        "Our county baselines use the state's wind-included sample prices, though HelpInsure also publishes separate wind-excluded coastal rates for TWIA areas. A few insurers below have unusually low coastal sample prices and are labeled 'Wind/hail may be separate (TWIA).' Always confirm whether a quote includes windstorm coverage or requires a separate TWIA policy.";
     } else if (comp.twia === "partial") {
       twiaEl.classList.remove("hidden");
       twiaTitle.textContent = "Coastal windstorm note (east Harris County)";
@@ -1044,7 +1043,7 @@ function renderComparisonAndLowest(validatedInput) {
               '<div class="cc-name">' + escapeHtml(r.insurer) + "</div>" +
               '<div class="cc-price">' + escapeHtml(fmtRange(r.range)) + "</div>" +
             "</div>" +
-            '<p class="cc-note">' + escapeHtml(r.validationReason || "Not enough public sample data for this county") + "</p>" +
+            '<p class="cc-note">' + escapeHtml(r.validationReason || "No state sample price for this county") + "</p>" +
           "</article>"
         ).join("");
       }

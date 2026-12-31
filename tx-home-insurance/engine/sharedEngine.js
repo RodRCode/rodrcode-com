@@ -164,17 +164,7 @@ export function createSharedCarrierPlugin(cfg) {
 
         // Uncalibrated mode
         let factor = evalUncalibratedFactor(input, loc);
-        if (cfg.hasZipTable && loc.benchZip && loc.zip !== loc.benchZip) {
-            const benchLoc = { ...loc, zip: loc.benchZip };
-            const benchRaw = cfg.computeRaw(input, { location: benchLoc });
-            const rawCur = sumValues(raw.perils) + raw.expenseFee;
-            const rawBench = sumValues(benchRaw.perils) + benchRaw.expenseFee;
-            if (rawCur > 0 && rawBench > 0) {
-                const ratio = rawCur / rawBench;
-                const clamped = Math.max(0.80, Math.min(1.25, ratio));
-                if (clamped !== ratio) factor *= clamped / ratio;
-            }
-        }
+        // Within-county ZIP variation is centered on the county sample via population-weighted zc in tx-counties.json
         const totals = assembleTotals(raw, factor);
         const band = getRangeMultipliers(Boolean(cfg.isEstimated), validation, extrapolated);
         const assumedVariables = [
@@ -190,7 +180,7 @@ export function createSharedCarrierPlugin(cfg) {
             notes.push("Coverage amount is above the standard table range; upper values are estimated.");
         }
         if (loc.windExcluded) {
-            notes.push("In this coastal county, this insurer's public sample price typically excludes wind and hail coverage (which is bought separately through the Texas Windstorm Insurance Association).");
+            notes.push("In this coastal county, this insurer's public sample price is far below typical wind-included coastal rates. Confirm whether wind and hail coverage is included or bought separately through the Texas Windstorm Insurance Association (TWIA).");
         }
         const confidence = cfg.isEstimated || extrapolated || !validation.validated ? "Low" : "Medium";
         return {

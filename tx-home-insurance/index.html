@@ -6,7 +6,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Texas Homeowners Insurance Estimator · RodRCode LLC</title>
-  <meta name="description" content="Client-side Texas homeowners insurance estimator: see what homes like yours typically pay in your county, what drives your price, and compare validated Texas insurers." />
+  <meta name="description" content="Client-side Texas homeowners insurance estimator: see what homes like yours typically pay in your county, what drives your price, and compare Texas insurers matched to state sample prices." />
   <meta property="og:title" content="Texas Homeowners Insurance Estimator · RodRCode LLC" />
   <meta property="og:description" content="See what homes like yours typically pay in your Texas county and what drives your price. Runs 100% in your browser. Estimates only, not a quote." />
   <meta property="og:site_name" content="RodRCode LLC" />
@@ -260,7 +260,7 @@
             <div class="label-row"><label for="input-carrier">Pick an insurance company to inspect</label><span class="info-wrap"><button type="button" class="info-btn" data-info="insurer" aria-expanded="false" aria-controls="info-insurer" aria-label="How does picking an insurer work?">?</button><span class="info-pop" id="info-insurer" role="note" hidden></span></span></div>
             <p class="policy-default-note" id="carrier-default-note">All policies are standard (covers most risks) unless noted.</p>
             <select id="input-carrier" name="carrier" class="modern-select" aria-describedby="help-carrier"></select>
-            <p class="field-help" id="help-carrier">All 28 Texas insurers are available below. Validated insurers are also ranked in the market comparison.</p>
+            <p class="field-help" id="help-carrier">All 28 Texas insurers are available below. Insurers matched to state sample prices in your county are also ranked in the market comparison.</p>
           </div>
 
           <div class="section-disclosure" data-section="calibration">
@@ -296,7 +296,7 @@
         <div>
           <p class="eyebrow">Texas Market Range</p>
           <h2 id="market-range-heading">Homes like yours in Denton County typically pay —</h2>
-          <p class="card-sub" id="market-range-sub">Loading validated insurers for your county…</p>
+          <p class="card-sub" id="market-range-sub">Loading insurers matched to state sample prices for your county…</p>
         </div>
         <span id="market-validated-pill" class="pill pill-neutral">—</span>
       </div>
@@ -378,12 +378,12 @@
       </details>
     </section>
 
-    <!-- STEP 4: VALIDATED COMPARISON ACROSS TEXAS INSURERS -->
+    <!-- STEP 4: SAMPLE-MATCHED COMPARISON ACROSS TEXAS INSURERS -->
     <section class="est-card compare-card result-section" aria-labelledby="compare-heading">
       <div class="card-head">
         <div>
-          <h2 id="compare-heading">3. Validated Texas Insurer Comparison</h2>
-          <p class="card-sub">Only insurers verified against public sample prices in your county are ranked below. Rough estimates are shown as price ranges.</p>
+          <h2 id="compare-heading">3. Texas Insurer Comparison</h2>
+          <p class="card-sub">Only insurers matched to state sample prices in your county are ranked below (not independently validated quotes). Rough estimates are shown as price ranges.</p>
         </div>
         <span id="compare-loading-pill" class="pill pill-neutral">Loading...</span>
       </div>
@@ -420,21 +420,21 @@
         <button type="button" id="btn-reset-compare-filters" class="btn btn-secondary">Clear filters</button>
       </div>
 
-      <!-- Group A: Validated Detailed Rate Models -->
+      <!-- Group A: Detailed Rate Models Matched to State Samples -->
       <div id="detailed-group" class="result-group">
         <div class="group-head">
           <h3>Detailed Estimates <span class="count-badge" id="detailed-count">0</span></h3>
-          <p class="group-sub">Built from full insurer rate tables and checked against your county's public samples. Narrower price ranges.</p>
+          <p class="group-sub">Built from insurer rate tables and matched to your county's state sample prices (not independently validated). Narrower price ranges.</p>
           <p class="policy-default-note" id="compare-default-note">All policies are standard (covers most risks) unless noted.</p>
         </div>
         <div id="detailed-results"></div>
       </div>
 
-      <!-- Group B: Validated Rough Market Estimates -->
+      <!-- Group B: Rough Market Estimates Matched to State Samples -->
       <div id="estimated-group" class="result-group">
         <div class="group-head">
           <h3>Rough Market Estimates (Less Reliable) <span class="count-badge" id="estimated-count">0</span></h3>
-          <p class="group-sub">Approximated from public state sample prices. Shown as wider ranges, never as savings claims.</p>
+          <p class="group-sub">Rough estimates matched to state sample prices. Shown as wider ranges, never as savings claims.</p>
         </div>
         <div id="estimated-results"></div>
       </div>
@@ -442,7 +442,7 @@
       <!-- Group C: Unvalidated / Not Enough Data for Your Area (collapsed by default) -->
       <details id="unvalidated-group" class="unvalidated-details hidden">
         <summary>Not enough data for your area (<span id="unvalidated-count">0</span>)</summary>
-        <p class="group-sub">These insurers don't have enough public sample data in your county to rank reliably. Shown as wide reference ranges only.</p>
+        <p class="group-sub">These insurers either have no state sample price in your county or their ZIP-level price differs too far from the county sample. Shown as wide reference ranges only.</p>
         <div id="unvalidated-results" class="unvalidated-cards"></div>
       </details>
     </section>
@@ -452,7 +452,7 @@
       <div class="card-head">
         <div>
           <h2 id="lowest-heading">4. Lowest Prices for Your Exact Coverage</h2>
-          <p class="card-sub">Compares validated insurers like-for-like: never less dwelling coverage, never higher deductibles, and never less liability than you chose above.</p>
+          <p class="card-sub">Compares sample-matched insurers like-for-like: never less dwelling coverage, never higher deductibles, and never less liability than you chose above.</p>
         </div>
         <span id="lowest-floor-pill" class="pill pill-neutral">Dwelling coverage floor: $350,000</span>
       </div>
@@ -514,7 +514,7 @@
           <dt>Wind &amp; hail deductible</dt>
           <dd>A separate deductible for wind and hail damage — common in Texas. A 2% deductible on a $350,000 home means you pay $7,000 before insurance pays.</dd>
           <dt>Coastal windstorm pool (TWIA)</dt>
-          <dd>In 14 Texas coastal counties and parts of Harris County east of Highway 146, wind and hail coverage is often sold separately by the Texas Windstorm Insurance Association (TWIA) instead of inside the homeowners policy.</dd>
+          <dd>In 14 Texas coastal counties and parts of Harris County east of Highway 146, wind and hail coverage is often sold separately by the Texas Windstorm Insurance Association (TWIA) instead of inside the homeowners policy. Our county benchmarks come from the state's "with wind coverage" sample prices; insurers that only publish wind-excluded coastal samples are placed in "Not enough data for your area," and coastal insurers whose sample price is unusually low carry a "Wind/hail may be separate (TWIA)" label.</dd>
           <dt>Policy types</dt>
           <dd>Most Texas policies are <strong>standard</strong> (covers most risks unless excluded — forms like HO-3, HO-B, or HO-A+). <strong>Basic</strong> policies (HO-A) cover only listed risks. <strong>High-value</strong> policies (HO-C, HO-5, HV-3) offer broader protection, often for higher-value homes.</dd>
           <dt>Personal belongings &amp; liability</dt>

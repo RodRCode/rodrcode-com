@@ -108,7 +108,7 @@ export function createModel08Plugin(data) {
             "Roof age, impact-resistant roof credit, and Extended Replacement Cost adjustments estimated from Texas HO-3 benchmarks",
         ],
         notes: [
-            "Uses full Texas ZIP-to-territory tables (2,043 ZIPs) and 12-component rating structure.",
+            "Uses Texas ZIP-to-territory tables (2,043 ZIPs) with within-county variation centered on county state sample prices.",
             "Estimate only, not a binding quote.",
         ],
         computeRaw(input, ctx) {
@@ -142,7 +142,8 @@ export function createModel08Plugin(data) {
             // Normalized to 1.00 at roofAge=10, impactClass=0 so Denton baseline stays aligned.
             const roofAgeWindHailFactor = 1 + (Math.min(roofAgeNum, 25) - 10) * 0.012;
             const irWindHailFactor = input.impactClass === 4 ? 0.84 : input.impactClass === 3 ? 0.91 : input.impactClass === 2 ? 0.96 : 1.0;
-            const perils = {};
+            let basePriceTotal = 0;
+            let windHailTotal = 0;
             let compTotal = 0;
             for (let i = 0; i < 12; i++) {
                 const c = i + 1;
@@ -175,9 +176,17 @@ export function createModel08Plugin(data) {
                     v += data.tables.guestMedical[`$${(input.medPay ?? 5000).toLocaleString("en-US")}`] ?? 0;
                 }
                 const rounded = roundCents(v);
-                perils[`Component ${c}`] = rounded;
+                if (c === 6 || c === 7 || c === 11) {
+                    windHailTotal = roundCents(windHailTotal + rounded);
+                } else {
+                    basePriceTotal = roundCents(basePriceTotal + rounded);
+                }
                 compTotal = roundCents(compTotal + rounded);
             }
+            const perils = {
+                "Base price": basePriceTotal,
+                "Wind & hail": windHailTotal,
+            };
             const whCharge = chargeLabel(input.whDed);
             const rrpRate = data.tables.rrp["All Other"]?.[whCharge] ?? 0.11;
             const reinsRate = data.tables.reinsurance["All Other"]?.[whCharge] ?? 0.07;

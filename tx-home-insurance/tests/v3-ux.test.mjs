@@ -68,7 +68,10 @@ test("v3 UX & From-Scratch checks on mobile (390x844) and desktop (1280x900)", {
       assert.equal(await b.value("input-zip"), "77573");
       assert.equal(await b.visible("twia-banner"), true, "TWIA banner visible for Galveston");
       assert.match(await b.text("twia-banner-body"), /Texas Windstorm Insurance Association/);
-      assert.match(await b.text("estimated-results"), /Excludes wind\/hail \(TWIA separate\)/);
+      assert.match(await b.text("estimated-results"), /Wind\/hail may be separate \(TWIA\)/);
+      // Desktop comparison table must also carry the wind label
+      const deskWindCount = await b.ev("document.querySelectorAll('#estimated-results .est-table .pill-wind').length");
+      assert.ok(deskWindCount >= 3, "Desktop table must show wind pills for coastal rows, got " + deskWindCount);
 
       // Unvalidated section starts collapsed and contains Travelers
       assert.equal(await b.ev("document.getElementById('unvalidated-group').open"), false);
@@ -78,11 +81,42 @@ test("v3 UX & From-Scratch checks on mobile (390x844) and desktop (1280x900)", {
     await t.test("peril breakdown has no duplicate 'Extra living costs & other' line and zero jargon/CSP errors", async () => {
       await b.reset();
       await b.click("btn-view-advanced");
-      const labels = await b.ev("[...document.querySelectorAll('#peril-breakdown .peril-name')].map(e => e.textContent.trim())");
+      const labels = await b.ev("[...document.querySelectorAll('#peril-breakdown .peril-row span')].map(e => e.textContent.trim())");
       const extraCount = labels.filter((l) => l === "Extra living costs & other").length;
       assert.ok(extraCount <= 1, "Duplicate 'Extra living costs & other' found: " + extraCount);
       const body = await b.ev("document.body.textContent");
-      assert.doesNotMatch(body, /LMPIC|Quantum Home|ZIP code pricing|County average pricing/);
+      assert.doesNotMatch(body, /LMPIC|Quantum Home|ZIP code pricing|County average pricing|Validated Texas Insurer Comparison/);
+      assert.match(body, /matched to state sample prices/i);
+
+      // Encompass breakdown uses plain names (Base price, Wind & hail), never "Price part 1..12"
+      await b.set("input-carrier", "model-08");
+      for (let w = 0; w < 40; w++) {
+        const cur = await b.ev("[...document.querySelectorAll('#peril-breakdown .peril-row span')].map(e => e.textContent.trim())");
+        if (cur.some((l) => /Base price/i.test(l))) break;
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      const encLabels = await b.ev("[...document.querySelectorAll('#peril-breakdown .peril-row span')].map(e => e.textContent.trim())");
+      assert.ok(encLabels.some((l) => /Base price/i.test(l)), "Encompass must show Base price, got " + JSON.stringify(encLabels));
+      assert.ok(encLabels.every((l) => !/Price part/i.test(l)), "Encompass must not show Price part N, got " + JSON.stringify(encLabels));
+
+      // Tap targets >= 44px: site nav links, expandable headings, and restricted-insurer checkbox label
+      const tapChecks = await b.ev(`(() => {
+        const out = [];
+        for (const a of document.querySelectorAll('.site-header .nav a')) {
+          out.push({ name: 'nav:' + a.textContent.trim(), h: Math.round(a.getBoundingClientRect().height) });
+        }
+        for (const s of document.querySelectorAll('.assumptions-details summary, .glossary-details summary, .unvalidated-details > summary')) {
+          if (s.getClientRects().length > 0) out.push({ name: 'summary:' + s.textContent.trim().slice(0, 20), h: Math.round(s.getBoundingClientRect().height) });
+        }
+        const eligLbl = document.querySelector('label.filter-check');
+        if (eligLbl && eligLbl.getClientRects().length > 0) out.push({ name: 'elig-check', h: Math.round(eligLbl.getBoundingClientRect().height) });
+        return out;
+      })()`);
+      assert.ok(tapChecks.length >= 6, "Expected >= 6 tap target measurements");
+      for (const tc of tapChecks) {
+        assert.ok(tc.h >= 44, "Tap target " + tc.name + " is under 44px: " + tc.h + "px");
+      }
+
       assert.deepEqual(await b.ev("window.__csp"), []);
       assert.deepEqual(b.errors, []);
     });

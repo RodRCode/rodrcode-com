@@ -1596,3 +1596,67 @@ html, body {
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
   }
 }
+
+
+/* Tap targets >= 44px (site nav, expandable headings, comparison checkbox) */
+.site-header .nav a,
+header nav .nav a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 0.65rem;
+}
+
+.assumptions-details summary,
+.glossary-details summary,
+.glossary-details > summary,
+.unvalidated-details > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.filter-check,
+label.check-label.filter-check {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem 0;
+}
+
+.est-table .pill-wind {
+  margin-left: 0.35rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .site-header .wrap-wide {
+    gap: 0.35rem;
+    padding-top: 0.35rem;
+    padding-bottom: 0.35rem;
+  }
+  .site-header .nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0.2rem;
+    scrollbar-width: none;
+  }
+  .site-header .nav a {
+    white-space: nowrap;
+    padding: 0.45rem 0.5rem;
+    font-size: 0.85rem;
+  }
+  .est-main {
+    padding-top: 0.5rem;
+  }
+  .est-hero {
+    padding-top: 0.2rem;
+    padding-bottom: 0.25rem;
+    margin-bottom: 0.4rem;
+  }
+  .est-hero .hero-sub {
+    margin-top: 0.25rem;
+    margin-bottom: 0.35rem;
+  }
+}

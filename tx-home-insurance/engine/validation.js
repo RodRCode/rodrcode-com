@@ -9,16 +9,19 @@ export function getValidationDataset() {
 }
 
 /**
- * Look up runtime validation status for a carrier in a given county.
- * If no validation dataset is loaded, treats carriers as validated with baseline spreads.
+ * Look up runtime sample-match status for a carrier in a given county.
+ * Note: County multipliers are matched to state sample prices (not independently validated).
+ * Insurers with no sample in a county, or whose auto-filled ZIP misses tolerance, are held out
+ * into "Not enough data for your area".
  */
 export function getCarrierValidation(carrierId, county, data = globalValidationData) {
     if (!data || !data.carriers) {
         return {
             validated: true,
             hasSample: true,
-            errPct: 8,
-            medianErrPct: 8,
+            errPct: 12,
+            medianErrPct: 12,
+            holdoutMedianErrPct: 14,
             reason: null,
         };
     }
@@ -29,7 +32,8 @@ export function getCarrierValidation(carrierId, county, data = globalValidationD
             hasSample: false,
             errPct: null,
             medianErrPct: null,
-            reason: "No public sample prices available for this insurer",
+            holdoutMedianErrPct: null,
+            reason: "No state sample prices available for this insurer",
         };
     }
     if (c.noSamplesAnywhere) {
@@ -38,7 +42,8 @@ export function getCarrierValidation(carrierId, county, data = globalValidationD
             hasSample: false,
             errPct: null,
             medianErrPct: null,
-            reason: "No public sample prices available in Texas",
+            holdoutMedianErrPct: null,
+            reason: "No state sample prices available in Texas",
         };
     }
     const missing = c.missingCounties && c.missingCounties.includes(county);
@@ -47,8 +52,9 @@ export function getCarrierValidation(carrierId, county, data = globalValidationD
             validated: false,
             hasSample: false,
             errPct: null,
-            medianErrPct: c.medianErrPct ?? 10,
-            reason: "No public sample price for " + county + " County",
+            medianErrPct: c.medianErrPct ?? 12,
+            holdoutMedianErrPct: c.holdoutMedianErrPct ?? null,
+            reason: "No state sample price for " + county + " County",
         };
     }
     const failed = c.failedCounties && Object.hasOwn(c.failedCounties, county);
@@ -59,41 +65,45 @@ export function getCarrierValidation(carrierId, county, data = globalValidationD
             hasSample: true,
             errPct,
             medianErrPct: c.medianErrPct ?? errPct,
-            reason: "Outside accuracy range for " + county + " County",
+            holdoutMedianErrPct: c.holdoutMedianErrPct ?? null,
+            reason: "ZIP-level price differs too far from the state sample in " + county + " County",
         };
     }
     const countyErr = c.countyErrPct && Object.hasOwn(c.countyErrPct, county)
         ? c.countyErrPct[county]
-        : (c.medianErrPct ?? 8);
+        : (c.medianErrPct ?? 10);
     return {
         validated: true,
         hasSample: true,
         errPct: countyErr,
         medianErrPct: c.medianErrPct ?? countyErr,
+        holdoutMedianErrPct: c.holdoutMedianErrPct ?? null,
         reason: null,
     };
 }
 
 /**
- * Dynamic uncertainty band:
- * - Detailed validated models: narrow (±8% to ±16%), growing with county validation error.
- * - Rough estimated validated models: wider (±18% to ±32%), always wider than detailed models.
- * - Unvalidated or extrapolated models: wide (±32% to +38%).
+ * Dynamic uncertainty band grounded in real multi-profile holdout errors:
+ * - Detailed sample-matched models: ±12% to ±20% (reflecting ~15% median holdout error).
+ * - Rough estimate sample-matched models: ±22% to ±34% (always wider than detailed models).
+ * - Not-enough-data or extrapolated models: ±34% to +40%.
  */
 export function getRangeMultipliers(isEstimated, validation, extrapolated) {
     if (extrapolated || !validation || !validation.validated) {
-        return { low: 0.68, typical: 1.0, high: 1.38 };
+        return { low: 0.66, typical: 1.0, high: 1.40 };
     }
-    const err = Math.abs(validation.errPct ?? validation.medianErrPct ?? 8);
+    const sampleErr = Math.abs(validation.errPct ?? validation.medianErrPct ?? 10);
+    const holdoutErr = Math.abs(validation.holdoutMedianErrPct ?? (isEstimated ? 16 : 14));
+    const effectiveErr = Math.max(sampleErr, holdoutErr);
     if (isEstimated) {
-        const half = Math.max(0.18, Math.min(0.32, 0.16 + (err / 100) * 0.8));
+        const half = Math.max(0.22, Math.min(0.34, 0.19 + (effectiveErr / 100) * 0.55));
         return {
             low: Number((1 - half).toFixed(3)),
             typical: 1.0,
             high: Number((1 + half).toFixed(3)),
         };
     }
-    const half = Math.max(0.08, Math.min(0.16, 0.06 + (err / 100) * 0.6));
+    const half = Math.max(0.12, Math.min(0.20, 0.09 + (effectiveErr / 100) * 0.45));
     return {
         low: Number((1 - half).toFixed(3)),
         typical: 1.0,
