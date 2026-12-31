@@ -112,7 +112,7 @@ test("Mobile: sticky bottom bar appears mid-scroll, hides when input focused, an
   assert.ok(height < 6500, "Expected mobile height cut well below v3 9,670px, got " + height);
 
   // Mid-scroll shows sticky bottom bar
-  await mob.ev("window.scrollTo(0, 2200)");
+  await mob.ev("window.scrollTo(0, 2650)");
   await new Promise((r) => setTimeout(r, 150));
   assert.equal(await mob.ev('document.getElementById("sticky-mobile-bar").hidden'), false);
   assert.match(await mob.text("sticky-range"), /\$[\d,]+–\$[\d,]+\/yr/);
