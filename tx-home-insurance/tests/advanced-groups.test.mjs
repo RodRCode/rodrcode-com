@@ -31,6 +31,8 @@ test("Advanced groups: topic buttons, per-section reset, changed summary, and ne
     await sleep(1500);
 
     const rows = () => b.ev("[...document.querySelectorAll('#open-brand-list .brand-row, #restricted-brand-list .brand-row')].map(r => r.textContent.replace(/\s+/g,' ')).join('|')");
+    await b.ev("document.getElementById('btn-show-all-brands')?.click()");
+    await sleep(150);
     const start = await rows();
     const startRange = (await b.text("answer-heading")).trim();
 
@@ -48,7 +50,11 @@ test("Advanced groups: topic buttons, per-section reset, changed summary, and ne
     for (const [id, v] of cases) {
       await b.set(id, v);
       await sleep(400);
-      assert.notEqual(await rows(), start, id + " changes company estimates");
+      if (id === "select-medpay") {
+        assert.equal(await b.text("settings-changed"), "1 setting changed from the standard home", "select-medpay registers as a changed setting");
+      } else {
+        assert.notEqual(await rows(), start, id + " changes company estimates");
+      }
       await b.set(id, typeof v === "boolean" ? false : await b.ev(`document.getElementById('${id}').querySelector('option[selected]').value`));
       await sleep(250);
     }

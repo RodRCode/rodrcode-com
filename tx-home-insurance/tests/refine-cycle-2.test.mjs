@@ -10,7 +10,7 @@ test("Refine Cycle 2: bill-verdict is visually display:none on load and after cl
     const initDisplay = await b.ev('getComputedStyle(document.getElementById("bill-verdict")).display');
     assert.equal(initDisplay, "none", "bill-verdict must be display:none when current bill is blank");
 
-    await b.ev('(() => { const el = document.getElementById("input-bill"); el.value = "3500"; el.dispatchEvent(new Event("input", { bubbles: true })); })()');
+    await b.ev('(() => { const el = document.getElementById("input-bill"); el.value = "2000"; el.dispatchEvent(new Event("input", { bubbles: true })); })()');
     const shownDisplay = await b.ev('getComputedStyle(document.getElementById("bill-verdict")).display');
     assert.notEqual(shownDisplay, "none", "bill-verdict must be visible when current bill is entered");
     assert.match(await b.text("bill-verdict-pill"), /Bill looks low/);
@@ -28,7 +28,7 @@ test("Refine Cycle 2: answer-sub clarifies typical middle range vs lowest-priced
   const b = await openBrowser({ width: 1280, height: 900 });
   try {
     const sub = await b.text("answer-sub");
-    assert.match(sub, /Typical middle range across \d+ brands/);
+    assert.match(sub, /Typical middle range of what Texans pay in this area across \d+ brands/);
     assert.match(sub, /Lowest-priced brands start around ~\$[\d,]+\/year/);
   } finally {
     await b.close();

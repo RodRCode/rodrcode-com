@@ -1,4 +1,5 @@
 import { RATING_CURVES } from "./ratingCurves.js";
+import { PAID_SCALES } from "./paidScales.js";
 /**
  * v4 ZIP-Level Multi-Profile Texas Homeowners Insurance Estimator
  *
@@ -292,7 +293,106 @@ function getStatewideFallback(zipDataset) {
   return fb;
 }
 
-export function estimateZipMarket(input, zipDataset, profilesDataset) {
+
+export function resolvePaidScale(zip, county, paidScalesDataset = PAID_SCALES) {
+  if (!paidScalesDataset || paidScalesDataset.disabled) {
+    return {
+      factor: 1.0,
+      level: "unscaled",
+      region: null,
+      regionLabel: null,
+      county: county || null,
+      policies: null,
+      avgPremium: null,
+      avgInsuredValue: null,
+      year: paidScalesDataset?.year ?? 2025,
+      source: paidScalesDataset?.source ?? null,
+    };
+  }
+  const rawClamp = paidScalesDataset.clamp;
+  const [lo, hi] = Array.isArray(rawClamp) && rawClamp.length === 2 && Number.isFinite(rawClamp[0]) && Number.isFinite(rawClamp[1]) && rawClamp[0] <= rawClamp[1]
+    ? rawClamp
+    : [0.25, 0.90];
+  const clampFactor = (v) => Math.max(lo, Math.min(hi, v));
+  const minZip = Number(paidScalesDataset.minPoliciesForZip ?? paidScalesDataset.minPoliciesForCounty ?? 250);
+  const minCounty = Number(paidScalesDataset.minPoliciesForCounty ?? 250);
+  const regions = paidScalesDataset.regions || {};
+  const zips = paidScalesDataset.zips || {};
+  const counties = paidScalesDataset.counties || {};
+
+  // 1. ZIP-level paid average (highest priority when real ZIP paid data is present)
+  if (zip && Object.hasOwn(zips, zip)) {
+    const zEntry = zips[zip];
+    if (zEntry && Number.isFinite(zEntry.factor) && zEntry.factor > 0 && (zEntry.policies ?? 0) >= minZip) {
+      return {
+        factor: Number(clampFactor(zEntry.factor).toFixed(4)),
+        level: "zip",
+        region: zEntry.region || null,
+        regionLabel: zEntry.region ? (regions[zEntry.region]?.label || zEntry.region) : null,
+        county: county || zEntry.county || null,
+        policies: zEntry.policies ?? null,
+        avgPremium: zEntry.avgPremium ?? null,
+        avgInsuredValue: zEntry.avgInsuredValue ?? null,
+        year: paidScalesDataset.year ?? 2025,
+        source: paidScalesDataset.source ?? null,
+      };
+    }
+  }
+
+  // 2. County-level paid average (when county has enough policies)
+  if (county && Object.hasOwn(counties, county)) {
+    const cEntry = counties[county];
+    const regKey = cEntry?.region || null;
+    const regEntry = regKey && Object.hasOwn(regions, regKey) ? regions[regKey] : null;
+    if (cEntry && cEntry.level === "county" && (cEntry.policies ?? 0) >= minCounty && Number.isFinite(cEntry.factor) && cEntry.factor > 0) {
+      return {
+        factor: Number(clampFactor(cEntry.factor).toFixed(4)),
+        level: "county",
+        region: regKey,
+        regionLabel: regEntry?.label || regKey,
+        county,
+        policies: cEntry.policies ?? null,
+        avgPremium: cEntry.avgPremium ?? null,
+        avgInsuredValue: cEntry.avgInsuredValue ?? null,
+        year: paidScalesDataset.year ?? 2025,
+        source: paidScalesDataset.source ?? null,
+      };
+    }
+    // 3. Regional fallback (when county policy count is thin)
+    if (regEntry && Number.isFinite(regEntry.factor) && regEntry.factor > 0) {
+      return {
+        factor: Number(clampFactor(regEntry.factor).toFixed(4)),
+        level: "region",
+        region: regKey,
+        regionLabel: regEntry.label || regKey,
+        county,
+        policies: regEntry.policies ?? null,
+        avgPremium: cEntry?.avgPremium ?? null,
+        avgInsuredValue: cEntry?.avgInsuredValue ?? null,
+        year: paidScalesDataset.year ?? 2025,
+        source: paidScalesDataset.source ?? null,
+      };
+    }
+  }
+
+  // 4. Statewide fallback (unknown ZIP and county)
+  const sw = paidScalesDataset.statewide || {};
+  const swFactor = Number.isFinite(sw.factor) && sw.factor > 0 ? sw.factor : 0.5855;
+  return {
+    factor: Number(clampFactor(swFactor).toFixed(4)),
+    level: "statewide",
+    region: null,
+    regionLabel: "Texas statewide",
+    county: county || null,
+    policies: sw.policies ?? null,
+    avgPremium: sw.avgPremium ?? null,
+    avgInsuredValue: null,
+    year: paidScalesDataset.year ?? 2025,
+    source: paidScalesDataset.source ?? null,
+  };
+}
+
+export function estimateZipMarket(input, zipDataset, profilesDataset, paidScalesDataset = PAID_SCALES) {
   const cleanZip = String(input.zip || "75068").trim().slice(0, 5);
   const zipsObj = zipDataset.zips || {};
   const fbObj = zipDataset.countyFallback || {};
@@ -315,6 +415,7 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
   const coverageA = Number(input.coverageA || (isCondo ? 100000 : 350000));
   const currentBill = Number(input.currentBill || 0) > 0 ? Number(input.currentBill) : null;
   const advMult = input.applyAdvancedAdjustments ? computeAdvancedAdjustment(input) : 1.0;
+  const paidScale = resolvePaidScale(cleanZip, countyUnknown ? null : county, paidScalesDataset);
 
   // Coastal only when THIS ZIP has no-wind coastal samples. A county fallback can
   // contain no-wind samples from the coastal part of a mixed county (Harris), so
@@ -422,7 +523,9 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
       : isSuspiciousCoastalWindRate(baseW, baseNW || 0, inlandMedians[id] || 0, coastalMedianW));
 
     if (baseW != null && !suspiciousWind) {
-      const rawEst = baseW * totalProfileMult;
+      const rawSample = baseW * totalProfileMult;
+      const sampleEstimate = roundEstimate(rawSample);
+      const rawEst = rawSample * paidScale.factor;
       const estimate = roundEstimate(rawEst);
       const low = roundEstimate(rawEst * (1 - halfWidth));
       const high = roundEstimate(rawEst * (1 + halfWidth));
@@ -439,6 +542,7 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
         amBest: meta.amBest || null,
         complaintIndex: meta.complaintIndex ?? null,
         estimate,
+        sampleEstimate,
         low,
         high,
         savingsVsBill,
@@ -451,7 +555,9 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
     } else {
       // No-wind or likely-no-wind coastal policy — keep out of comparable ranking!
       const rawBase = baseNW ?? baseW;
-      const rawEst = rawBase * totalProfileMult;
+      const rawSample = rawBase * totalProfileMult;
+      const sampleEstimate = roundEstimate(rawSample);
+      const rawEst = rawSample * paidScale.factor;
       const policyOnly = roundEstimate(rawEst);
       const combinedWithTwia = twiaEstimate ? roundEstimate(policyOnly + twiaEstimate) : null;
       const savingsVsBill = currentBill != null && combinedWithTwia != null
@@ -469,6 +575,7 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
         amBest: meta.amBest || null,
         complaintIndex: meta.complaintIndex ?? null,
         estimate: policyOnly,
+        sampleEstimate,
         twiaEstimate,
         combinedWithTwia,
         savingsVsBill,
@@ -526,6 +633,12 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
   const marketLow = roundEstimate(quantile(pricePool, 0.25));
   const marketMedian = roundEstimate(quantile(pricePool, 0.50));
   const marketHigh = roundEstimate(quantile(pricePool, 0.75));
+  const samplePool = openRows.length >= 3 ? openRows.map((r) => r.sampleEstimate) : allCarrierRows.map((r) => r.sampleEstimate);
+  const sampleMarket = samplePool.length ? {
+    low: roundEstimate(quantile(samplePool, 0.25)),
+    median: roundEstimate(quantile(samplePool, 0.50)),
+    high: roundEstimate(quantile(samplePool, 0.75)),
+  } : null;
 
   // Current bill comparison (Finding #4) — NEVER overrides the market estimate or inflates reliability
   let billComparison = null;
@@ -581,6 +694,8 @@ export function estimateZipMarket(input, zipDataset, profilesDataset) {
     rangeBasis,
     effectiveDate: zipDataset.effectiveDate,
     effectiveDateFormatted: formatEffectiveDate(zipDataset.effectiveDate),
+    paidScale,
+    sampleMarket,
     assumptions: {
       homeType: isCondo ? "Condo policy" : "House (standard policy)",
       exterior: extCode === "1" ? "Wood / Frame" : extCode === "2" ? "Stucco / cement board" : "Brick / Stone",

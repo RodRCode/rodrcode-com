@@ -21,7 +21,7 @@ after(async () => {
 
 test("Desktop: loads cleanly with 0 console/CSP errors, price date, Average credit default, and 3 leading questions", opts, async () => {
   assert.deepEqual(desk.errors, []);
-  assert.match(await desk.text("price-date-badge"), /State sample prices as of June 1, 2025/);
+  assert.match(await desk.text("price-date-badge"), /Adjusted to 2025 Texas paid averages/);
   assert.equal(await desk.value("select-credit"), "average");
   assert.equal(await desk.value("input-zip"), "75068");
   assert.equal(await desk.value("input-rebuild"), "350,000");

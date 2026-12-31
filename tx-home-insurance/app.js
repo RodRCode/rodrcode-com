@@ -424,7 +424,7 @@ function render() {
   }
 
   // Price date (Finding #3)
-  $("price-date-badge").textContent = `State sample prices as of ${result.effectiveDateFormatted}`;
+  $("price-date-badge").textContent = `Adjusted to ${result.paidScale?.year || 2025} Texas paid averages`;
   $("footer-price-date").textContent = `effective ${result.effectiveDateFormatted}`;
 
   // ZIP status line
@@ -458,14 +458,15 @@ function render() {
   const lowestNote = Number.isFinite(lowestEst) && lowestEst < result.market.low
     ? ` Lowest-priced brands start around ~${fmtDollars(lowestEst)}/year.`
     : "";
-  $("answer-sub").textContent = `Typical middle range across ${result.market.comparableBrandCount} brands open to everyone, using policies with wind & hail coverage.${lowestNote} Prices are rounded.`;
+  $("answer-sub").textContent = `Typical middle range of what Texans pay in this area across ${result.market.comparableBrandCount} brands open to everyone, using policies with wind & hail coverage.${lowestNote} Based on ${result.paidScale?.year || 2025} state averages; prices are rounded.`;
 
   const relBadge = $("overall-reliability-badge");
   relBadge.className = relBadgeClass(result.market.overallReliability);
   relBadge.textContent = `${result.market.overallReliability} reliability`;
   const errPct = Number(result.market.holdoutMedianErrPct);
   const errLabel = Number.isFinite(errPct) ? (errPct >= 4.5 ? String(Math.round(errPct)) : String(Number(errPct.toFixed(1)))) : String(result.market.holdoutMedianErrPct);
-  $("overall-reliability-note").textContent = `In testing, the typical difference was about ${errLabel}%. This measures how closely the estimates match the state's own sample prices on held-out ZIP codes (ZIP codes saved for testing and not used to build the estimates), not real quotes.`;
+  const scaleBasis = result.paidScale?.level === "zip" ? "ZIP-code" : result.paidScale?.level === "county" ? "county" : result.paidScale?.level === "region" ? "regional" : "statewide";
+  $("overall-reliability-note").textContent = `Estimates reflect what Texans typically pay in your area, adjusted to ${result.paidScale?.year || 2025} ${scaleBasis} averages. On held-out ZIP codes, relative price differences matched the state's sample homes within about ${errLabel}%, not real quotes.`;
 
   // Bill Verdict (Finding #4)
   const bv = $("bill-verdict");

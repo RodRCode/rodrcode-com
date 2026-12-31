@@ -25,7 +25,7 @@ test("Plain language across house, condo, wood, coastal, county-fallback, and ad
         for (const re of banned) assert.doesNotMatch(text, re, zip + " " + home + " shows " + re);
         assert.match(await b.text("assumptions-text"), home === "condo" ? /Assumptions: Condo policy,/ : /Assumptions: House \(standard policy\),/);
         const accuracy = await b.text("overall-reliability-note");
-        assert.match(accuracy, /how closely the estimates match the state's own sample prices on held-out ZIP codes/);
+        assert.match(accuracy, /Estimates reflect what Texans typically pay in your area, adjusted to 2025/);
         assert.match(accuracy, /not real quotes/);
       }
     }

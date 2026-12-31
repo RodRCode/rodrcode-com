@@ -21,7 +21,7 @@ function insurerEstimate(input) {
   }, zipData, profiles);
   const rows = [...r.openBrands, ...r.restrictedBrands].flatMap((b) => b.affiliates || [b]);
   const row = rows.find((x) => x.modelId === "model-04");
-  return { estimate: row.estimate, low: r.market.low, high: r.market.high };
+  return { estimate: row.estimate, sampleEstimate: row.sampleEstimate, low: r.market.low, high: r.market.high };
 }
 
 test("flat $5,000 wind/hail deductible is priced from the dwelling amount, so it raises a large home much more than the old fixed +2%", () => {
@@ -61,5 +61,6 @@ test("other-claims flat deductible changes with dwelling amount", () => {
 
 test("standard $350,000 sample profile at default deductibles stays on the state sample scale", () => {
   const base = insurerEstimate({ coverageA: 350000, whDed: "2%", roofAge: 10, discounts: { claimsFree: true, autoHomeBasic: false } });
-  assert.ok(base.estimate > 4500 && base.estimate < 7000, `unexpected standard estimate ${base.estimate}`);
+  assert.ok(base.sampleEstimate > 4500 && base.sampleEstimate < 7000, `unexpected standard sampleEstimate ${base.sampleEstimate}`);
+  assert.ok(base.estimate > 2000 && base.estimate < 4000, `unexpected paid-scaled estimate ${base.estimate}`);
 });

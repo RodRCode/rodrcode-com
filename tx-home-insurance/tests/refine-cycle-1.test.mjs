@@ -32,8 +32,8 @@ test("savingsVsBill is negative when brand estimate exceeds currentBill (e.g. 77
   assert.ok(res.billComparison.savingsVsMedian < 0);
 });
 
-test("Bill looks low detail notes when a few brands still estimate lower (75068 with $4,500 bill)", () => {
-  const res = estimateZipMarket({ zip: "75068", coverageA: 350000, currentBill: 4500 }, zipData, profilesData);
+test("Bill looks low detail notes when a few brands still estimate lower (75068 with $2,000 bill)", () => {
+  const res = estimateZipMarket({ zip: "75068", coverageA: 350000, currentBill: 2000 }, zipData, profilesData);
   assert.equal(res.billComparison.status, "low");
   assert.match(res.billComparison.detail, /\$[\d,]+–\$[\d,]+\/year.*a few brands still estimate lower/);
 });
@@ -49,7 +49,7 @@ test("Browser: Refine Cycle 1 UI fixes (signed savings, restricted subtitle, flo
   try {
     // 1. Signed savings on 77550 with $4,500 bill shows "more than your bill", not "Similar"
     await b.set("input-zip", "77550");
-    await b.set("input-bill", "4500");
+    await b.set("input-bill", "2000");
     const firstSav = await b.ev("document.querySelector('#open-brand-list .brand-savings')?.textContent || ''");
     assert.match(firstSav, /more than your bill/);
 

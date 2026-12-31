@@ -49,7 +49,8 @@ test("Finding #2: Coastal no-wind and anomalously low coastal policies are separ
   for (const row of galv.openBrands) {
     assert.equal(row.windIncluded, true);
     assert.equal(row.likelyNoWind, false);
-    assert.ok(row.estimate >= 4000, `Galveston 77550 comparable ${row.brand} should not be anomalously cheap ($${row.estimate})`);
+    assert.ok(row.sampleEstimate >= 4000, `Galveston 77550 comparable ${row.brand} sample should not be anomalously cheap (${row.sampleEstimate})`);
+    assert.ok(row.estimate >= 1500, `Galveston 77550 comparable ${row.brand} paid-scaled estimate should not be anomalously cheap (${row.estimate})`);
   }
   const allstate = galv.noWindBrands.find((b) => b.brand === "Allstate");
   assert.ok(allstate, "Allstate coastal no-wind should appear in noWindBrands");
