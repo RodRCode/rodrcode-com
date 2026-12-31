@@ -73,7 +73,7 @@ function fmtSignedMoney(n) {
 function parseMoney(el) {
   const trimmed = String(el?.value ?? "").trim();
   if (trimmed === "") return NaN;
-  const isNeg = /^-|$-/.test(trimmed);
+  const isNeg = /(^|\$)\s*-|^-\s*\$/.test(trimmed);
   const cleaned = trimmed.replace(/[^0-9.]/g, "");
   if (cleaned === "" || (cleaned.match(/\./g) || []).length > 1) return NaN;
   const n = Number(cleaned);
@@ -85,7 +85,7 @@ function formatMoneyField(el) {
   if (!el) return;
   const raw = String(el.value ?? "");
   const trimmed = raw.trim();
-  const isNeg = /^-|$-/.test(trimmed);
+  const isNeg = /(^|\$)\s*-|^-\s*\$/.test(trimmed);
   // If pasted with decimals (e.g. "$350,000.00" or "$4,250.75"), round instead of concatenating cents onto dollars.
   const dotIdx = raw.indexOf(".");
   let numVal;
@@ -761,10 +761,8 @@ function renderGroupRows(containerEl, rows, isEstimatedGroup) {
     return;
   }
 
-  const locOf = () => "";
   const confOf = (r) => plainReliability(r.confidence);
   const showPolicy = rows.some((r) => policyException(r.formGroup));
-  const showLocation = false;
   const showConfidence = !allSame(rows, confOf);
   const shared = [];
   if (!showConfidence) shared.push("How reliable: " + confOf(rows[0]));
@@ -810,7 +808,6 @@ function renderGroupRows(containerEl, rows, isEstimatedGroup) {
     '<div class="desktop-table-wrap"><table class="est-table"><thead><tr>' +
     "<th>Insurer</th>" +
     (showPolicy ? "<th>Policy type</th>" : "") +
-    (showLocation ? "<th>Location pricing</th>" : "") +
     (showConfidence ? "<th>How reliable</th>" : "") +
     (isEstimatedGroup ? '<th class="num">Estimated yearly range</th>' : '<th class="num">Estimated yearly price</th><th class="num">Range</th>') +
     "<th>Financial strength</th>" +
@@ -829,7 +826,6 @@ function renderGroupRows(containerEl, rows, isEstimatedGroup) {
           (r.eligibilityNote ? '<div class="field-help">' + escapeHtml(r.eligibilityNote) + "</div>" : "") +
           "</td>" +
           (showPolicy ? "<td>" + policyExceptionPill(r.formGroup) + "</td>" : "") +
-          (showLocation ? "<td>" + escapeHtml(locOf(r)) + "</td>" : "") +
           (showConfidence ? '<td><span class="pill ' + confidenceClass(r.confidence) + '">' + escapeHtml(confOf(r)) + "</span></td>" : "") +
           (isEstimatedGroup
             ? '<td class="num"><strong>' + escapeHtml(fmtRange(r.range)) + "</strong></td>"

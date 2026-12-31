@@ -87,7 +87,30 @@ export function createModel08Plugin(data) {
             return ONE;
         const row = zt[band];
         const label = dedLabel(ded);
-        return row[label] ?? row["1% COV A"] ?? ONE;
+        if (Object.hasOwn(row, label))
+            return row[label];
+        // A percentage deductible missing from this coverage band is below the
+        // smallest dollar deductible offered, so price it as that minimum
+        // dollar deductible instead of applying no deductible adjustment.
+        const t = String(ded).trim();
+        if (t.endsWith("%")) {
+            const dollars = (parseFloat(t) / 100) * cov;
+            const fixed = Object.keys(row)
+                .filter((k) => /^\d+$/.test(k))
+                .map(Number)
+                .sort((a, b) => a - b);
+            if (fixed.length) {
+                let best = fixed[0];
+                for (const f of fixed)
+                    if (Math.abs(f - dollars) < Math.abs(best - dollars))
+                        best = f;
+                if (dollars <= fixed[0])
+                    best = fixed[0];
+                if (Object.hasOwn(row, String(best)))
+                    return row[String(best)];
+            }
+        }
+        return (Object.hasOwn(row, "1% COV A") ? row["1% COV A"] : undefined) ?? ONE;
     }
     return createSharedCarrierPlugin({
         id: data.carrierId,
