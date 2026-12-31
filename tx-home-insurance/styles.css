@@ -936,3 +936,184 @@ a:focus-visible {
 .check-block .field-def { margin: 0 0 0.2rem 1.6rem; }
 .settings-changed { display: inline-block; margin: 0.4rem 0 0 0.6rem; font-size: 0.85rem; font-weight: 600; }
 .settings-changed[hidden] { display: none; }
+
+
+/* Separate Flood Insurance Section */
+.flood-card {
+  border: 1.5px solid var(--flood-border);
+  background: linear-gradient(180deg, var(--flood-bg) 0%, var(--card) 130px);
+}
+.flood-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.flood-title-block {
+  flex: 1 1 320px;
+}
+.flood-eyebrow {
+  margin: 0 0 0.25rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+.flood-heading-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.flood-heading-row h2 {
+  margin: 0;
+}
+.flood-date-badge {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--flood-border);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.flood-answer-box {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 1rem;
+  padding: 1rem 1.1rem;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  margin-bottom: 0.9rem;
+}
+.flood-range-col {
+  flex: 1 1 320px;
+}
+.flood-range-heading {
+  font-size: clamp(1.5rem, 3.2vw, 2.05rem);
+  font-weight: 800;
+  line-height: 1.15;
+  margin: 0.15rem 0 0.3rem;
+}
+.flood-midpoint-line {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.flood-combined-box {
+  flex: 0 1 280px;
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  background: var(--flood-bg);
+  border: 1px dashed var(--flood-border);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.flood-combined-label {
+  margin: 0 0 0.2rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.flood-combined-range {
+  margin: 0 0 0.25rem;
+  font-size: 1.12rem;
+  font-weight: 800;
+}
+.flood-combined-sub {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.flood-notes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.7rem;
+  margin-bottom: 0.9rem;
+}
+.flood-mini-note {
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  background: var(--flood-bg);
+  border: 1px solid var(--flood-border);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+.flood-subhead {
+  margin: 0 0 0.45rem;
+  font-size: 0.96rem;
+}
+.flood-factors-box {
+  margin-bottom: 0.9rem;
+}
+.flood-factors-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+  display: grid;
+  gap: 0.28rem;
+}
+.flood-more-wrap {
+  margin: 0.9rem 0 1rem;
+}
+.flood-more-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.flood-more-bar .more-toggle {
+  flex: 1 1 260px;
+  min-height: 44px;
+}
+.flood-reset-btn {
+  min-height: 44px;
+}
+.flood-more-panel {
+  margin-top: 0.75rem;
+  padding: 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+.flood-opt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.85rem;
+}
+.flood-quote-steps {
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+.flood-steps-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  display: grid;
+  gap: 0.35rem;
+}
+@media (max-width: 640px) {
+  .flood-combined-box {
+    flex: 1 1 100%;
+    padding: 0.55rem 0.75rem;
+  }
+  .flood-header { margin-bottom: 0.6rem; gap: 0.45rem; }
+  .flood-answer-box { padding: 0.75rem 0.85rem; gap: 0.65rem; margin-bottom: 0.6rem; }
+  .flood-notes-grid { gap: 0.45rem; margin-bottom: 0.6rem; }
+  .flood-mini-note { padding: 0.5rem 0.7rem; font-size: 0.82rem; line-height: 1.35; }
+  .flood-factors-box { margin-bottom: 0.6rem; }
+  .flood-factors-list { font-size: 0.83rem; gap: 0.18rem; }
+  .flood-more-wrap { margin: 0.6rem 0 0.7rem; }
+  .flood-quote-steps { padding-top: 0.6rem; }
+  .flood-steps-list { font-size: 0.83rem; line-height: 1.4; gap: 0.22rem; }
+}

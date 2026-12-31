@@ -40,3 +40,15 @@ node --test tests/*.test.mjs
 ## Privacy & Security
 
 All calculations run 100% locally in the visitor's browser. No entered home details, ZIP codes, or current premiums are transmitted to any server.
+
+## Separate Flood Insurance Estimate & Refresh
+
+Standard Texas homeowners and condo policies do not cover flood damage, so the page includes a dedicated, lazy-loaded **Flood Insurance Estimate** section backed by public FEMA National Flood Insurance Program (NFIP) Risk Rating 2.0 data.
+
+- `engine/flood.js` — Pure ES module estimating typical annual Texas flood insurance cost (25th–75th percentile range + midpoint) by ZIP (with empirical Bayes shrinkage to county and statewide fallback), flood zone, building/contents coverage (up to the $250,000 / $100,000 NFIP limits), deductible, foundation, floors, elevation/first-floor height, and house vs. condo occupancy.
+- `data/flood-nfip-tx.json` — Compact (~118 KB) dataset built from 406,332 active single-family and 4,262 condo primary-residence policies across 1,522 Texas ZIPs and 223 counties from OpenFEMA `NfipPolicies` v3 (as of December 12, 2026). Strictly held-out accuracy on 81,267 unseen policies: 16.0% median error, 65.1% within 25%, 49.9% inside the 25th–75th percentile range.
+- `scripts/refresh-fema-flood.mjs` — Single-command OpenFEMA v3 refresh script with polite throttling, optional NDJSON cache (`--input` / `--save-cache`), atomic file replacement, and built-in 20% holdout validation:
+
+```bash
+node scripts/refresh-fema-flood.mjs
+```

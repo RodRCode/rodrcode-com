@@ -1,10 +1,14 @@
 import { estimateZipMarket, roundEstimate } from "./engine/zipEstimator.js";
+import { estimateFlood, defaultFloodInput, FLOOD_LIMITS } from "./engine/flood.js";
 import { loadDetailedModels, detailedModelsReady, detailMultiplier, detailChoicesActive, hasDetailedModel } from "./engine/detailAdjust.js";
 
 const VIEW_STORAGE_KEY = "rodrcode_tx_ho_view_v1";
 const SQFT_COST_PER_FT = 175;
 
 let zipDataset = null;
+let floodDataset = null;
+let floodLoadPromise = null;
+let lastHomeResult = null;
 let profilesDataset = null;
 let allZipsSorted = [];
 let allCountiesSorted = [];
@@ -40,6 +44,17 @@ const state = {
   dealMode: "sync", // "sync" | "generic"
   activeTab: "open", // "open" | "restricted"
   showAllOpen: false,
+  flood: {
+    customBuilding: false,
+    customContents: false,
+    buildingCoverage: 250000,
+    contentsCoverage: 100000,
+    deductible: 1250,
+    floodZone: "unknown",
+    foundation: "slab",
+    floors: 1,
+    elevation: "unknown",
+  },
 };
 
 const $ = (id) => document.getElementById(id);
@@ -559,8 +574,10 @@ function render() {
     $("sticky-status").textContent = `ZIP ${result.zip} · ${result.market.comparableBrandCount} brands`;
   }
 
+  lastHomeResult = result;
   renderAdvancedLab(result);
   renderDetailStatus(result);
+  renderFlood(result);
 }
 
 // =========================================================================
@@ -1276,10 +1293,241 @@ function wireControls() {
   });
 }
 
+
+// =========================================================================
+// SEPARATE FLOOD INSURANCE ESTIMATE (LAZY-LOADED NFIP RISK RATING 2.0)
+// =========================================================================
+
+function formatFloodDate(iso) {
+  if (!iso || typeof iso !== "string") return "Dec 12, 2026";
+  const m = iso.match(/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/);
+  if (!m) return iso;
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const mon = months[Number(m[2]) - 1] || m[2];
+  return `${mon} ${Number(m[3])}, ${m[1]}`;
+}
+
+function ensureFloodDataset() {
+  if (floodDataset) return Promise.resolve(floodDataset);
+  if (!floodLoadPromise) {
+    floodLoadPromise = fetch("./data/flood-nfip-tx.json")
+      .then((r) => {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then((data) => {
+        floodDataset = data;
+        if (lastHomeResult) renderFlood(lastHomeResult);
+        return data;
+      })
+      .catch((err) => {
+        floodLoadPromise = null;
+        console.error("Failed to load flood dataset:", err);
+        const h = $("flood-range-heading");
+        if (h) h.textContent = "Flood data unavailable right now";
+        return null;
+      });
+  }
+  return floodLoadPromise;
+}
+
+function snapSelectOption(selectEl, value) {
+  if (!selectEl) return;
+  let best = selectEl.options[0]?.value;
+  let bestDiff = Infinity;
+  for (const opt of selectEl.options) {
+    const diff = Math.abs(Number(opt.value) - value);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      best = opt.value;
+    }
+  }
+  if (best != null) selectEl.value = best;
+}
+
+function floodOptionsCustomized() {
+  const f = state.flood;
+  return Boolean(
+    f.customBuilding ||
+    f.customContents ||
+    f.deductible !== 1250 ||
+    f.floodZone !== "unknown" ||
+    f.foundation !== "slab" ||
+    f.floors !== 1 ||
+    f.elevation !== "unknown"
+  );
+}
+
+function renderFlood(homeResult) {
+  const sec = $("flood-section");
+  if (!sec || !homeResult) return;
+
+  const synced = defaultFloodInput({
+    zip: homeResult.zip,
+    county: homeResult.countyUnknown ? "" : homeResult.county,
+    homeType: state.homeType,
+    coverageA: state.coverageA,
+  });
+
+  if (!state.flood.customBuilding) {
+    state.flood.buildingCoverage = synced.buildingCoverage;
+    snapSelectOption($("flood-building-cov"), synced.buildingCoverage);
+    state.flood.buildingCoverage = Number($("flood-building-cov")?.value || synced.buildingCoverage);
+  }
+  if (!state.flood.customContents) {
+    state.flood.contentsCoverage = synced.contentsCoverage;
+    snapSelectOption($("flood-contents-cov"), synced.contentsCoverage);
+    state.flood.contentsCoverage = Number($("flood-contents-cov")?.value || synced.contentsCoverage);
+  }
+
+  const resetBtn = $("btn-flood-reset");
+  if (resetBtn) resetBtn.hidden = !floodOptionsCustomized();
+
+  $("flood-location-eyebrow").textContent = homeResult.countyUnknown
+    ? `Estimated annual flood policy · ZIP ${homeResult.zip}`
+    : `Estimated annual flood policy · ZIP ${homeResult.zip} (${homeResult.county} County)`;
+
+  if (!floodDataset) {
+    $("flood-range-heading").textContent = "Loading flood data…";
+    return;
+  }
+
+  const floodEst = estimateFlood(floodDataset, {
+    zip: homeResult.zip,
+    county: homeResult.countyUnknown ? "" : homeResult.county,
+    homeType: state.homeType,
+    rebuildCost: state.coverageA,
+    buildingCoverage: state.flood.buildingCoverage,
+    contentsCoverage: state.flood.contentsCoverage,
+    deductible: state.flood.deductible,
+    floodZone: state.flood.floodZone,
+    foundation: state.flood.foundation,
+    floors: state.flood.floors,
+    elevation: state.flood.elevation,
+  });
+
+  $("flood-date-badge").textContent = `FEMA data as of ${formatFloodDate(floodEst.asOfDate)}`;
+
+  const rangeEl = $("flood-range-heading");
+  rangeEl.textContent = "";
+  rangeEl.appendChild(document.createTextNode(`${fmtDollars(floodEst.low)} – ${fmtDollars(floodEst.high)} `));
+  const perYr = document.createElement("span");
+  perYr.className = "per-yr";
+  perYr.textContent = "/ year";
+  rangeEl.appendChild(perYr);
+
+  const shareText = floodEst.highRiskSharePct != null
+    ? ` · About ${floodEst.highRiskSharePct}% of local flood policies are in high-risk zones`
+    : "";
+  $("flood-midpoint-line").textContent = `Typical midpoint: ~${fmtDollars(floodEst.mid)}/year (${floodEst.activeZoneLabel})${shareText}.`;
+
+  const badge = $("flood-reliability-badge");
+  badge.className = relBadgeClass(floodEst.reliability);
+  badge.textContent = `${floodEst.reliability} reliability`;
+  $("flood-reliability-note").textContent = floodEst.reliabilityNote;
+
+  const capNote = $("flood-cap-note");
+  if (capNote) capNote.hidden = !floodEst.buildingCapped;
+
+  const combBox = $("flood-combined-box");
+  if (combBox && Number.isFinite(homeResult.market?.low) && Number.isFinite(homeResult.market?.high)) {
+    combBox.hidden = false;
+    $("flood-combined-range").textContent = `${fmtDollars(homeResult.market.low + floodEst.low)} – ${fmtDollars(homeResult.market.high + floodEst.high)} / year`;
+  } else if (combBox) {
+    combBox.hidden = true;
+  }
+
+  const list = $("flood-factors-list");
+  list.textContent = "";
+  const bullets = [
+    ...floodEst.factorsApplied,
+    "Exact street address, distance to creeks, bayous, or the coast, and local drainage",
+    "Flood zone and how high your first floor sits above ground (an Elevation Certificate can help)",
+  ];
+  for (const text of bullets.slice(0, 6)) {
+    const li = document.createElement("li");
+    li.textContent = text;
+    list.appendChild(li);
+  }
+}
+
+function wireFloodControls() {
+  const moreBtn = $("btn-flood-more");
+  const panel = $("flood-more-panel");
+  if (moreBtn && panel) {
+    moreBtn.addEventListener("click", () => {
+      const opening = panel.hidden;
+      panel.hidden = !opening;
+      moreBtn.setAttribute("aria-expanded", String(opening));
+      if (opening) ensureFloodDataset();
+    });
+  }
+
+  $("flood-building-cov")?.addEventListener("change", (e) => {
+    state.flood.customBuilding = true;
+    state.flood.buildingCoverage = Number(e.target.value);
+    if (lastHomeResult) renderFlood(lastHomeResult);
+  });
+  $("flood-contents-cov")?.addEventListener("change", (e) => {
+    state.flood.customContents = true;
+    state.flood.contentsCoverage = Number(e.target.value);
+    if (lastHomeResult) renderFlood(lastHomeResult);
+  });
+  $("flood-deductible")?.addEventListener("change", (e) => {
+    state.flood.deductible = Number(e.target.value);
+    if (lastHomeResult) renderFlood(lastHomeResult);
+  });
+  $("flood-zone")?.addEventListener("change", (e) => {
+    state.flood.floodZone = e.target.value;
+    if (lastHomeResult) renderFlood(lastHomeResult);
+  });
+  $("flood-foundation")?.addEventListener("change", (e) => {
+    state.flood.foundation = e.target.value;
+    if (lastHomeResult) renderFlood(lastHomeResult);
+  });
+  $("flood-floors")?.addEventListener("change", (e) => {
+    state.flood.floors = Number(e.target.value);
+    if (lastHomeResult) renderFlood(lastHomeResult);
+  });
+  $("flood-elevation")?.addEventListener("change", (e) => {
+    state.flood.elevation = e.target.value;
+    if (lastHomeResult) renderFlood(lastHomeResult);
+  });
+
+  $("btn-flood-reset")?.addEventListener("click", () => {
+    state.flood.customBuilding = false;
+    state.flood.customContents = false;
+    state.flood.deductible = FLOOD_LIMITS.defaultDeductible;
+    state.flood.floodZone = "unknown";
+    state.flood.foundation = "slab";
+    state.flood.floors = 1;
+    state.flood.elevation = "unknown";
+    if ($("flood-deductible")) $("flood-deductible").value = String(FLOOD_LIMITS.defaultDeductible);
+    if ($("flood-zone")) $("flood-zone").value = "unknown";
+    if ($("flood-foundation")) $("flood-foundation").value = "slab";
+    if ($("flood-floors")) $("flood-floors").value = "1";
+    if ($("flood-elevation")) $("flood-elevation").value = "unknown";
+    if (lastHomeResult) renderFlood(lastHomeResult);
+  });
+
+  const floodSec = $("flood-section");
+  if (floodSec && typeof IntersectionObserver !== "undefined") {
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        io.disconnect();
+        ensureFloodDataset();
+      }
+    }, { rootMargin: "350px 0px" });
+    io.observe(floodSec);
+  }
+  setTimeout(() => ensureFloodDataset(), 900);
+}
+
 async function init() {
   setupHelpExplainers();
   setupStickyMobileBar();
   wireControls();
+  wireFloodControls();
 
   const [zResp, pResp] = await Promise.all([
     fetch("./data/helpinsure-zips.json"),

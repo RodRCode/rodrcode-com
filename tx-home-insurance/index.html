@@ -637,12 +637,197 @@
       <div id="adv-lab-output" class="adv-lab-output"></div>
     </section>
 
-    <!-- FLOOD NOTE + NEXT STEPS -->
-    <section class="est-card next-steps-card" aria-labelledby="next-steps-heading">
-      <div class="flood-callout" role="note">
-        <h3>Remember: Flood insurance is separate</h3>
-        <p>Standard Texas homeowners and condo policies <strong>do not cover flood damage</strong> (rising water from heavy rain, storm surge, or overflowing creeks). Even outside high-risk flood zones, flood coverage requires a separate policy through the <a href="https://www.floodsmart.gov/" target="_blank" rel="noopener noreferrer">National Flood Insurance Program (FloodSmart.gov)</a> or a private flood insurer.</p>
+    <!-- SEPARATE FLOOD INSURANCE ESTIMATE -->
+    <section id="flood-section" class="est-card flood-card" aria-labelledby="flood-heading">
+      <div class="flood-header">
+        <div class="flood-title-block">
+          <p class="flood-eyebrow">Separate policy · Not included in homeowners totals above</p>
+          <div class="flood-heading-row">
+            <h2 id="flood-heading">Flood Insurance Estimate</h2>
+            <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-flood-why" aria-label="Why is flood insurance separate?">?</button>
+          </div>
+          <p class="card-sub">Standard Texas homeowners and condo policies <strong>do not cover flood damage</strong> (rising water from heavy rain, storm surge, or overflowing creeks). Flood coverage requires its own policy through the federal National Flood Insurance Program (NFIP) or a private flood insurer.</p>
+          <div id="help-flood-why" class="help-pop" role="region" hidden>
+            Even a few inches of rising water from outside your home is excluded from normal homeowners insurance. You need a separate flood policy through the National Flood Insurance Program (NFIP) or a private flood insurer—even if you are not in a high-risk flood zone.
+          </div>
+        </div>
+        <span id="flood-date-badge" class="flood-date-badge">FEMA data as of Dec 12, 2026</span>
       </div>
+
+      <div class="flood-answer-box">
+        <div class="flood-range-col">
+          <p id="flood-location-eyebrow" class="answer-eyebrow">Estimated annual flood policy · ZIP 75068</p>
+          <div id="flood-range-heading" class="flood-range-heading">Loading flood data…</div>
+          <p id="flood-midpoint-line" class="flood-midpoint-line"></p>
+          <div class="reliability-row">
+            <span id="flood-reliability-badge" class="rel-badge rel-moderate">Moderate reliability</span>
+            <span id="flood-reliability-note" class="reliability-note"></span>
+          </div>
+        </div>
+        <div id="flood-combined-box" class="flood-combined-box" hidden>
+          <p class="flood-combined-label">Optional combined rough total (homeowners + flood)</p>
+          <p id="flood-combined-range" class="flood-combined-range"></p>
+          <p class="flood-combined-sub">Two separate policies added together for budgeting. Homeowners rankings above stay separate.</p>
+        </div>
+      </div>
+
+      <div class="flood-notes-grid">
+        <div id="flood-cap-note" class="flood-mini-note" hidden>
+          <strong>Federal flood coverage limit:</strong> Federal flood policies cap building coverage at <strong>$250,000</strong> (and belongings at <strong>$100,000</strong>). Since your rebuild cost is above $250,000, ask an agent about <strong>private flood insurance</strong> if you want higher limits.
+        </div>
+        <div class="flood-mini-note flood-wait-note">
+          <strong>30-day waiting period:</strong> Most federal (NFIP) flood policies take <strong>30 days</strong> to start after you buy (unless required for a mortgage closing), so you cannot wait until a storm is on the way.
+        </div>
+      </div>
+
+      <div class="flood-factors-box">
+        <h3 class="flood-subhead">What changes your flood price</h3>
+        <ul id="flood-factors-list" class="flood-factors-list">
+          <li>Exact street address, distance to creeks/bayous/coast, and local drainage</li>
+          <li>Whether your home sits in a high-risk flood zone and how high the first floor is above ground</li>
+          <li>Building and belongings coverage amounts, deductible, and foundation type</li>
+        </ul>
+      </div>
+
+      <!-- Section-level More flood options -->
+      <div class="flood-more-wrap">
+        <div class="flood-more-bar">
+          <button type="button" id="btn-flood-more" class="more-toggle" aria-expanded="false" aria-controls="flood-more-panel">
+            <span class="more-toggle-label">More flood options</span>
+            <span id="flood-more-summary" class="more-toggle-hint">Coverage, deductible, flood zone, foundation &amp; elevation</span>
+            <span class="more-chev" aria-hidden="true">▾</span>
+          </button>
+          <button type="button" id="btn-flood-reset" class="btn-subtle flood-reset-btn" hidden>Reset flood options</button>
+        </div>
+
+        <div id="flood-more-panel" class="flood-more-panel" hidden>
+          <div class="flood-opt-grid">
+            <div class="field-group">
+              <div class="field-label-row">
+                <label for="flood-building-cov" class="field-label">Building coverage</label>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-flood-bldg" aria-label="About flood building coverage">?</button>
+              </div>
+              <select id="flood-building-cov" class="text-input">
+                <option value="50000">$50,000</option>
+                <option value="100000">$100,000</option>
+                <option value="150000">$150,000</option>
+                <option value="200000">$200,000</option>
+                <option value="250000" selected>$250,000 (federal limit)</option>
+              </select>
+              <div id="help-flood-bldg" class="help-pop" role="region" hidden>
+                Covers repairs to your home's structure, walls, floors, and built-in systems. Defaults to your rebuild cost above, capped at the $250,000 federal NFIP limit. Private flood insurers can offer higher limits.
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row">
+                <label for="flood-contents-cov" class="field-label">Belongings coverage</label>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-flood-cont" aria-label="About flood belongings coverage">?</button>
+              </div>
+              <select id="flood-contents-cov" class="text-input">
+                <option value="0">$0 (building only)</option>
+                <option value="25000">$25,000</option>
+                <option value="50000">$50,000</option>
+                <option value="75000">$75,000</option>
+                <option value="100000" selected>$100,000 (federal limit)</option>
+              </select>
+              <div id="help-flood-cont" class="help-pop" role="region" hidden>
+                Covers furniture, appliances, clothes, and personal items damaged by floodwater. Federal NFIP policies cap belongings coverage at $100,000.
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row">
+                <label for="flood-deductible" class="field-label">Flood deductible</label>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-flood-ded" aria-label="About flood deductible">?</button>
+              </div>
+              <select id="flood-deductible" class="text-input">
+                <option value="1000">$1,000</option>
+                <option value="1250" selected>$1,250 (standard)</option>
+                <option value="2000">$2,000</option>
+                <option value="5000">$5,000</option>
+                <option value="10000">$10,000</option>
+              </select>
+              <div id="help-flood-ded" class="help-pop" role="region" hidden>
+                What you pay out of pocket before flood insurance pays on a claim. Choosing a higher deductible lowers your annual price. Note: NFIP applies separate deductibles to building and belongings claims.
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row">
+                <label for="flood-zone" class="field-label">Flood zone (if you know it)</label>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-flood-zone" aria-label="About FEMA flood zones">?</button>
+              </div>
+              <select id="flood-zone" class="text-input">
+                <option value="unknown" selected>Not sure (use ZIP average)</option>
+                <option value="X">Low-to-moderate risk (Zone X)</option>
+                <option value="A">High risk (Zone A or AE)</option>
+                <option value="V">Coastal storm-surge zone (Zone V or VE)</option>
+              </select>
+              <div id="help-flood-zone" class="help-pop" role="region" hidden>
+                FEMA flood maps mark lower-risk areas as Zone X, higher-risk areas near creeks/rivers/coast as Zone A or AE (where mortgage lenders usually require flood insurance), and coastal wave-action areas as Zone V or VE. Check your address free at msc.fema.gov.
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row">
+                <label for="flood-foundation" class="field-label">Foundation type</label>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-flood-found" aria-label="About foundation type for flood insurance">?</button>
+              </div>
+              <select id="flood-foundation" class="text-input">
+                <option value="slab" selected>Concrete slab (most Texas homes)</option>
+                <option value="crawlspace">Crawlspace</option>
+                <option value="basement">Basement</option>
+                <option value="elevated_open">Raised on posts or piers (open underneath)</option>
+                <option value="elevated_enclosed">Raised with enclosed lower walls</option>
+              </select>
+              <div id="help-flood-found" class="help-pop" role="region" hidden>
+                Homes raised on open posts or piers let floodwater pass underneath and usually cost less to insure. Basements flood more easily and cost more.
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row">
+                <label for="flood-floors" class="field-label">Number of floors</label>
+              </div>
+              <select id="flood-floors" class="text-input">
+                <option value="1" selected>1 story</option>
+                <option value="2">2 stories</option>
+                <option value="3">3 or more stories</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row">
+                <label for="flood-elevation" class="field-label">Elevation / first-floor height</label>
+                <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-flood-elev" aria-label="About elevation certificates and first-floor height">?</button>
+              </div>
+              <select id="flood-elevation" class="text-input">
+                <option value="unknown" selected>Not sure</option>
+                <option value="cert_standard">Have an Elevation Certificate</option>
+                <option value="elevated_2_4">First floor raised 2–4 feet above ground</option>
+                <option value="elevated_4_plus">First floor raised 4+ feet above ground</option>
+              </select>
+              <div id="help-flood-elev" class="help-pop" role="region" hidden>
+                An Elevation Certificate is a surveyor's measurement of how high your lowest floor sits above local flood levels. Having one—or having your first floor raised well above ground—can lower your flood premium.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flood-quote-steps">
+        <h3 class="flood-subhead">How to get a real flood quote</h3>
+        <ol class="flood-steps-list">
+          <li>Check your exact address on the <a href="https://msc.fema.gov/portal/home" target="_blank" rel="noopener noreferrer">FEMA Flood Map Service Center ↗</a> to see your flood zone.</li>
+          <li>Ask your homeowners agent—or find a flood agent through <a href="https://www.floodsmart.gov/" target="_blank" rel="noopener noreferrer">FloodSmart.gov ↗</a>—for <strong>both</strong> a federal (NFIP) quote and a <strong>private flood</strong> quote. Private flood policies can sometimes cost less or cover more than $250,000.</li>
+          <li>Plan ahead: federal NFIP policies usually have a <strong>30-day waiting period</strong> before coverage takes effect.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- NEXT STEPS -->
+    <section class="est-card next-steps-card" aria-labelledby="next-steps-heading">
 
       <h2 id="next-steps-heading">Simple Next Steps</h2>
       <div class="next-grid">
