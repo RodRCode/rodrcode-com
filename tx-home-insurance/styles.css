@@ -1287,3 +1287,44 @@ body { padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); }
   body:has(#sample-banner:not([hidden])) .est-main { margin-top: 0.5rem; padding-top: 1.25rem; gap: 0.85rem; }
   body:has(#sample-banner:not([hidden])) .est-hero { gap: 0.4rem; }
 }
+
+/* Coverage starting values derived from rebuild cost */
+.coverage-defaults-note { margin-top: 0.5rem; }
+.coverage-default-field {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  margin-top: 0.2rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.check-block .coverage-default-field { margin-left: 1.6rem; }
+.coverage-reset {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.2rem 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.assumptions-bar .coverage-defaults-note { display: contents; }
+.assumptions-bar .coverage-defaults-note > .label-row { flex: 1 1 180px; min-width: 0; }
+.assumptions-bar #umbrella-note,
+.assumptions-bar #help-coverage-defaults { flex: 1 0 100%; order: 2; }
+.coverage-defaults-note .label-row { gap: 0.6rem; }
+@media screen and (max-width: 480px) {
+  .assumptions-bar { column-gap: 0.5rem; }
+  .assumptions-bar .assumptions-text { flex-basis: 100%; }
+  .assumptions-bar .coverage-defaults-note > .label-row { flex: 1 1 150px; }
+}
+@media screen and (min-width: 901px) {
+  .quick-details-row > .coverage-defaults-note {
+    flex: 1 1 300px;
+    margin-top: 0;
+    align-self: center;
+  }
+}

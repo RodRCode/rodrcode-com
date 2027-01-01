@@ -1,6 +1,10 @@
 import { estimateZipMarket, roundEstimate, roundSignedEstimate, DEFAULT_FALLBACK_ZIP } from "./engine/zipEstimator.js";
 import { estimateFlood, defaultFloodInput, FLOOD_LIMITS } from "./engine/flood.js";
 import { loadDetailedModels, detailedModelsReady, detailMultiplier, detailChoicesActive, hasDetailedModel } from "./engine/detailAdjust.js";
+import { COVERAGE_KEYS, COVERAGE_PARAMS, deriveCoverage, recommendedCoverage, validCoverageParam } from "./engine/coverageDefaults.js";
+
+const touchedCoverage = new Set();
+let detailLoadFailed = false;
 
 const VIEW_STORAGE_KEY = "rodrcode_tx_ho_view_v1";
 const SQFT_COST_PER_FT = 175;
@@ -287,7 +291,17 @@ function renderAdvancedLab(result) {
 
   for (const sc of scenarios) {
     const scInput = { ...baseInput, aopDed: sc.aopDed, whDed: sc.whDed, applyAdvancedAdjustments: true };
-    const scRes = applyDetailChoices(estimateZipMarket(scInput, zipDataset, profilesDataset), scInput);
+    const saved = Object.fromEntries(COVERAGE_KEYS.map((k) => [k, advValue(k)]));
+    let scRes;
+    try {
+      if (state.dealMode === "generic") {
+        const generic = deriveCoverage(saved, touchedCoverage, scInput.coverageA, state.homeType);
+        for (const k of COVERAGE_KEYS) advSet(k, generic[k]);
+      }
+      scRes = applyDetailChoices(estimateZipMarket(scInput, zipDataset, profilesDataset), scInput);
+    } finally {
+      if (state.dealMode === "generic") for (const k of COVERAGE_KEYS) advSet(k, saved[k]);
+    }
     const tile = document.createElement("div");
     tile.className = "adv-tile";
 
@@ -431,17 +445,122 @@ function renderDetailStatus(result) {
   if (st.condo) {
     el.textContent = "Coverage amounts, roof material, and add-on coverages are not included in condo estimates.";
   } else if (!detailedModelsReady()) {
-    el.textContent = "Loading detailed pricing for these choices…";
+    el.textContent = detailLoadFailed
+      ? "Detailed pricing could not be loaded, so coverage amounts, roof material, and add-on choices cannot change the estimates right now."
+      : "Loading detailed pricing for these choices…";
   } else {
     el.textContent = "These choices changed " + st.changedRows + " company estimates where we have detailed pricing. Companies without detailed pricing keep their estimate from the state sample prices.";
   }
 }
 
+function currentRecommendedCoverage() {
+  return recommendedCoverage(state.coverageA, state.homeType);
+}
+function applyCoverageDefaults() {
+  const current = Object.fromEntries(COVERAGE_KEYS.map((k) => [k, advValue(k)]));
+  const next = deriveCoverage(current, touchedCoverage, state.coverageA, state.homeType);
+  for (const k of COVERAGE_KEYS) advSet(k, next[k]);
+}
+function recommendedSetting(key) {
+  return COVERAGE_KEYS.includes(key) ? currentRecommendedCoverage()[key] : ADV_DEFAULTS[key];
+}
+function resetSetting(key) {
+  touchedCoverage.delete(key);
+  advSet(key, recommendedSetting(key));
+}
+
+const COVERAGE_CONTROLS = {
+  covCPct: ["select-belongings", "personal belongings coverage"],
+  liability: ["select-liability", "personal liability limit"],
+  medPay: ["select-medpay", "medical payments to guests"],
+  otherStructuresPct: ["select-other-structures", "other structures coverage"],
+  lossOfUsePct: ["select-loss-of-use", "living expenses"],
+  homeProtector: ["chk-extended", "extra rebuild coverage"],
+};
+
+function renderCoverageDefaults() {
+  const condo = state.homeType === "condo";
+  const note = $("coverage-defaults-text");
+  if (note) {
+    const text = condo
+      ? "Condo estimates use standard pricing and do not change with these coverage settings."
+      : touchedCoverage.size
+        ? "Other coverage: set for a home this size, except the settings you chose yourself."
+        : "Other coverage: set for a home this size.";
+    if (note.textContent !== text) note.textContent = text;
+  }
+  const help = $("help-coverage-defaults");
+  if (help && condo) help.hidden = true;
+  const helpBtn = document.querySelector('[aria-controls="help-coverage-defaults"]');
+  if (helpBtn) helpBtn.hidden = condo;
+
+  const umbrella = $("umbrella-note");
+  if (umbrella) umbrella.hidden = condo || state.coverageA < 1000000;
+
+  for (const key of COVERAGE_KEYS) {
+    const [id, label] = COVERAGE_CONTROLS[key];
+    const control = $(id);
+    if (!control) continue;
+    let row = $("coverage-default-" + key);
+    if (!row) {
+      row = document.createElement("div");
+      row.id = "coverage-default-" + key;
+      row.className = "coverage-default-field";
+      const text = document.createElement("span");
+      text.className = "coverage-default-value";
+      text.id = "coverage-default-value-" + key;
+      const reset = document.createElement("button");
+      reset.type = "button";
+      reset.className = "coverage-reset";
+      reset.id = "coverage-reset-" + key;
+      reset.textContent = "Use recommended";
+      reset.setAttribute("aria-label", "Use recommended " + label);
+      reset.addEventListener("click", () => {
+        resetSetting(key);
+        syncControlsFromState();
+        control.focus();
+        render();
+      });
+      row.append(text, reset);
+      const anchor = key === "homeProtector" ? control.closest(".check-block") : control.closest(".field-group");
+      if (anchor) {
+        const fieldHelp = key === "homeProtector" ? null : anchor.querySelector(".help-pop");
+        anchor.insertBefore(row, fieldHelp);
+      }
+      const described = control.getAttribute("aria-describedby");
+      control.setAttribute("aria-describedby", described ? described + " " + text.id : text.id);
+    }
+    const manual = touchedCoverage.has(key);
+    const value = advValue(key);
+    let text = manual ? "Your choice" : condo ? "Standard setting" : "Set for a home this size";
+    if (["covCPct", "otherStructuresPct", "lossOfUsePct"].includes(key) && Number.isFinite(Number(value))) {
+      text += " · " + fmtDollars(state.coverageA * Number(value) / 100);
+    }
+    const valueEl = $("coverage-default-value-" + key);
+    if (valueEl.textContent !== text) valueEl.textContent = text;
+    $("coverage-reset-" + key).hidden = !manual;
+  }
+}
+
 function render() {
   if (!zipDataset || !profilesDataset) return;
+  applyCoverageDefaults();
+  for (const key of COVERAGE_KEYS) {
+    const el = $(COVERAGE_CONTROLS[key][0]);
+    if (!el) continue;
+    if (key === "homeProtector") el.checked = Boolean(advValue(key));
+    else el.value = String(advValue(key));
+  }
   const result = applyDetailChoices(estimateZipMarket(buildInput(), zipDataset, profilesDataset), buildInput());
   updateChangedSummary();
+  renderCoverageDefaults();
   syncUrl();
+  if (result.detailStatus?.active && !result.isCondo && !detailedModelsReady() && !detailLoadFailed) {
+    loadDetailedModels().then(() => render()).catch(() => {
+      detailLoadFailed = true;
+      render();
+    });
+  }
   if (!zipDataset.zips?.[state.zip]) {
     const shown = result.countyUnknown ? "" : result.county;
     if ($("input-county").value !== shown && document.activeElement !== $("input-county")) $("input-county").value = shown;
@@ -689,7 +808,7 @@ function advSet(key, value) {
 function changedKeys() {
   const keys = [];
   for (const list of Object.values(GROUP_FIELDS)) {
-    for (const k of list) if (advValue(k) !== ADV_DEFAULTS[k]) keys.push(k);
+    for (const k of list) if (advValue(k) !== recommendedSetting(k)) keys.push(k);
   }
   if (state.yearBuilt !== ADV_DEFAULTS.yearBuilt) keys.push("yearBuilt");
   if (state.claimsFree !== ADV_DEFAULTS.claimsFree) keys.push("claimsFree");
@@ -704,7 +823,7 @@ function updateChangedSummary() {
   for (const [g, list] of Object.entries(GROUP_FIELDS)) {
     const btn = $("btn-group-" + g);
     if (!btn) continue;
-    const c = list.filter((k) => advValue(k) !== ADV_DEFAULTS[k]).length;
+    const c = list.filter((k) => advValue(k) !== recommendedSetting(k)).length;
     const open = btn.getAttribute("aria-expanded") === "true";
     btn.textContent = GROUP_TITLES[g] + (c ? " · " + c + " changed" : "") + (open ? " ▴" : " ▾");
   }
@@ -790,7 +909,10 @@ function currentQuery() {
   const q = new URLSearchParams();
   for (const [name, get] of URL_FIELDS) {
     const v = get();
-    if (name === "county") {
+    if (Object.hasOwn(COVERAGE_PARAMS, name)) {
+      // Only choices made by the visitor are saved; everything else is derived again.
+      if (!touchedCoverage.has(COVERAGE_PARAMS[name])) continue;
+    } else if (name === "county") {
       const zipCounty = zipDataset?.zips?.[state.zip]?.c;
       if (!v || (zipCounty && v === zipCounty)) continue;
     } else if (String(v) === String(URL_DEFAULTS[name])) continue;
@@ -843,6 +965,15 @@ function applyUrl() {
   if (q.has("rebuild") || q.has("bill")) state.userEditedSample = true;
   if (!q.has("county")) state.county = zipDataset?.zips?.[state.zip]?.c || state.county;
   if (q.has("type") && !q.has("rebuild")) state.coverageA = state.homeType === "condo" ? 100000 : 350000;
+  touchedCoverage.clear();
+  for (const [name, key] of Object.entries(COVERAGE_PARAMS)) {
+    // Older shared links also stored only values the visitor changed.
+    if (!q.has(name)) continue;
+    const value = q.get(name);
+    // The extra rebuild setting has always treated any non-empty value other than "1" as off.
+    if (validCoverageParam(key, value) || (key === "homeProtector" && value)) touchedCoverage.add(key);
+  }
+  applyCoverageDefaults();
 }
 function setupUrlSync() {
   applyingUrl = true;
@@ -872,7 +1003,7 @@ function setGroup(key, open) {
   updateChangedSummary();
 }
 function ensureDetails() {
-  if (!detailedModelsReady()) loadDetailedModels().then(() => render()).catch(() => {});
+  if (!detailedModelsReady()) loadDetailedModels().then(() => { detailLoadFailed = false; render(); }).catch(() => { detailLoadFailed = true; render(); });
 }
 function setupAdvancedGroups() {
   document.querySelectorAll(".group-toggle").forEach((btn) => {
@@ -881,7 +1012,7 @@ function setupAdvancedGroups() {
   });
   document.querySelectorAll("[data-reset-group]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      for (const k of GROUP_FIELDS[btn.getAttribute("data-reset-group")] || []) advSet(k, ADV_DEFAULTS[k]);
+      for (const k of GROUP_FIELDS[btn.getAttribute("data-reset-group")] || []) resetSetting(k);
       syncControlsFromState();
       render();
     });
@@ -892,10 +1023,10 @@ function setupAdvancedGroups() {
     ["select-insured-share", "insuredPct"],
   ];
   for (const [id, key] of detailIds) {
-    $(id)?.addEventListener("change", (e) => { advSet(key, Number(e.target.value)); ensureDetails(); render(); });
+    $(id)?.addEventListener("change", (e) => { if (COVERAGE_KEYS.includes(key)) touchedCoverage.add(key); advSet(key, Number(e.target.value)); ensureDetails(); render(); });
   }
   for (const [id, key] of [["chk-extended", "homeProtector"], ["chk-equipment", "technology"], ["chk-bank", "bank"], ["chk-vpp", "vpp"]]) {
-    $(id)?.addEventListener("change", (e) => { advSet(key, e.target.checked); ensureDetails(); render(); });
+    $(id)?.addEventListener("change", (e) => { if (COVERAGE_KEYS.includes(key)) touchedCoverage.add(key); advSet(key, e.target.checked); ensureDetails(); render(); });
   }
 }
 
@@ -1236,6 +1367,20 @@ function renderCountyDropdown(query) {
 }
 
 function wireControls() {
+  // Use existing space: beside the deductible choice on desktop, and beside the
+  // home details toggle on smaller screens, which stacks into a narrower layout.
+  const coverageNote = document.querySelector(".coverage-defaults-note");
+  const desktopNote = window.matchMedia("(min-width: 901px)");
+  const placeCoverageNote = () => {
+    const parent = document.querySelector(desktopNote.matches ? ".quick-details-row" : ".assumptions-bar");
+    if (!coverageNote || !parent || coverageNote.parentElement === parent) return;
+    const focused = coverageNote.contains(document.activeElement) ? document.activeElement : null;
+    parent.appendChild(coverageNote);
+    focused?.focus({ preventScroll: true });
+  };
+  placeCoverageNote();
+  desktopNote.addEventListener("change", placeCoverageNote);
+
   // View toggle
   $("btn-view-simple")?.addEventListener("click", () => setViewMode("simple"));
   $("btn-view-advanced")?.addEventListener("click", () => {
@@ -1388,7 +1533,7 @@ function wireControls() {
     if (!detailedModelsReady()) loadDetailedModels().then(() => render()).catch(() => {});
   };
   $("select-roof-material").addEventListener("change", (e) => { state.roofMaterial = e.target.value; ensureDetailsLoaded(); render(); });
-  $("select-belongings").addEventListener("change", (e) => { state.covCPct = Number(e.target.value) || 50; ensureDetailsLoaded(); render(); });
+  $("select-belongings").addEventListener("change", (e) => { touchedCoverage.add("covCPct"); state.covCPct = Number(e.target.value) || 50; ensureDetailsLoaded(); render(); });
   for (const [id, key] of [["chk-earthquake", "earthquake"], ["chk-slab", "slab"], ["chk-water", "waterDamage"], ["chk-mold", "mold"]]) {
     $(id).addEventListener("change", (e) => { state.addOns[key] = e.target.checked; ensureDetailsLoaded(); render(); });
   }
@@ -1441,6 +1586,7 @@ function wireControls() {
     render();
   });
   $("btn-deal-clear")?.addEventListener("click", () => {
+    touchedCoverage.clear();
     state.aopDed = "1%";
     state.whDed = "2%";
     state.roofAge = 10;
@@ -1716,7 +1862,9 @@ async function init() {
   allCountiesSorted = Object.keys(zipDataset.countyFallback || {}).sort();
 
   setupUrlSync();
-  if (detailChoicesActive(detailChoice())) { try { await loadDetailedModels(); } catch {} }
+  if (detailChoicesActive(detailChoice()) && state.homeType !== "condo") {
+    try { await loadDetailedModels(); } catch { detailLoadFailed = true; }
+  }
   render();
   if (typeof window._updateStickyBar === "function") window._updateStickyBar();
   guessTexasZipFromIp();

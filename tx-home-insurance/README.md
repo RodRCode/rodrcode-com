@@ -31,6 +31,22 @@ The script politely throttles requests (configurable via `--concurrency` and `--
 - **Comparable rankings only:** Coastal policies that exclude wind and hail (or carry anomalously low coastal sample rates) are separated from comparable wind-included rankings and shown with estimated combined costs alongside TWIA windstorm coverage.
 - **Insurers not in HelpInsure:** Some major Texas insurers (such as Texas Farm Bureau and Allstate's inland policies) do not publish sample rates in TDI HelpInsure.
 
+## Coverage Defaults Based on Rebuild Cost
+
+`engine/coverageDefaults.js` derives starting coverage from the rebuild cost. For houses:
+
+| Rebuild cost | Personal liability | Medical payments to guests | Extra rebuild coverage |
+| --- | --- | --- | --- |
+| Under $400,000 | $300,000 | $5,000 | Off |
+| $400,000–$999,999 | $500,000 | $5,000 | Off |
+| $1,000,000 and above | $1,000,000 | $10,000 | On |
+
+The top tier also suggests considering a separate umbrella policy, which is not included in the estimate. Belongings stay at 50% of the rebuild cost, other structures at 10%, and living expenses away from home at 20%, so their dollar amounts scale with the home. Other add-ons depend on the home or the household's preferences and stay off unless chosen. Condo estimates keep the standard settings because they do not price these details.
+
+Sources: [Texas Department of Insurance other structures](https://www.tdi.texas.gov/tips/home-insurance-structures-covered.html), [Texas Department of Insurance glossary](https://www.tdi.texas.gov/consumer/home-insurance-glossary.html), [Insurance Information Institute belongings and extended replacement cost](https://www.iii.org/article/insurance-for-your-house-and-personal-possessions), and [Insurance.com liability guidance](https://www.insurance.com/home-insurance/personal-liability-coverage/how-much-personal-liability-coverage-do-i-need). The exact tier boundaries are judgment calls, documented with additional sources in the module.
+
+Settings the visitor changes remain as chosen. "Use recommended", each section's reset, and the explorer's Reset restore automatic values. Shared links save only coverage settings the visitor chose.
+
 ## Running Tests
 
 ```bash

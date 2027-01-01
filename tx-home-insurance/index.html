@@ -187,6 +187,19 @@
         </p>
         <button type="button" id="btn-more-home" class="btn-link" aria-expanded="false" aria-controls="more-home-panel">More home details ▾</button>
         <p id="settings-changed" class="settings-changed" aria-live="polite" hidden></p>
+        <div class="coverage-defaults-note">
+          <div class="label-row">
+            <p id="coverage-defaults-text" class="field-def">Other coverage: set for a home this size.</p>
+            <button type="button" class="help-btn" aria-expanded="false" aria-controls="help-coverage-defaults" aria-label="Explain automatic coverage settings">?</button>
+          </div>
+          <p id="umbrella-note" class="field-def" hidden>For a home this valuable, consider a separate umbrella policy for extra protection if someone sues you. Its cost is not included in this estimate.</p>
+          <div id="help-coverage-defaults" class="help-pop" role="region" hidden>
+            Coverage you have not changed yourself follows your rebuild cost. Belongings are 50% of the rebuild cost, other structures are 10%, and living expenses while you are away from home are 20%, so these dollar amounts rise and fall with it.
+            Personal liability (if you are responsible for someone getting hurt or for damage to their property) is $300,000 for a rebuild cost under $400,000, $500,000 from $400,000 to $999,999, and $1,000,000 from $1,000,000 up.
+            At $1,000,000 and above, medical payments to guests become $10,000 and extra rebuild coverage is turned on.
+            Anything you choose yourself stays as you set it. Open Advanced to see or change these settings, or choose "Use recommended" next to a setting to make it automatic again.
+          </div>
+        </div>
       </div>
 
       <div id="more-home-panel" class="more-panel" hidden>
@@ -213,7 +226,7 @@
       <div class="even-more-wrap">
         <button type="button" id="btn-even-more" class="btn-link" aria-expanded="false" aria-controls="even-more-panel">Even more details ▾</button>
         <div id="even-more-panel" class="more-panel even-more-panel" hidden>
-          <p class="field-def">Open a topic to fine-tune it. Anything you leave alone stays at the standard setting.</p>
+          <p class="field-def">Open a topic to fine-tune it. Anything you leave alone uses the setting recommended for your rebuild cost.</p>
         <div class="adv-group" data-group="coverage">
           <button type="button" class="btn-link group-toggle" id="btn-group-coverage" aria-expanded="false" aria-controls="group-coverage">Your coverage amounts ▾</button>
           <div id="group-coverage" class="group-panel" hidden>
