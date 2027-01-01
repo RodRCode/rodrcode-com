@@ -144,9 +144,12 @@ test("Fresh Eyes UI (Mobile): compact header height, single-line jump link, and 
     assert.ok(jumpRect.h <= 46, `See full list link should stay single-line on 390px phone, got height ${jumpRect.h}px`);
 
     await b.click("btn-view-advanced");
-    await b.ev("window.scrollTo(0, 0)");
+    await b.ev("window.scrollTo({top:0,behavior:'instant'})");
     await new Promise((r) => setTimeout(r, 150));
-    assert.equal(await b.ev("document.getElementById('sticky-mobile-bar').hidden"), false, "Mobile Advanced sticky bar shows while editing top controls");
+    assert.equal(await b.ev("document.getElementById('sticky-mobile-bar').hidden"), true, "Mobile Advanced sticky bar hides when it would cover the rebuild cost field");
+    await b.ev("(function findClearPhonePosition(below = false) {\n  document.activeElement?.blur();\n  const answer = document.getElementById(\"answer-section\");\n  const priceBar = document.getElementById(\"sticky-mobile-bar\");\n  const wasHidden = priceBar.hidden;\n  priceBar.hidden = false;\n  const barHeight = priceBar.getBoundingClientRect().height;\n  priceBar.hidden = wasHidden;\n  const controls = [...document.querySelectorAll(\".est-main input:not([type=hidden]), .est-main select, .est-main textarea, .est-main button, .est-main summary, .est-main .check-item, .est-main .input-prefix-wrap\")];\n  const rects = controls.map(c => {\n    const r = c.getBoundingClientRect();\n    return { top: r.top + scrollY, bottom: r.bottom + scrollY, visible: r.width > 0 && r.height > 0 };\n  }).filter(r => r.visible);\n  const a = answer.getBoundingClientRect();\n  const start = below ? Math.ceil(a.bottom + scrollY) : 0;\n  const end = below ? document.documentElement.scrollHeight - innerHeight : Math.floor(a.top + scrollY - innerHeight);\n  for (let y = end; y >= start; y -= 8) {\n    const top = y + innerHeight - barHeight;\n    if (!rects.some(r => r.bottom > top && r.top < y + innerHeight)) {\n      window.scrollTo({ top: y, behavior: \"instant\" });\n      window.dispatchEvent(new Event(\"scroll\"));\n      return true;\n    }\n  }\n  throw new Error(\"No clear phone position found\");\n})()");
+    await new Promise((r) => setTimeout(r, 150));
+    assert.equal(await b.ev("document.getElementById('sticky-mobile-bar').hidden"), false, "Mobile Advanced sticky bar shows above the answer when no control is behind it");
 
     await b.click("btn-view-simple");
     assert.deepEqual(b.errors, []);

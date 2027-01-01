@@ -1019,6 +1019,7 @@ function setupStickyMobileBar() {
   const bar = $("sticky-mobile-bar");
   const answer = $("answer-section");
   if (!bar || !answer) return;
+  const measuredBar = { height: 0 };
 
   function updateBarVisibility() {
     const isMobile = window.innerWidth <= 768;
@@ -1035,8 +1036,39 @@ function setupStickyMobileBar() {
         coveringOpenInputs = true;
       }
     }
-    // Same behavior in Simple and Advanced, on desktop and on phones.
-    bar.hidden = !(lastHomeResult && answerOffScreen && !isTextFocused && !coveringOpenInputs);
+    // On phones, hide the bar whenever it would cover a form control.
+    let show = Boolean(lastHomeResult && answerOffScreen && !isTextFocused && !coveringOpenInputs);
+    if (show && isMobile) {
+      // Keep the bar hidden while measuring when possible, so a touch is not interrupted.
+      if (!bar.hidden || !measuredBar.height) {
+        const wasHidden = bar.hidden;
+        if (wasHidden) bar.hidden = false;
+        measuredBar.height = bar.getBoundingClientRect().height;
+        if (wasHidden) bar.hidden = true;
+      }
+      const overlaps = (height) => {
+        const top = window.innerHeight - height;
+        const right = document.documentElement.clientWidth;
+        for (const control of document.querySelectorAll(
+          ".est-main input:not([type='hidden']), .est-main select, .est-main textarea, .est-main button, .est-main summary, .est-main .check-item, .est-main .input-prefix-wrap, .est-main .picker-dropdown"
+        )) {
+          const c = control.getBoundingClientRect();
+          if (c.width <= 0 || c.height <= 0) continue;
+          if (c.bottom > top && c.top < window.innerHeight && c.right > 0 && c.left < right) return true;
+        }
+        return false;
+      };
+      show = !overlaps(measuredBar.height);
+      if (show && bar.hidden) {
+        bar.hidden = false;
+        const actual = bar.getBoundingClientRect().height;
+        if (actual !== measuredBar.height) {
+          measuredBar.height = actual;
+          show = !overlaps(actual);
+        }
+      }
+    }
+    if (bar.hidden !== !show) bar.hidden = !show;
     const jumpBtn = $("sticky-jump-btn");
     const resSec = $("results-section");
     if (jumpBtn && resSec) {

@@ -2,14 +2,41 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { openBrowser, skipBrowser } from "./browser-helper.mjs";
 
+function findClearPhonePosition(below = false) {
+  document.activeElement?.blur();
+  const answer = document.getElementById("answer-section");
+  const priceBar = document.getElementById("sticky-mobile-bar");
+  const wasHidden = priceBar.hidden;
+  priceBar.hidden = false;
+  const barHeight = priceBar.getBoundingClientRect().height;
+  priceBar.hidden = wasHidden;
+  const controls = [...document.querySelectorAll(".est-main input:not([type=hidden]), .est-main select, .est-main textarea, .est-main button, .est-main summary, .est-main .check-item, .est-main .input-prefix-wrap")];
+  const rects = controls.map(c => {
+    const r = c.getBoundingClientRect();
+    return { top: r.top + scrollY, bottom: r.bottom + scrollY, visible: r.width > 0 && r.height > 0 };
+  }).filter(r => r.visible);
+  const a = answer.getBoundingClientRect();
+  const start = below ? Math.ceil(a.bottom + scrollY) : 0;
+  const end = below ? document.documentElement.scrollHeight - innerHeight : Math.floor(a.top + scrollY - innerHeight);
+  for (let y = end; y >= start; y -= 8) {
+    const top = y + innerHeight - barHeight;
+    if (!rects.some(r => r.bottom > top && r.top < y + innerHeight)) {
+      window.scrollTo({ top: y, behavior: "instant" });
+      window.dispatchEvent(new Event("scroll"));
+      return true;
+    }
+  }
+  throw new Error("No clear phone position found");
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 for (const [width, height] of [[1280, 900], [390, 844]]) {
-  test("Sticky price bar: both modes show it whenever the answer is out of view at " + width + "x" + height, { skip: skipBrowser, timeout: 120000 }, async () => {
+  test("Sticky price bar: both modes show and update it when the answer is out of view at " + width + "x" + height, { skip: skipBrowser, timeout: 120000 }, async () => {
     const b = await openBrowser({ width, height });
     const label = width + "px";
     const state = () => b.ev("(() => { const bar=document.getElementById('sticky-mobile-bar'); const r=bar.getBoundingClientRect(); return { shown:!bar.hidden && getComputedStyle(bar).display!=='none' && r.height>0, range:document.getElementById('sticky-range').textContent, status:document.getElementById('sticky-status').textContent, jump:document.getElementById('sticky-jump-btn').textContent }; })()");
-    const top = () => b.ev("(() => { document.activeElement?.blur(); window.scrollTo({top:0,behavior:'instant'}); window.dispatchEvent(new Event('scroll')); })()");
+    const top = () => b.ev(width <= 768 ? "(" + findClearPhonePosition.toString() + ")()" : "(() => { document.activeElement?.blur(); window.scrollTo({top:0,behavior:'instant'}); window.dispatchEvent(new Event('scroll')); })()");
     const scrollAnswer = () => b.ev("(() => { document.activeElement?.blur(); const a=document.getElementById('answer-section'); window.scrollTo({top:a.getBoundingClientRect().top+window.scrollY-20,behavior:'instant'}); window.dispatchEvent(new Event('scroll')); })()");
     const matches = async (msg) => {
       const s = await state();
@@ -19,6 +46,11 @@ for (const [width, height] of [[1280, 900], [390, 844]]) {
     };
     try {
       // Initial Simple mode load.
+      if (width <= 768) {
+        assert.equal((await state()).shown, false, label + " initial Simple bar leaves the rebuild cost field uncovered");
+        await top();
+        await sleep(100);
+      }
       assert.equal((await state()).shown, true, label + " initial Simple bar");
       assert.equal((await state()).jump, "See estimate ↓");
 
@@ -27,9 +59,11 @@ for (const [width, height] of [[1280, 900], [390, 844]]) {
         await sleep(100);
         await b.click("btn-view-" + mode);
         const msg = label + " " + mode;
-        assert.equal((await state()).shown, true, msg + ": switching modes keeps the bar visible");
+        if (width <= 768) await top();
+        assert.equal((await state()).shown, true, msg + ": switching modes keeps the bar available");
 
         await b.set("input-rebuild", mode === "simple" ? "350000" : "925000");
+        if (width <= 768) await top();
         assert.equal((await state()).shown, true, msg + ": rebuild change refreshes the bar");
         await matches(msg);
         const afterRebuild = (await state()).range;
@@ -47,7 +81,7 @@ for (const [width, height] of [[1280, 900], [390, 844]]) {
         assert.equal((await state()).shown, false, msg + ": hidden while the answer card is visible");
 
         // Past the answer card, the bar returns.
-        await b.ev("(() => { const a=document.getElementById('answer-section'); window.scrollTo({top:a.getBoundingClientRect().bottom+window.scrollY+100,behavior:'instant'}); window.dispatchEvent(new Event('scroll')); })()");
+        await b.ev("(() => { const a=document.getElementById('answer-section'); window.scrollTo({top:window.innerWidth<=768?document.documentElement.scrollHeight:a.getBoundingClientRect().bottom+window.scrollY+100,behavior:'instant'}); window.dispatchEvent(new Event('scroll')); })()");
         await sleep(120);
         assert.equal((await state()).shown, true, msg + ": visible below the answer card");
 
