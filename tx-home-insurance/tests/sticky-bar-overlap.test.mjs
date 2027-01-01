@@ -71,7 +71,7 @@ for (const [width, height] of [[390, 844], [360, 640], [1280, 900], [1440, 900]]
           assert.deepEqual(scan.problems, [], msg + ": visible bar never covers a form control");
 
           for (const expanded of [false, true]) {
-            const result = await b.ev("(() => { const t=document.getElementById('btn-more-home'); if ((t.getAttribute('aria-expanded') === 'true') !== " + expanded + ") t.click(); const y=t.getBoundingClientRect().top+document.body.scrollTop; document.body.scrollTo({top:y-innerHeight+20,behavior:'instant'}); window.dispatchEvent(new Event('scroll')); const bar=document.getElementById('sticky-mobile-bar'); const clipped=document.body.getBoundingClientRect().bottom <= bar.getBoundingClientRect().top+1; t.scrollIntoView({block:'center',behavior:'instant'}); const r=t.getBoundingClientRect(); const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); return {clipped, reachable:hit===t, bottom:r.bottom, barVisible:!bar.hidden, barTop:bar.getBoundingClientRect().top}; })()");
+            const result = await b.ev("(() => { const t=document.getElementById('btn-more-home'); if ((t.getAttribute('aria-expanded') === 'true') !== " + expanded + ") t.click(); const y=t.getBoundingClientRect().top+document.body.scrollTop; document.body.scrollTo({top:y-innerHeight+20,behavior:'instant'}); window.dispatchEvent(new Event('scroll')); const bar=document.getElementById('sticky-mobile-bar'); const clipped=bar.hidden || document.body.getBoundingClientRect().bottom <= bar.getBoundingClientRect().top+1; t.scrollIntoView({block:'center',behavior:'instant'}); const r=t.getBoundingClientRect(); const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); return {clipped, reachable:hit===t, bottom:r.bottom, barVisible:!bar.hidden, barTop:bar.getBoundingClientRect().top}; })()");
             assert.ok(result.clipped, msg + ": desktop details toggle is separated from the price bar");
             assert.ok(result.reachable, msg + ": home details toggle can be scrolled into view and clicked");
             if (result.barVisible) assert.ok(result.bottom <= result.barTop, msg + ": home details toggle is above the price bar");
@@ -124,3 +124,26 @@ test("Sticky price bar: desktop keyboard scrolling, jump links, and resizing", {
     await b.close();
   }
 });
+
+for (const width of [1280, 1440]) {
+  test("Sticky price bar: initial desktop view shows the whole home details toggle at " + width + "x900", { skip: skipBrowser, timeout: 120000 }, async () => {
+    const b = await openBrowser({ width, height: 900 });
+    try {
+      for (const sample of [true, false]) {
+        if (!sample) await b.set("input-rebuild", "350000");
+        for (const mode of ["simple", "advanced"]) {
+          await b.click("btn-view-" + mode);
+          const result = await b.ev("(() => { document.body.scrollTo({top:0,behavior:'instant'}); window.dispatchEvent(new Event('scroll')); const t=document.getElementById('btn-more-home').getBoundingClientRect(); const bar=document.getElementById('sticky-mobile-bar'); return {sampleVisible:!document.getElementById('sample-banner').hidden,top:t.top,bottom:t.bottom,barHidden:bar.hidden,barTop:bar.getBoundingClientRect().top}; })()");
+          const msg = mode + (sample ? " with sample notice" : " without sample notice") + " " + JSON.stringify(result);
+          assert.equal(result.sampleVisible, sample, msg);
+          assert.equal(result.barHidden, false, msg);
+          assert.ok(result.top >= 0 && result.bottom <= result.barTop, msg);
+        }
+      }
+      assert.deepEqual(b.errors, []);
+      assert.deepEqual(await b.ev("window.__csp"), []);
+    } finally {
+      await b.close();
+    }
+  });
+}
