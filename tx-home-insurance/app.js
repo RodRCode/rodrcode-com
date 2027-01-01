@@ -648,6 +648,7 @@ function render() {
   renderAdvancedLab(result);
   renderDetailStatus(result);
   renderFlood(result);
+  if (typeof window._updateStickyBar === "function") window._updateStickyBar();
 }
 
 // =========================================================================
@@ -1019,29 +1020,23 @@ function setupStickyMobileBar() {
   const answer = $("answer-section");
   if (!bar || !answer) return;
 
-  let inputFocused = false;
-
   function updateBarVisibility() {
     const isMobile = window.innerWidth <= 768;
-    const isAdv = getViewMode() === "advanced";
     const rect = answer.getBoundingClientRect();
-    const pastAnswer = rect.bottom < 20;
     const answerOffScreen = rect.bottom < 60 || rect.top > window.innerHeight - 60;
     const ae = document.activeElement;
-    const isTextFocused = isMobile && Boolean(ae && ae.tagName === "INPUT" && ae.type !== "checkbox" && ae.type !== "radio");
-    const isAnyInputFocused = Boolean(ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName));
+    // Hide on phones while typing so the bar stays out of the way of the keyboard.
+    const isTextFocused = isMobile && Boolean(ae && ae.tagName === "INPUT" && !["checkbox", "radio", "range", "button"].includes(ae.type));
     const floodPanel = $("flood-more-panel");
     let coveringOpenInputs = false;
-    if (isMobile && floodPanel && !floodPanel.hidden) {
+    if (floodPanel && !floodPanel.hidden) {
       const fr = floodPanel.getBoundingClientRect();
       if (fr.top < window.innerHeight && fr.bottom > window.innerHeight - 100) {
         coveringOpenInputs = true;
       }
     }
-    const shouldShow = isAdv
-      ? (answerOffScreen && !isTextFocused && !coveringOpenInputs)
-      : (isMobile && pastAnswer && !inputFocused && !isAnyInputFocused && !coveringOpenInputs);
-    bar.hidden = !shouldShow;
+    // Same behavior in Simple and Advanced, on desktop and on phones.
+    bar.hidden = !(lastHomeResult && answerOffScreen && !isTextFocused && !coveringOpenInputs);
     const jumpBtn = $("sticky-jump-btn");
     const resSec = $("results-section");
     if (jumpBtn && resSec) {
@@ -1057,6 +1052,8 @@ function setupStickyMobileBar() {
   }
   window._updateStickyBar = updateBarVisibility;
   window.addEventListener("scroll", updateBarVisibility, { passive: true });
+  window.addEventListener("resize", updateBarVisibility);
+  window.addEventListener("pageshow", updateBarVisibility);
 
   if ("IntersectionObserver" in window) {
     const observer = new IntersectionObserver(
@@ -1065,22 +1062,22 @@ function setupStickyMobileBar() {
     );
     observer.observe(answer);
   }
+  if ("ResizeObserver" in window) {
+    const resizeObserver = new ResizeObserver(() => updateBarVisibility());
+    resizeObserver.observe(document.body);
+    const main = document.querySelector(".est-main");
+    if (main) resizeObserver.observe(main);
+  }
 
-  // Never cover inputs or the virtual keyboard
+  // Opening or closing panels and changing flood options may not rerender estimates.
+  document.addEventListener("click", () => updateBarVisibility());
+  document.addEventListener("change", () => updateBarVisibility());
   document.addEventListener("focusin", (e) => {
-    if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) {
-      inputFocused = true;
-      updateBarVisibility();
-    }
+    if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) updateBarVisibility();
   });
   document.addEventListener("focusout", () => {
-    setTimeout(() => {
-      const ae = document.activeElement;
-      inputFocused = Boolean(ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName));
-      updateBarVisibility();
-    }, 60);
+    setTimeout(updateBarVisibility, 60);
   });
-  window.addEventListener("resize", updateBarVisibility);
 }
 
 function renderZipDropdown(query) {

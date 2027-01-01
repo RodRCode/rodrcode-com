@@ -68,7 +68,7 @@ test("Refine Cycle 2: flood midpoint avoids double nested parentheses", { skip: 
   }
 });
 
-test("Refine Cycle 2: mobile sticky bar uses Homeowners prefix and stays hidden while editing Advanced or Flood options", { skip: skipBrowser }, async () => {
+test("Refine Cycle 2: mobile sticky bar uses Homeowners prefix, shows above the answer, and hides over open Flood options", { skip: skipBrowser }, async () => {
   const b = await openBrowser({ width: 390, height: 844 });
   try {
     const stickyText = await b.text("sticky-range");
@@ -80,14 +80,14 @@ test("Refine Cycle 2: mobile sticky bar uses Homeowners prefix and stays hidden 
     const shownPastAnswer = await b.ev('getComputedStyle(document.getElementById("sticky-mobile-bar")).display');
     assert.notEqual(shownPastAnswer, "none", "Sticky bar should appear after scrolling past answer card");
 
-    // Open More home details + Even more details and scroll back up to it -> sticky bar must hide
+    // Open More home details + Even more details and scroll back up to it -> sticky bar still shows the price
     await b.ev('(() => { document.getElementById("btn-more-home").click(); document.getElementById("btn-even-more").click(); document.getElementById("btn-group-coverage").click(); document.getElementById("btn-group-coverage").scrollIntoView({ behavior: "instant", block: "start" }); window.dispatchEvent(new Event("scroll")); })()');
     await sleep(150);
-    const hiddenOnAdv = await b.ev('getComputedStyle(document.getElementById("sticky-mobile-bar")).display');
-    assert.equal(hiddenOnAdv, "none", "Sticky bar must stay hidden while viewing Advanced inputs");
+    const shownOnDetails = await b.ev('getComputedStyle(document.getElementById("sticky-mobile-bar")).display');
+    assert.equal(shownOnDetails, "block", "Sticky bar shows while the answer card is below the viewport");
 
     // Open Flood more options and scroll it into view -> sticky bar must hide so it never covers flood inputs
-    await b.ev('(() => { document.getElementById("btn-flood-more").click(); document.getElementById("flood-more-panel").scrollIntoView({ behavior: "instant", block: "center" }); window.dispatchEvent(new Event("scroll")); })()');
+    await b.ev('(() => { document.getElementById("btn-flood-more").click(); const p = document.getElementById("flood-more-panel"); window.scrollTo({ top: p.getBoundingClientRect().bottom + window.scrollY - window.innerHeight + 20, behavior: "instant" }); window.dispatchEvent(new Event("scroll")); })()');
     await sleep(150);
     const hiddenOnFloodOpts = await b.ev('getComputedStyle(document.getElementById("sticky-mobile-bar")).display');
     assert.equal(hiddenOnFloodOpts, "none", "Sticky bar must hide when Flood options panel is open over bottom of viewport");

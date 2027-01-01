@@ -890,7 +890,11 @@ a:focus-visible {
   flex-shrink: 0;
 }
 
-/* Desktop sticky bar styling (shown in Advanced mode when answer card is off-screen) */
+/* Leave room below the page and focused controls for the fixed price bar. */
+html { scroll-padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); }
+body { padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); }
+
+/* Desktop sticky bar styling (shown in both modes when answer card is off-screen) */
 @media (min-width: 769px) {
   .sticky-bar-inner { max-width: 56rem; }
 }
