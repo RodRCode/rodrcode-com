@@ -13,7 +13,10 @@ test("Coverage defaults: tiers change at the documented rebuild-cost boundaries"
     [350000, 300000, 5000, false],
     [399999, 300000, 5000, false],
     [400000, 500000, 5000, false],
-    [999999, 500000, 5000, false],
+    [740000, 500000, 5000, false],
+    [749999, 500000, 5000, false],
+    [750000, 1000000, 10000, true],
+    [760000, 1000000, 10000, true],
     [1000000, 1000000, 10000, true],
     [5000000, 1000000, 10000, true],
   ];
@@ -63,6 +66,8 @@ test("Coverage defaults in Simple mode: prices change without opening Advanced",
     for (const [amount, liability, medical, extended] of [
       [150000, "300000", "5000", false],
       [600000, "500000", "5000", false],
+      [740000, "500000", "5000", false],
+      [760000, "1000000", "10000", true],
       [1200000, "1000000", "10000", true],
       [150000, "300000", "5000", false],
     ]) {
@@ -76,7 +81,12 @@ test("Coverage defaults in Simple mode: prices change without opening Advanced",
       assert.equal(await b.text("coverage-default-value-lossOfUsePct"), "Set for a home this size · $" + (amount / 5).toLocaleString("en-US"));
       assert.equal(await b.visible("select-liability"), false);
       assert.equal(await b.visible("coverage-defaults-text"), true);
-      assert.equal(await b.visible("umbrella-note"), amount >= 1000000);
+      assert.equal(await b.visible("umbrella-note"), amount >= 750000);
+      if (amount === 760000) {
+        const help = await b.text("help-coverage-defaults");
+        assert.ok(help.includes("from $400,000 to $749,999, and $1,000,000 from $750,000 up"));
+        assert.ok(help.includes("At $750,000 and above, medical payments"));
+      }
       assert.equal(await b.ev("document.getElementById('settings-changed').hidden"), true);
       const q = new URLSearchParams(await b.ev("location.search"));
       assert.equal(q.has("liability"), false);

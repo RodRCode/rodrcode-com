@@ -1,7 +1,7 @@
 import { estimateZipMarket, roundEstimate, roundSignedEstimate, DEFAULT_FALLBACK_ZIP } from "./engine/zipEstimator.js";
 import { estimateFlood, defaultFloodInput, FLOOD_LIMITS } from "./engine/flood.js";
 import { loadDetailedModels, detailedModelsReady, detailMultiplier, detailChoicesActive, hasDetailedModel } from "./engine/detailAdjust.js";
-import { COVERAGE_KEYS, COVERAGE_PARAMS, deriveCoverage, recommendedCoverage, validCoverageParam } from "./engine/coverageDefaults.js";
+import { COVERAGE_TIERS, COVERAGE_KEYS, COVERAGE_PARAMS, deriveCoverage, recommendedCoverage, validCoverageParam } from "./engine/coverageDefaults.js";
 
 const touchedCoverage = new Set();
 let detailLoadFailed = false;
@@ -495,7 +495,7 @@ function renderCoverageDefaults() {
   if (helpBtn) helpBtn.hidden = condo;
 
   const umbrella = $("umbrella-note");
-  if (umbrella) umbrella.hidden = condo || state.coverageA < 1000000;
+  if (umbrella) umbrella.hidden = condo || state.coverageA < COVERAGE_TIERS[COVERAGE_TIERS.length - 1].min;
 
   for (const key of COVERAGE_KEYS) {
     const [id, label] = COVERAGE_CONTROLS[key];

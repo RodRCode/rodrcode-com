@@ -38,8 +38,8 @@ The script politely throttles requests (configurable via `--concurrency` and `--
 | Rebuild cost | Personal liability | Medical payments to guests | Extra rebuild coverage |
 | --- | --- | --- | --- |
 | Under $400,000 | $300,000 | $5,000 | Off |
-| $400,000–$999,999 | $500,000 | $5,000 | Off |
-| $1,000,000 and above | $1,000,000 | $10,000 | On |
+| $400,000–$749,999 | $500,000 | $5,000 | Off |
+| $750,000 and above | $1,000,000 | $10,000 | On |
 
 The top tier also suggests considering a separate umbrella policy, which is not included in the estimate. Belongings stay at 50% of the rebuild cost, other structures at 10%, and living expenses away from home at 20%, so their dollar amounts scale with the home. Other add-ons depend on the home or the household's preferences and stay off unless chosen. Condo estimates keep the standard settings because they do not price these details.
 

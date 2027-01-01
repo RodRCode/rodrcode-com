@@ -19,7 +19,7 @@
  * Extra rebuild coverage is commonly offered for high-value homes, which can cost
  * more than expected to rebuild: https://www.pureinsurance.com/coverage-solutions/homeowners
  *
- * The exact rebuild-cost thresholds ($400,000 and $1,000,000), and the choice to
+ * The exact rebuild-cost thresholds ($400,000 and $750,000), and the choice to
  * raise medical payments to $10,000 only at the top tier, are judgment calls.
  * None of these public guides prescribes these thresholds. Rebuild cost is only
  * a rough stand-in for the assets a household needs to protect.
@@ -27,7 +27,7 @@
 export const COVERAGE_TIERS = Object.freeze([
   Object.freeze({ min: 0, liability: 300000, medPay: 5000, homeProtector: false }),
   Object.freeze({ min: 400000, liability: 500000, medPay: 5000, homeProtector: false }),
-  Object.freeze({ min: 1000000, liability: 1000000, medPay: 10000, homeProtector: true }),
+  Object.freeze({ min: 750000, liability: 1000000, medPay: 10000, homeProtector: true }),
 ]);
 
 // Query-string names of the settings that follow these defaults.
