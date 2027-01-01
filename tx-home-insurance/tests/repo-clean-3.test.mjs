@@ -87,7 +87,7 @@ after(async () => {
 });
 
 async function center(b, sel) {
-  return b.ev("(() => { const e=document.querySelector(" + JSON.stringify(sel) + "); e.scrollIntoView({block:'center'}); const r=e.getBoundingClientRect(); return {x:r.left+r.width/2, y:r.top+r.height/2}; })()");
+  return b.ev("(() => { const e=document.querySelector(" + JSON.stringify(sel) + "); e.scrollIntoView({block:'center',behavior:'instant'}); const r=e.getBoundingClientRect(); return {x:r.left+r.width/2, y:r.top+r.height/2}; })()");
 }
 async function mouse(b, type, x, y) {
   await b.send("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" ? "none" : "left", clickCount: type === "mouseMoved" ? 0 : 1, pointerType: "mouse" });

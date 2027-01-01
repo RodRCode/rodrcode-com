@@ -122,7 +122,7 @@ test("Fresh Eyes UI (Desktop): all 8 findings + small items verified with 0 cons
     assert.doesNotMatch(labText, /Middle estimate ~\$[\d,]+ \(Kemper/);
 
     // Desktop sticky bar appears in Advanced when scrolled away from answer
-    await b.ev("window.scrollTo(0, 0)");
+    await b.ev("document.body.scrollTo({top:0,behavior:'instant'}); window.dispatchEvent(new Event('scroll'));");
     await new Promise((r) => setTimeout(r, 150));
     assert.equal(await b.ev("document.getElementById('sticky-mobile-bar').hidden"), false, "Desktop Advanced sticky bar shows when answer is off-screen");
 

@@ -1030,7 +1030,7 @@ function setupStickyMobileBar() {
     const isTextFocused = isMobile && Boolean(ae && ae.tagName === "INPUT" && !["checkbox", "radio", "range", "button"].includes(ae.type));
     const floodPanel = $("flood-more-panel");
     let coveringOpenInputs = false;
-    if (floodPanel && !floodPanel.hidden) {
+    if (isMobile && floodPanel && !floodPanel.hidden) {
       const fr = floodPanel.getBoundingClientRect();
       if (fr.top < window.innerHeight && fr.bottom > window.innerHeight - 100) {
         coveringOpenInputs = true;
@@ -1069,6 +1069,12 @@ function setupStickyMobileBar() {
       }
     }
     if (bar.hidden !== !show) bar.hidden = !show;
+    if (!isMobile && show) {
+      const height = bar.getBoundingClientRect().height + "px";
+      if (document.body.style.getPropertyValue("--sticky-bar-height") !== height) {
+        document.body.style.setProperty("--sticky-bar-height", height);
+      }
+    }
     const jumpBtn = $("sticky-jump-btn");
     const resSec = $("results-section");
     if (jumpBtn && resSec) {
@@ -1084,7 +1090,32 @@ function setupStickyMobileBar() {
   }
   window._updateStickyBar = updateBarVisibility;
   window.addEventListener("scroll", updateBarVisibility, { passive: true });
-  window.addEventListener("resize", updateBarVisibility);
+  document.body.addEventListener("scroll", updateBarVisibility, { passive: true });
+
+  // Preserve the reading position when resizing between phone and desktop scrolling.
+  let desktopScrolling = window.innerWidth > 768;
+  let savedScroll = desktopScrolling ? document.body.scrollTop : window.scrollY;
+  const rememberScroll = () => {
+    if (desktopScrolling === (window.innerWidth > 768)) {
+      savedScroll = desktopScrolling ? document.body.scrollTop : window.scrollY;
+    }
+  };
+  window.addEventListener("scroll", rememberScroll, { passive: true });
+  document.body.addEventListener("scroll", rememberScroll, { passive: true });
+  window.addEventListener("resize", () => {
+    const nextDesktop = window.innerWidth > 768;
+    if (nextDesktop !== desktopScrolling) {
+      desktopScrolling = nextDesktop;
+      if (nextDesktop) {
+        window.scrollTo({ top: 0, behavior: "instant" });
+        document.body.scrollTo({ top: savedScroll, behavior: "instant" });
+      } else {
+        document.body.scrollTo({ top: 0, behavior: "instant" });
+        window.scrollTo({ top: savedScroll, behavior: "instant" });
+      }
+    }
+    updateBarVisibility();
+  });
   window.addEventListener("pageshow", updateBarVisibility);
 
   if ("IntersectionObserver" in window) {
@@ -1100,6 +1131,25 @@ function setupStickyMobileBar() {
     const main = document.querySelector(".est-main");
     if (main) resizeObserver.observe(main);
   }
+
+  // Keyboard scrolling before the user clicks into the desktop content area.
+  document.addEventListener("keydown", (e) => {
+    if (window.innerWidth <= 768 || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    const active = document.activeElement;
+    if (active !== document.body && active !== document.documentElement) return;
+    const page = document.body.clientHeight * 0.85;
+    let delta = null;
+    if (e.key === "ArrowDown") delta = 40;
+    else if (e.key === "ArrowUp") delta = -40;
+    else if (e.key === "PageDown" || (e.key === " " && !e.shiftKey)) delta = page;
+    else if (e.key === "PageUp" || (e.key === " " && e.shiftKey)) delta = -page;
+    else if (e.key === "Home") delta = -document.body.scrollTop;
+    else if (e.key === "End") delta = document.body.scrollHeight - document.body.clientHeight - document.body.scrollTop;
+    if (delta !== null) {
+      e.preventDefault();
+      document.body.scrollBy({ top: delta, behavior: "instant" });
+    }
+  });
 
   // Opening or closing panels and changing flood options may not rerender estimates.
   document.addEventListener("click", () => updateBarVisibility());

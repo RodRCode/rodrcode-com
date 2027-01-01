@@ -31,13 +31,13 @@ function findClearPhonePosition(below = false) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-for (const [width, height] of [[1280, 900], [390, 844]]) {
+for (const [width, height] of [[1280, 900], [1440, 900], [390, 844]]) {
   test("Sticky price bar: both modes show and update it when the answer is out of view at " + width + "x" + height, { skip: skipBrowser, timeout: 120000 }, async () => {
     const b = await openBrowser({ width, height });
     const label = width + "px";
     const state = () => b.ev("(() => { const bar=document.getElementById('sticky-mobile-bar'); const r=bar.getBoundingClientRect(); return { shown:!bar.hidden && getComputedStyle(bar).display!=='none' && r.height>0, range:document.getElementById('sticky-range').textContent, status:document.getElementById('sticky-status').textContent, jump:document.getElementById('sticky-jump-btn').textContent }; })()");
-    const top = () => b.ev(width <= 768 ? "(" + findClearPhonePosition.toString() + ")()" : "(() => { document.activeElement?.blur(); window.scrollTo({top:0,behavior:'instant'}); window.dispatchEvent(new Event('scroll')); })()");
-    const scrollAnswer = () => b.ev("(() => { document.activeElement?.blur(); const a=document.getElementById('answer-section'); window.scrollTo({top:a.getBoundingClientRect().top+window.scrollY-20,behavior:'instant'}); window.dispatchEvent(new Event('scroll')); })()");
+    const top = () => b.ev(width <= 768 ? "(" + findClearPhonePosition.toString() + ")()" : "(() => { document.activeElement?.blur(); (window.innerWidth>768?document.body:window).scrollTo({top:0,behavior:'instant'}); window.dispatchEvent(new Event('scroll')); })()");
+    const scrollAnswer = () => b.ev("(() => { document.activeElement?.blur(); const a=document.getElementById('answer-section'); (window.innerWidth>768?document.body:window).scrollTo({top:a.getBoundingClientRect().top+(window.innerWidth>768?document.body.scrollTop:window.scrollY)-20,behavior:'instant'}); window.dispatchEvent(new Event('scroll')); })()");
     const matches = async (msg) => {
       const s = await state();
       const answer = await b.ev("document.getElementById('answer-heading').textContent.replace(/\\s+/g,' ')");
@@ -81,24 +81,29 @@ for (const [width, height] of [[1280, 900], [390, 844]]) {
         assert.equal((await state()).shown, false, msg + ": hidden while the answer card is visible");
 
         // Past the answer card, the bar returns.
-        await b.ev("(() => { const a=document.getElementById('answer-section'); window.scrollTo({top:window.innerWidth<=768?document.documentElement.scrollHeight:a.getBoundingClientRect().bottom+window.scrollY+100,behavior:'instant'}); window.dispatchEvent(new Event('scroll')); })()");
+        await b.ev("(() => { const a=document.getElementById('answer-section'); const desktop=window.innerWidth>768; (desktop?document.body:window).scrollTo({top:desktop?a.getBoundingClientRect().bottom+document.body.scrollTop+100:document.documentElement.scrollHeight,behavior:'instant'}); window.dispatchEvent(new Event('scroll')); })()");
         await sleep(120);
         assert.equal((await state()).shown, true, msg + ": visible below the answer card");
 
         // Flood options use the same overlap protection in every mode and size.
-        await b.ev("(() => { const p=document.getElementById('flood-more-panel'); if(p.hidden) document.getElementById('btn-flood-more').click(); window.scrollTo({top:p.getBoundingClientRect().bottom+window.scrollY-window.innerHeight+20,behavior:'instant'}); window.dispatchEvent(new Event('scroll')); })()");
+        await b.ev("(() => { const p=document.getElementById('flood-more-panel'); if(p.hidden) document.getElementById('btn-flood-more').click(); const desktop=window.innerWidth>768; (desktop?document.body:window).scrollTo({top:p.getBoundingClientRect().bottom+(desktop?document.body.scrollTop:window.scrollY)-window.innerHeight+20,behavior:'instant'}); window.dispatchEvent(new Event('scroll')); })()");
         await sleep(120);
         const floodNearBottom = await b.ev("(() => { const p=document.getElementById('flood-more-panel').getBoundingClientRect(); return p.top<window.innerHeight && p.bottom>window.innerHeight-100; })()");
         assert.equal(floodNearBottom, true, msg + ": test positions flood options near the bottom");
-        assert.equal((await state()).shown, false, msg + ": hidden when it would cover open flood options");
+        assert.equal((await state()).shown, width > 768, msg + ": flood options remain uncovered");
         await b.click("btn-flood-more");
 
         // At the very bottom, padding keeps the last content above the bar.
-        await b.ev("window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'})");
+        await b.ev("(window.innerWidth>768?document.body:window).scrollTo({top:(window.innerWidth>768?document.body.scrollHeight:document.documentElement.scrollHeight),behavior:'instant'})");
         await sleep(150);
-        const end = await b.ev("(() => { const bar=document.getElementById('sticky-mobile-bar'); const main=document.querySelector('.est-main'); return {padding:parseFloat(getComputedStyle(document.body).paddingBottom), scrollPadding:parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom), barTop:bar.getBoundingClientRect().top, barHeight:bar.getBoundingClientRect().height, mainBottom:main.getBoundingClientRect().bottom, hidden:bar.hidden, overflow:document.documentElement.scrollWidth>window.innerWidth}; })()");
+        const end = await b.ev("(() => { const bar=document.getElementById('sticky-mobile-bar'); const main=document.querySelector('.est-main'); return {padding:parseFloat(getComputedStyle(document.body).paddingBottom), scrollPadding:parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom), barTop:bar.getBoundingClientRect().top, barHeight:bar.getBoundingClientRect().height, mainBottom:main.getBoundingClientRect().bottom, hidden:bar.hidden, overflow:document.documentElement.scrollWidth>window.innerWidth || (window.innerWidth>768 && document.body.scrollWidth>document.body.clientWidth)}; })()");
         assert.ok(end.padding >= 100, msg + ": bottom padding " + end.padding);
-        assert.ok(end.scrollPadding >= 100, msg + ": focus scrolling leaves room for the bar");
+        if (width > 768) {
+          const clipped = await b.ev("(() => { const s=getComputedStyle(document.body); const bar=document.getElementById('sticky-mobile-bar'); return s.overflowY === 'auto' && Math.abs(document.body.getBoundingClientRect().bottom-bar.getBoundingClientRect().top)<1; })()");
+          assert.ok(clipped, msg + ": desktop content ends above the price bar");
+        } else {
+          assert.ok(end.scrollPadding >= 100, msg + ": focus scrolling leaves room for the bar");
+        }
         assert.equal(end.overflow, false, msg + ": no horizontal overflow");
         if (!end.hidden) assert.ok(end.mainBottom <= end.barTop + 1, msg + ": end of page stays above the bar " + JSON.stringify(end));
       }

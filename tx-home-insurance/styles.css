@@ -1239,3 +1239,32 @@ body { padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); }
   .est-hero .hero-sub { font-size: 0.9rem; margin-bottom: 0.45rem; }
   .meta-strip { gap: 0.35rem; }
 }
+
+/* On desktop, page content scrolls above a separate area reserved for the price bar. */
+@media screen and (min-width: 769px) {
+  html {
+    height: 100%;
+    overflow: hidden;
+  }
+  body {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+    scroll-padding-bottom: 1rem;
+  }
+  body > .site-header,
+  body > .est-main {
+    flex-shrink: 0;
+  }
+  body:has(> #sticky-mobile-bar:not([hidden])) {
+    height: calc(100vh - var(--sticky-bar-height, 65px));
+    height: calc(100dvh - var(--sticky-bar-height, 65px));
+  }
+}
+
+@media screen and (min-width: 769px) and (prefers-reduced-motion: reduce) {
+  body { scroll-behavior: auto; }
+}
