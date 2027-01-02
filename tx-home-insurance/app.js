@@ -1,4 +1,4 @@
-import { estimateZipMarket, roundEstimate, roundSignedEstimate, DEFAULT_FALLBACK_ZIP } from "./engine/zipEstimator.js";
+import { estimateZipMarket, roundEstimate, roundSignedEstimate, DEFAULT_FALLBACK_ZIP, describeBillComparison, chooseTopPicks } from "./engine/zipEstimator.js";
 import { estimateFlood, defaultFloodInput, FLOOD_LIMITS } from "./engine/flood.js";
 import { loadDetailedModels, detailedModelsReady, detailMultiplier, detailChoicesActive, hasDetailedModel } from "./engine/detailAdjust.js";
 import { COVERAGE_TIERS, COVERAGE_KEYS, COVERAGE_PARAMS, deriveCoverage, recommendedCoverage, validCoverageParam } from "./engine/coverageDefaults.js";
@@ -401,27 +401,18 @@ function applyDetailChoices(result, input) {
       result.market.low = roundEstimate(quantileOf(pool, 0.25));
       result.market.median = roundEstimate(quantileOf(pool, 0.5));
       result.market.high = roundEstimate(quantileOf(pool, 0.75));
+      // "Unusually low" labels were set from the prices before these choices; redo them from the new middle price.
+      for (const row of [...result.openBrands, ...result.restrictedBrands]) {
+        row.isLowOutlier = Boolean(result.market.median > 0 && row.estimate < result.market.median * 0.55);
+      }
       if (result.billComparison) {
-        const b = result.billComparison.currentBill;
-        const lo = result.market.low;
-        const hi = result.market.high;
-        if (b > hi) {
-          result.billComparison.status = "high";
-          result.billComparison.headline = "Your bill looks higher than typical estimates here";
-          result.billComparison.detail = "Shopping around could potentially save roughly " + fmtDollars(roundEstimate(b - hi)) + "–" + fmtDollars(roundEstimate(b - lo)) + "/year compared to typical estimates.";
-        } else if (b < lo) {
-          result.billComparison.status = "low";
-          result.billComparison.headline = "Your bill looks lower than typical estimates here";
-          const cheapest = result.openBrands.length ? result.openBrands[0].estimate : null;
-          const suffix = cheapest != null && b - cheapest >= 250 ? ", though a few brands still estimate lower." : ".";
-          result.billComparison.detail = "You are paying less than most comparable estimates (" + fmtDollars(lo) + "–" + fmtDollars(hi) + "/year) in this area" + suffix;
-        } else {
-          result.billComparison.status = "typical";
-          result.billComparison.headline = "Your bill looks right in the typical range";
-          result.billComparison.detail = "Most comparable estimates in this area run roughly " + fmtDollars(lo) + "–" + fmtDollars(hi) + "/year.";
-        }
+        result.billComparison = describeBillComparison(bill, result.market.low, result.market.median, result.market.high, result.openBrands);
       }
     }
+  }
+  if (active && !result.isCondo && status.changedRows > 0 && Array.isArray(result.topPicks)) {
+    // Picks were chosen before these choices changed prices; choose them again from the new order.
+    result.topPicks = chooseTopPicks(result.openBrands, result.restrictedBrands, input.coverageA, result.market.high);
   }
   result.allComparableBrands = [...result.openBrands, ...result.restrictedBrands]
     .sort((a, b) => a.estimate - b.estimate || a.brand.localeCompare(b.brand))

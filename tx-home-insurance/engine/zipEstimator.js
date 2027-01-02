@@ -453,6 +453,95 @@ export function resolvePaidScale(zip, county, paidScalesDataset = PAID_SCALES) {
   };
 }
 
+// Current bill comparison — ONE consistent message tied to the middle range AND lower cards.
+// Shared with the page, which re-runs it after detailed coverage choices change the prices.
+export function describeBillComparison(currentBill, marketLow, marketMedian, marketHigh, openRows) {
+let billComparison = null;
+if (currentBill != null && marketLow > 0 && marketHigh > 0) {
+  let status = "typical";
+  let headline = "Your bill is in the middle of typical estimates here";
+  const cheapestOpen = openRows.length ? openRows[0] : null;
+  const cheapestStandard = openRows.find((r) => !r.isBasicCoverage && !r.isLowOutlier) || cheapestOpen;
+  const lowerEstNote = cheapestOpen && currentBill - cheapestOpen.estimate >= 250
+    ? (cheapestOpen.isBasicCoverage
+      ? " Some lower-priced brands below estimate around ~$" + cheapestOpen.estimate.toLocaleString() + "/year (basic coverage — covers fewer situations than standard)."
+      : cheapestOpen.isLowOutlier
+        ? " The lowest-priced estimates below start around ~$" + cheapestOpen.estimate.toLocaleString() + "/year (check coverage details and eligibility on unusually low estimates)."
+        : " Lower-priced brands below start around ~$" + cheapestOpen.estimate.toLocaleString() + "/year.")
+    : "";
+  let detail = "Most comparable estimates in this area run $" + marketLow.toLocaleString() + "–$" + marketHigh.toLocaleString() + "/year." + lowerEstNote;
+  const savingsVsMedian = roundSignedEstimate(currentBill - marketMedian);
+
+  if (currentBill > marketHigh) {
+    status = "high";
+    const diffLow = roundEstimate(currentBill - marketHigh);
+    const diffHigh = roundEstimate(currentBill - marketLow);
+    headline = "Your bill looks higher than the middle range here";
+    detail = "Most comparable estimates run $" + marketLow.toLocaleString() + "–$" + marketHigh.toLocaleString() + "/year, so a mid-range brand could save roughly $" + diffLow.toLocaleString() + "–$" + diffHigh.toLocaleString() + "/year." + lowerEstNote;
+  } else if (currentBill < marketLow) {
+    status = "low";
+    headline = "Your bill looks lower than the middle range here";
+    const cheaperSuffix = cheapestOpen != null && currentBill - cheapestOpen.estimate >= 250
+      ? ", though a few lower-priced brands below still estimate less."
+      : ".";
+    detail = "You are paying less than the middle range ($" + marketLow.toLocaleString() + "–$" + marketHigh.toLocaleString() + "/year) in this area" + cheaperSuffix;
+  }
+  billComparison = {
+    currentBill,
+    status,
+    headline,
+    detail,
+    savingsVsMedian,
+    cheapestStandardEstimate: cheapestStandard?.estimate ?? null,
+  };
+}
+  return billComparison;
+}
+
+// Companies worth getting quotes from. Shared with the page, which re-runs it after
+// detailed coverage choices change the prices and the sort order.
+export function chooseTopPicks(openRows, restrictedRows, coverageA, marketHigh) {
+// Smarter 3-4 companies worth getting quotes from: price + coverage + financial strength + membership
+const MAJOR_BRANDS = new Set([
+  "State Farm", "Progressive (ASI)", "The Hartford", "Amica", "AAA (Auto Club)",
+  "Encompass (Allstate)", "National General (Allstate)", "Liberty Mutual",
+  "Safeco (Liberty Mutual)", "Farmers", "Farmers (Mid-Century)", "Nationwide", "Travelers",
+]);
+const isStrongFin = (r) => r.amBest === "A+" || r.amBest === "A++";
+const topPicks = [];
+const pickedBrands = new Set();
+const addPick = (row, reason) => {
+  if (!row || pickedBrands.has(row.brand) || topPicks.length >= 4) return;
+  pickedBrands.add(row.brand);
+  topPicks.push({ ...row, pickReason: reason });
+};
+
+// 1. Lowest price (prefer standard coverage, non-outlier; fall back to cheapest open)
+const lowestStd = openRows.find((r) => !r.isBasicCoverage && !r.isLowOutlier);
+if (lowestStd) addPick(lowestStd, "Lowest price");
+else if (openRows[0]) addPick(openRows[0], openRows[0].isBasicCoverage ? "Basic coverage" : "Lowest price");
+
+// 2. Big name with strong financials (A+/A++, standard coverage)
+const strongMajor = openRows.find((r) => !pickedBrands.has(r.brand) && !r.isBasicCoverage && !r.isLowOutlier && isStrongFin(r) && MAJOR_BRANDS.has(r.brand));
+if (strongMajor) addPick(strongMajor, "Big name, strong financials");
+
+// 3. Another well-known major standard brand (or strong financials)
+const secondMajor = openRows.find((r) => !pickedBrands.has(r.brand) && !r.isBasicCoverage && !r.isLowOutlier && MAJOR_BRANDS.has(r.brand));
+if (secondMajor) addPick(secondMajor, isStrongFin(secondMajor) ? "Big name, strong financials" : "Big name, solid financials");
+
+// 4. Competitive membership-required brand (if priced at/below marketHigh), else next best open brand
+const isHighValOnly = (r) => /\$1M|1,000,000|high-value/i.test(r.eligibilityNote || "");
+const bestRestricted = restrictedRows.find((r) => !pickedBrands.has(r.brand) && !(isHighValOnly(r) && coverageA < 750000) && r.estimate <= (marketHigh || Infinity));
+if (bestRestricted) addPick(bestRestricted, "Membership required");
+for (const r of openRows) {
+  if (topPicks.length >= 4) break;
+  if (pickedBrands.has(r.brand)) continue;
+  const reason = r.isBasicCoverage ? "Basic coverage" : (isStrongFin(r) ? "Strong financials" : "Competitive price");
+  addPick(r, reason);
+}
+  return topPicks;
+}
+
 export function estimateZipMarket(input, zipDataset, profilesDataset, paidScalesDataset = PAID_SCALES, rateTrendsDataset = RATE_TRENDS) {
   const cleanZip = String(input.zip || DEFAULT_FALLBACK_ZIP).trim().slice(0, 5);
   const isOutOfStateZip = /^\d{5}$/.test(cleanZip) && !isTexasZip(cleanZip, zipDataset);
@@ -728,85 +817,9 @@ export function estimateZipMarket(input, zipDataset, profilesDataset, paidScales
     .sort((a, b) => a.estimate - b.estimate || a.brand.localeCompare(b.brand))
     .map((r, idx) => ({ ...r, unifiedRank: idx + 1 }));
 
-  // Current bill comparison — ONE consistent message tied to the middle range AND lower cards
-  let billComparison = null;
-  if (currentBill != null && marketLow > 0 && marketHigh > 0) {
-    let status = "typical";
-    let headline = "Your bill is in the middle of typical estimates here";
-    const cheapestOpen = openRows.length ? openRows[0] : null;
-    const cheapestStandard = openRows.find((r) => !r.isBasicCoverage && !r.isLowOutlier) || cheapestOpen;
-    const lowerEstNote = cheapestOpen && currentBill - cheapestOpen.estimate >= 250
-      ? (cheapestOpen.isBasicCoverage
-        ? " Some lower-priced brands below estimate around ~$" + cheapestOpen.estimate.toLocaleString() + "/year (basic coverage — covers fewer situations than standard)."
-        : cheapestOpen.isLowOutlier
-          ? " The lowest-priced estimates below start around ~$" + cheapestOpen.estimate.toLocaleString() + "/year (check coverage details and eligibility on unusually low estimates)."
-          : " Lower-priced brands below start around ~$" + cheapestOpen.estimate.toLocaleString() + "/year.")
-      : "";
-    let detail = "Most comparable estimates in this area run $" + marketLow.toLocaleString() + "–$" + marketHigh.toLocaleString() + "/year." + lowerEstNote;
-    const savingsVsMedian = roundSignedEstimate(currentBill - marketMedian);
+  const billComparison = describeBillComparison(currentBill, marketLow, marketMedian, marketHigh, openRows);
 
-    if (currentBill > marketHigh) {
-      status = "high";
-      const diffLow = roundEstimate(currentBill - marketHigh);
-      const diffHigh = roundEstimate(currentBill - marketLow);
-      headline = "Your bill looks higher than the middle range here";
-      detail = "Most comparable estimates run $" + marketLow.toLocaleString() + "–$" + marketHigh.toLocaleString() + "/year, so a mid-range brand could save roughly $" + diffLow.toLocaleString() + "–$" + diffHigh.toLocaleString() + "/year." + lowerEstNote;
-    } else if (currentBill < marketLow) {
-      status = "low";
-      headline = "Your bill looks lower than the middle range here";
-      const cheaperSuffix = cheapestOpen != null && currentBill - cheapestOpen.estimate >= 250
-        ? ", though a few lower-priced brands below still estimate less."
-        : ".";
-      detail = "You are paying less than the middle range ($" + marketLow.toLocaleString() + "–$" + marketHigh.toLocaleString() + "/year) in this area" + cheaperSuffix;
-    }
-    billComparison = {
-      currentBill,
-      status,
-      headline,
-      detail,
-      savingsVsMedian,
-      cheapestStandardEstimate: cheapestStandard?.estimate ?? null,
-    };
-  }
-
-  // Smarter 3-4 companies worth getting quotes from: price + coverage + financial strength + membership
-  const MAJOR_BRANDS = new Set([
-    "State Farm", "Progressive (ASI)", "The Hartford", "Amica", "AAA (Auto Club)",
-    "Encompass (Allstate)", "National General (Allstate)", "Liberty Mutual",
-    "Safeco (Liberty Mutual)", "Farmers", "Farmers (Mid-Century)", "Nationwide", "Travelers",
-  ]);
-  const isStrongFin = (r) => r.amBest === "A+" || r.amBest === "A++";
-  const topPicks = [];
-  const pickedBrands = new Set();
-  const addPick = (row, reason) => {
-    if (!row || pickedBrands.has(row.brand) || topPicks.length >= 4) return;
-    pickedBrands.add(row.brand);
-    topPicks.push({ ...row, pickReason: reason });
-  };
-
-  // 1. Lowest price (prefer standard coverage, non-outlier; fall back to cheapest open)
-  const lowestStd = openRows.find((r) => !r.isBasicCoverage && !r.isLowOutlier);
-  if (lowestStd) addPick(lowestStd, "Lowest price");
-  else if (openRows[0]) addPick(openRows[0], openRows[0].isBasicCoverage ? "Basic coverage" : "Lowest price");
-
-  // 2. Big name with strong financials (A+/A++, standard coverage)
-  const strongMajor = openRows.find((r) => !pickedBrands.has(r.brand) && !r.isBasicCoverage && !r.isLowOutlier && isStrongFin(r) && MAJOR_BRANDS.has(r.brand));
-  if (strongMajor) addPick(strongMajor, "Big name, strong financials");
-
-  // 3. Another well-known major standard brand (or strong financials)
-  const secondMajor = openRows.find((r) => !pickedBrands.has(r.brand) && !r.isBasicCoverage && !r.isLowOutlier && MAJOR_BRANDS.has(r.brand));
-  if (secondMajor) addPick(secondMajor, isStrongFin(secondMajor) ? "Big name, strong financials" : "Big name, solid financials");
-
-  // 4. Competitive membership-required brand (if priced at/below marketHigh), else next best open brand
-  const isHighValOnly = (r) => /\$1M|1,000,000|high-value/i.test(r.eligibilityNote || "");
-  const bestRestricted = restrictedRows.find((r) => !pickedBrands.has(r.brand) && !(isHighValOnly(r) && coverageA < 750000) && r.estimate <= (marketHigh || Infinity));
-  if (bestRestricted) addPick(bestRestricted, "Membership required");
-  for (const r of openRows) {
-    if (topPicks.length >= 4) break;
-    if (pickedBrands.has(r.brand)) continue;
-    const reason = r.isBasicCoverage ? "Basic coverage" : (isStrongFin(r) ? "Strong financials" : "Competitive price");
-    addPick(r, reason);
-  }
+  const topPicks = chooseTopPicks(openRows, restrictedRows, coverageA, marketHigh);
 
   // Overall page reliability label (closed list) — consistent with per-company badges
   const overallHoldoutErr = isCoastal
